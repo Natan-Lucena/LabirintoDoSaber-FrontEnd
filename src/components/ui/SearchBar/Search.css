@@ -1,50 +1,95 @@
 /* Container que agrupa a caixa de busca e o botão de filtro */
-.search-filter-container {
-    display: flex;
-    align-items: center;
-    gap: 10px; /* Espaçamento entre a barra de busca e o botão de filtro */
+.ds-search.search-filter-container {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 100%;
 }
 
-.search-box {
-    position: relative;
-    display: flex;
-    align-items: center;
-    width: 300px;
+.ds-search .search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  width: min(100%, 320px);
 }
 
-.search-input {
+.ds-search .search-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--control-h-md);
+  padding: 0 var(--space-4) 0 40px;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-backdrop);
+  backdrop-filter: var(--glass-backdrop);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  outline: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.ds-search .search-input::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.ds-search .search-input:focus {
+  border-color: var(--color-brand-400);
+  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--glass-shadow),
+    0 0 0 3px var(--color-brand-100);
+}
+
+.ds-search .search-svg-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: var(--color-text-tertiary);
+  pointer-events: none;
+}
+
+.ds-search .filter-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-backdrop);
+  backdrop-filter: var(--glass-backdrop);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-circle);
+  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+  cursor: pointer;
+}
+
+.ds-search .filter-svg-icon {
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 768px) {
+  .ds-search .search-box {
     width: 100%;
-    padding: 10px 15px 10px 40px; 
-    border: 1px solid #ccc;
-    border-radius: 20px;
-    font-family: Nunito, sans-serif;
-    font-size: 1rem;
-    outline: none;
+  }
+
+  .ds-search .search-input {
+    height: var(--control-h-lg);
+  }
 }
 
-.search-svg-icon {
-    position: absolute;
-    left: 10px;
-    width: 24px;
-    height: 24px;
-    opacity: 0.5;
-    pointer-events: none;
-}
-
-.filter-button {
-    background-color: #fff;
-    border: 1px solid #ccc;
-    border-radius: 50%;
-    width: 40px;
-    height: 40px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-}
-
-.filter-svg-icon {
-    width: 18px;
-    height: 18px;
+@media (prefers-reduced-motion: reduce) {
+  .ds-search .search-input {
+    transition: none;
+  }
 }

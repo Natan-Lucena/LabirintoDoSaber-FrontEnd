@@ -14,16 +14,16 @@ export default function PageTurner({ currentPage, totalPages, onPageChange }) {
   const handleNext = () => goToPage(currentPage + 1);
 
   return (
-    <div className="pagination-controls">
+    <div
+      className="pagination-controls ds-pager"
+      role="navigation"
+      aria-label="Paginação"
+    >
       <button
         className="page-arrow"
         onClick={handlePrev}
         disabled={currentPage === 1}
-        style={{
-          background: "none",
-          border: "none",
-          cursor: currentPage === 1 ? "not-allowed" : "pointer",
-        }}
+        aria-label="Página anterior"
       >
         &lt;
       </button>
@@ -35,14 +35,9 @@ export default function PageTurner({ currentPage, totalPages, onPageChange }) {
         return (
           <button
             key={page}
-            className={`page-number ${isActive ? "active" : ""}`}
+            className={`page-number ${isActive ? "active is-active" : ""}`}
             onClick={() => goToPage(page)}
-            style={{
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              fontWeight: isActive ? "bold" : "normal",
-            }}
+            aria-current={isActive ? "page" : undefined}
           >
             {page}
           </button>
@@ -53,11 +48,7 @@ export default function PageTurner({ currentPage, totalPages, onPageChange }) {
         className="page-arrow"
         onClick={handleNext}
         disabled={currentPage === totalPages}
-        style={{
-          background: "none",
-          border: "none",
-          cursor: currentPage === totalPages ? "not-allowed" : "pointer",
-        }}
+        aria-label="Próxima página"
       >
         &gt;
       </button>

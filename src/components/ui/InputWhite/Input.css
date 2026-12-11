@@ -1,23 +1,51 @@
-
-.input-group {
+.ds-input-field.input-group {
   width: 100%;
-  margin-bottom: 20px; 
-  text-align: left; 
+  margin-bottom: var(--space-5);
+  text-align: left;
 }
 
-.input-label {
+.ds-input-field .input-label {
   display: block;
-  margin-bottom: 8px;
-  font-size: 30px;
-  color: #333;
-  font-weight: 200;
+  margin-bottom: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: clamp(1rem, 0.9rem + 0.5vw, 1.25rem);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-body);
 }
 
-.custom-input {
+.ds-input-field .custom-input {
+  box-sizing: border-box;
   width: 100%;
-  padding: 12px 15px;
-  border: none;
-  border-radius: 8px; 
-  font-size: 16px;
-  box-sizing: border-box; 
+  height: var(--control-h-lg);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.ds-input-field .custom-input::placeholder {
+  color: var(--color-text-subtle);
+}
+
+.ds-input-field .custom-input:hover {
+  border-color: var(--color-border-strong);
+}
+
+.ds-input-field .custom-input:focus {
+  outline: none;
+  border-color: var(--color-brand-600);
+  box-shadow: 0 0 0 3px var(--color-brand-100);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-input-field .custom-input {
+    transition: none;
+  }
 }
