@@ -144,21 +144,6 @@
   margin-top: var(--space-6);
 }
 
-/* Modais */
-.mgrp-modal-text {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.mgrp-modal-category {
-  margin: 0 0 var(--space-4);
-  color: var(--color-text-muted);
-}
-
-.mgrp-confirm-overlay {
-  z-index: calc(var(--z-modal) + 10);
-}
-
 @media (max-width: 768px) {
   .mgrp-actions {
     flex-wrap: wrap;

@@ -1,13 +1,34 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import axios from "axios";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
 import { BackChevronIcon } from "../../components/ui/BackIcons";
+import { useToast } from "../../components/ui/Toast";
+import { LoadingState, ErrorState } from "../../components/ui/StateBlocks";
+import { messageFor, isRetryable } from "../../api/client";
+import {
+  getAnamneseTemplate,
+  getAnamneseResponse,
+  createAnamneseResponse,
+  updateAnamneseResponse,
+  uploadAnamneseFile,
+  ANAMNESE_FILE_MAX_BYTES,
+} from "../../api/anamnese";
+import { formatDate } from "../../lib/dates";
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
+const SAVE_MESSAGES = {
+  MISSING_REQUIRED_ANSWER: "Resposta obrigatória",
+  MISSING_TEXT_VALUE: "Informe o texto da resposta",
+  MISSING_SELECTED_OPTION: "Escolha uma opção",
+  MISSING_SELECTED_OPTIONS: "Escolha ao menos uma opção",
+  MISSING_FILE_URL: "Envie o arquivo",
+  INVALID_QUESTION_ID: "Pergunta inválida para este modelo",
+  INVALID_OPTION_ID: "Opção inválida",
+  403: "Você não tem acesso a esta anamnese.",
+  default: "Não foi possível salvar a anamnese. Tente novamente.",
+};
 
-function FileUploadField({ questionId, value, onUploaded }) {
+function FileUploadField({ value, onUploaded }) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
 
@@ -16,24 +37,21 @@ function FileUploadField({ questionId, value, onUploaded }) {
     if (!file) return;
 
     setUploadError("");
+    if (file.size > ANAMNESE_FILE_MAX_BYTES) {
+      setUploadError("O arquivo excede o limite de 10 MB.");
+      e.target.value = "";
+      return;
+    }
     setUploading(true);
     try {
-      const token = localStorage.getItem("authToken");
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await axios.post(
-        `${API_BASE_URL}/anamnese/responses/upload-file`,
-        formData,
-        { headers: { Authorization: `Bearer ${token}`, "Content-Type": "multipart/form-data" } }
-      );
-      onUploaded(res.data.url);
+      const res = await uploadAnamneseFile(file);
+      onUploaded(res.url);
     } catch (err) {
-      const code = err.response?.data?.error;
       setUploadError(
-        code === "FILE_REQUIRED"
-          ? "Nenhum arquivo enviado."
-          : "Erro ao fazer upload. Tente novamente."
+        messageFor(err, {
+          FILE_REQUIRED: "Nenhum arquivo enviado.",
+          default: "Erro ao fazer upload. Tente novamente.",
+        })
       );
     } finally {
       setUploading(false);
@@ -71,37 +89,41 @@ function FileUploadField({ questionId, value, onUploaded }) {
 function AnamneseResponder() {
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
   const { templateId, studentId, responseId } = location.state || {};
 
   const [template, setTemplate] = useState(null);
+  const [existing, setExisting] = useState(null);
   const [formValues, setFormValues] = useState({});
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(templateId && studentId));
+  const [loadError, setLoadError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
   const loadData = useCallback(async () => {
-    if (!templateId || !studentId) {
-      navigate(-1);
-      return;
-    }
+    if (!templateId || !studentId) return;
+    setLoading(true);
+    setLoadError(null);
     try {
-      const token = localStorage.getItem("authToken");
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-
-      const requests = [axios.get(`${API_BASE_URL}/anamnese/templates/${templateId}`, config)];
-      if (responseId) {
-        requests.push(
-          axios.get(`${API_BASE_URL}/anamnese/responses/${responseId}`, config).catch(() => ({ data: null }))
-        );
+      let tmpl;
+      try {
+        tmpl = await getAnamneseTemplate(templateId);
+      } catch (err) {
+        throw { kind: "template", err };
       }
-
-      const [templateRes, responseRes] = await Promise.all(requests);
-      const tmpl = templateRes.data;
+      let resp = null;
+      if (responseId) {
+        try {
+          resp = await getAnamneseResponse(responseId);
+        } catch (err) {
+          throw { kind: "response", err };
+        }
+      }
       setTemplate(tmpl);
-
-      if (responseRes?.data) {
+      setExisting(resp);
+      if (resp) {
         const initial = {};
-        (responseRes.data.answers || []).forEach((a) => {
+        (resp.answers || []).forEach((a) => {
           if (a.questionType === "Descriptive") initial[a.questionId] = a.textValue || "";
           else if (a.questionType === "MultipleChoice") initial[a.questionId] = a.selectedOptionId || null;
           else if (a.questionType === "Checkbox") initial[a.questionId] = a.selectedOptionIds || [];
@@ -109,13 +131,12 @@ function AnamneseResponder() {
         });
         setFormValues(initial);
       }
-    } catch (err) {
-      console.error("Erro ao carregar dados:", err);
-      setErrorMsg("Erro ao carregar o formulário.");
+    } catch (wrapped) {
+      setLoadError(wrapped && wrapped.kind ? wrapped : { kind: "template", err: wrapped });
     } finally {
       setLoading(false);
     }
-  }, [templateId, studentId, responseId, navigate]);
+  }, [templateId, studentId, responseId]);
 
   useEffect(() => {
     loadData();
@@ -149,7 +170,7 @@ function AnamneseResponder() {
         return `Selecione ao menos uma opção para: "${q.text}".`;
       }
       if (q.type === "FileUpload" && (!val || !String(val).trim())) {
-        return `Forneça a URL do arquivo para: "${q.text}".`;
+        return `Envie o arquivo para: "${q.text}".`;
       }
     }
     return null;
@@ -185,55 +206,70 @@ function AnamneseResponder() {
 
     setSaving(true);
     try {
-      const token = localStorage.getItem("authToken");
-      const config = {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      };
-      await axios.post(
-        `${API_BASE_URL}/anamnese/templates/${templateId}/responses`,
-        { studentId, answers: buildAnswers() },
-        config
-      );
+      const answers = buildAnswers();
+      if (responseId) {
+        await updateAnamneseResponse(responseId, { answers });
+      } else {
+        await createAnamneseResponse(templateId, { studentId, answers });
+      }
+      toast.success(responseId ? "Anamnese atualizada" : "Anamnese salva");
       navigate("/alunosDetails", { state: { studentId, openTab: "anamnese" } });
     } catch (err) {
-      console.error("Erro ao salvar:", err);
-      const errCode = err.response?.data?.error;
-      if (errCode === "MISSING_REQUIRED_ANSWER") {
-        setErrorMsg("Preencha todas as perguntas obrigatórias.");
-      } else {
-        setErrorMsg("Erro ao salvar. Tente novamente.");
-      }
+      setErrorMsg(messageFor(err, SAVE_MESSAGES));
     } finally {
       setSaving(false);
     }
   };
 
+  const shell = (content) => (
+    <div className="ds-page ar-page">
+      <Navbar activePage="students" />
+      <main className="ds-container ds-container--narrow">{content}</main>
+    </div>
+  );
+
+  if (!templateId || !studentId) {
+    return shell(
+      <ErrorState
+        title="Abra a anamnese pela ficha do aluno."
+        secondaryAction={{ label: "Ir para Alunos", onClick: () => navigate("/alunos") }}
+      />
+    );
+  }
+
   if (loading) {
-    return (
-      <div className="ds-page ar-page">
-        <Navbar activePage="students" />
-        <main className="ds-container ds-container--narrow">
-          <div className="ds-card ar-state">
-            <p className="ar-loading">Carregando formulário...</p>
-          </div>
-        </main>
-      </div>
+    return shell(<LoadingState message="Carregando formulário..." />);
+  }
+
+  if (loadError) {
+    const isResp = loadError.kind === "response";
+    const msg = messageFor(loadError.err, isResp
+      ? {
+          403: "Você não tem acesso a esta anamnese.",
+          RESPONSE_NOT_FOUND: "Anamnese não encontrada.",
+          404: "Anamnese não encontrada.",
+          default: "Não foi possível carregar a anamnese.",
+        }
+      : {
+          403: "Você não tem acesso a este modelo de anamnese.",
+          404: "O modelo desta anamnese não foi encontrado.",
+          default: "Não foi possível carregar a anamnese.",
+        });
+    return shell(
+      <ErrorState
+        title={msg}
+        onRetry={isRetryable(loadError.err) ? loadData : undefined}
+        secondaryAction={{ label: "Voltar", onClick: () => navigate(-1) }}
+      />
     );
   }
 
   if (!template) {
-    return (
-      <div className="ds-page ar-page">
-        <Navbar activePage="students" />
-        <main className="ds-container ds-container--narrow">
-          <div className="ds-card ar-state">
-            <p className="ar-loading">Formulário não encontrado.</p>
-          </div>
-        </main>
-      </div>
+    return shell(
+      <ErrorState
+        title="O modelo desta anamnese não foi encontrado."
+        secondaryAction={{ label: "Voltar", onClick: () => navigate(-1) }}
+      />
     );
   }
 
@@ -257,6 +293,11 @@ function AnamneseResponder() {
             <h1 className="ds-page-header__title">Anamnese</h1>
             {template.title && (
               <p className="ds-page-header__subtitle">{template.title}</p>
+            )}
+            {existing?.answeredAt && (
+              <p className="ds-page-header__subtitle">
+                Editando a resposta de {formatDate(existing.answeredAt)}
+              </p>
             )}
           </div>
         </header>
@@ -320,7 +361,6 @@ function AnamneseResponder() {
 
               {q.type === "FileUpload" && (
                 <FileUploadField
-                  questionId={q.id}
                   value={formValues[q.id] || null}
                   onUploaded={(url) => setFormValue(q.id, url)}
                 />

@@ -1,368 +1,581 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
-import axios from "axios";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
 import PageTurner from "../../components/ui/PageTurner/index.js";
-import { useNavigate } from "react-router-dom";
-
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
-
-const categoryMap = {
-  reading: "Leitura",
-  writing: "Escrita",
-  vocabulary: "Vocabulário",
-  comprehension: "Compreensão",
-};
-
-const FILTERS = [
-  { key: "all", label: "Ver Tudo" },
-  { key: "notebook", label: "Cadernos" },
-  { key: "group", label: "Grupos" },
-  { key: "task", label: "Atividades" },
-];
-
-const TYPE_LABELS = {
-  notebook: "Caderno",
-  group: "Grupo",
-  task: "Atividade",
-};
-
-const PASTEL_COLORS = [
-  "#D8F5F3",
-  "#FDE3EE",
-  "#FDF3D4",
-  "#DCEAFB",
-  "#E9E1FB",
-  "#FDE3E3",
-];
+import { BackArrowIcon } from "../../components/ui/BackIcons";
+import { EmptyState, ErrorState } from "../../components/ui/StateBlocks";
+import { useToast } from "../../components/ui/Toast";
+import api from "../../api/client";
+import { listNotebooks, listMyGroups } from "../../api/content";
+import { useSession } from "../../auth/SessionProvider";
+import useTaskSkills from "../../features/activities/useTaskSkills";
+import useCatalogList from "../../features/activities/catalog/useCatalogList";
+import RecommendedBlock from "../../features/activities/catalog/RecommendedBlock";
+import { TaskCard, NotebookCard, GroupCard, SkeletonCards } from "../../features/activities/catalog/CatalogCard";
+import { SearchIcon, CloseIcon, PrintIcon, BookIcon, FolderIcon } from "../../features/activities/catalog/icons";
+import {
+  CATEGORY_OPTIONS,
+  TONE_OPTIONS,
+  firstNameOf,
+  isNotebookOwner,
+  isPrintableTask,
+} from "../../features/activities/taskUtils";
 
 const ITEMS_PER_PAGE = 6;
+const SEARCH_DEBOUNCE_MS = 300;
 
-const NotebookIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M12 6C12 6 10 4.5 6.5 4.5C4.5 4.5 3 5 3 5V19C3 19 4.5 18.5 6.5 18.5C10 18.5 12 20 12 20M12 6C12 6 14 4.5 17.5 4.5C19.5 4.5 21 5 21 5V19C21 19 19.5 18.5 17.5 18.5C14 18.5 12 20 12 20M12 6V20"
-      stroke="#008D85"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
+const ACTIVITY_FORMATS = [
+  { key: "all", label: "Todas" },
+  { key: "INTERACTIVE", label: "Interativas" },
+  { key: "PRINTABLE", label: "Imprimíveis" },
+];
+const HUB_FORMATS = [
+  ...ACTIVITY_FORMATS,
+  { key: "notebook", label: "Cadernos" },
+  { key: "group", label: "Grupos" },
+];
 
-const GroupIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M3 7C3 5.89543 3.89543 5 5 5H9L11 7.5H19C20.1046 7.5 21 8.39543 21 9.5V17C21 18.1046 20.1046 19 19 19H5C3.89543 19 3 18.1046 3 17V7Z"
-      stroke="#008D85"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
-    />
-    <path d="M3 10.5H21" stroke="#008D85" strokeWidth="1.8" />
-  </svg>
-);
+const FORMAT_KEYS = HUB_FORMATS.map((f) => f.key);
 
-const TaskIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M6 3H14L19 8V21H6C5.44772 21 5 20.5523 5 20V4C5 3.44772 5.44772 3 6 3Z"
-      stroke="#008D85"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
-    />
-    <path d="M14 3V8H19" stroke="#008D85" strokeWidth="1.8" strokeLinejoin="round" />
-    <path d="M9 12H15" stroke="#008D85" strokeWidth="1.8" strokeLinecap="round" />
-    <path d="M9 16H13" stroke="#008D85" strokeWidth="1.8" strokeLinecap="round" />
-  </svg>
-);
+function toneAt(index) {
+  return TONE_OPTIONS[index % TONE_OPTIONS.length].value;
+}
 
-const TYPE_ICONS = {
-  notebook: <NotebookIcon />,
-  group: <GroupIcon />,
-  task: <TaskIcon />,
-};
+function openTask(navigate, item) {
+  if (isPrintableTask(item)) navigate(`/atividades/${encodeURIComponent(item.id)}/imprimir`);
+  else navigate("/activityDetails", { state: { activityId: item.id } });
+}
 
-const SearchIcon = () => (
-  <svg className="atv-search-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" strokeWidth="1.8" />
-    <path d="M15.5 15.5L20 20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-  </svg>
-);
+function startTask(navigate, item) {
+  if (isPrintableTask(item)) navigate(`/atividades/${encodeURIComponent(item.id)}/imprimir`);
+  else navigate(`/atividades/${encodeURIComponent(item.id)}/jogar`);
+}
 
 function ActivitiesMainPage() {
   const navigate = useNavigate();
+  const toast = useToast();
+  const { userId } = useSession();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const seeAll = searchParams.get("source") === "LIBRARY";
+  const studentId = seeAll ? null : searchParams.get("studentId");
 
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [activeFilter, setActiveFilter] = useState("all");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+  const [debounced, setDebounced] = useState(() => (searchParams.get("search") || "").trim());
+  const [format, setFormat] = useState(() => {
+    const f = searchParams.get("format");
+    return FORMAT_KEYS.includes(f) ? f : "all";
+  });
+  const [skill, setSkill] = useState(() => searchParams.get("skill") || "");
+  const [category, setCategory] = useState(() => searchParams.get("category") || "");
+  const [page, setPage] = useState(1);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const createRef = useRef(null);
 
+  const { skills, loading: skillsLoading, error: skillsError } = useTaskSkills();
+
+  const activityMode = format !== "notebook" && format !== "group";
+
+  // ---- debounce the search sent to the API
   useEffect(() => {
-    const fetchAll = async () => {
-      const token = localStorage.getItem("authToken");
-      if (!token) {
-        navigate("/");
-        return;
-      }
-      const config = { headers: { Authorization: `Bearer ${token}` } };
+    const t = setTimeout(() => setDebounced(search.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [search]);
 
-      try {
-        const [notebooksRes, groupsRes, tasksRes] = await Promise.all([
-          axios.get(`${API_BASE_URL}/task-notebook/`, config),
-          axios.get(`${API_BASE_URL}/task-group/list-by-educator`, config),
-          axios.get(`${API_BASE_URL}/task/`, config),
-        ]);
+  const apiSearch = debounced.length >= 2 ? debounced : undefined;
+  const apiFormat = format === "INTERACTIVE" || format === "PRINTABLE" ? format : undefined;
+  const filters = useMemo(
+    () => ({ search: apiSearch, format: apiFormat, skill: skill || undefined, category: category || undefined }),
+    [apiSearch, apiFormat, skill, category],
+  );
+  const hasFilters = Boolean(apiSearch || apiFormat || skill || category);
 
-        const notebooks = (Array.isArray(notebooksRes.data) ? notebooksRes.data : []).map(
-          (item) => ({
-            id: item.notebook.id,
-            type: "notebook",
-            title: item.notebook.description || "Caderno sem título",
-            subtitle:
-              item.taskGroups?.length > 0
-                ? `${item.taskGroups.length} grupo(s) de atividades`
-                : "Nenhum grupo vinculado",
-            categories: item.notebook.category ? [item.notebook.category] : [],
-          }),
-        );
+  const notify = useCallback((message) => toast.error(message), [toast]);
+  const lib = useCatalogList({
+    source: "LIBRARY",
+    limit: 4,
+    filters,
+    enabled: activityMode && !seeAll,
+    onNotice: notify,
+  });
+  const own = useCatalogList({
+    source: "EDUCATOR",
+    limit: 20,
+    filters,
+    enabled: activityMode && !seeAll,
+    onNotice: notify,
+  });
+  const all = useCatalogList({
+    source: "LIBRARY",
+    limit: 20,
+    filters,
+    enabled: activityMode && seeAll,
+    onNotice: notify,
+  });
 
-        const groups = (Array.isArray(groupsRes.data) ? groupsRes.data : []).map((group) => ({
-          id: group.id,
-          type: "group",
-          title: group.name || "Grupo sem título",
-          subtitle:
-            group.tasksIds?.length > 0
-              ? `${group.tasksIds.length} atividade(s)`
-              : "Nenhuma atividade vinculada",
-          categories: group.category ? [group.category] : [],
-        }));
+  // ---- notebooks / groups (existing web lists, client-side search)
+  const [nb, setNb] = useState({ status: "idle", items: [] });
+  const [grp, setGrp] = useState({ status: "idle", items: [] });
 
-        const tasks = (Array.isArray(tasksRes.data) ? tasksRes.data : []).map((task) => ({
-          id: task.id,
-          type: "task",
-          title: task.prompt || "Atividade sem título",
-          subtitle:
-            task.type === "multipleChoiceWithMedia"
-              ? "Múltipla escolha com mídia"
-              : "Múltipla escolha",
-          categories: task.category ? [task.category] : [],
-        }));
-
-        setItems([...notebooks, ...groups, ...tasks]);
-      } catch (error) {
-        console.error("Erro ao buscar dados:", error);
-        if (error.response?.status === 401) navigate("/");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchAll();
-  }, [navigate]);
-
-  // Fecha o dropdown ao clicar fora
   useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (createRef.current && !createRef.current.contains(e.target)) {
-        setIsCreateOpen(false);
-      }
+    if (format !== "notebook" || nb.status !== "idle") return;
+    setNb({ status: "loading", items: [] });
+    listNotebooks()
+      .then((items) => setNb({ status: "ready", items }))
+      .catch(() => setNb({ status: "error", items: [] }));
+  }, [format, nb.status]);
+
+  useEffect(() => {
+    if (format !== "group" || grp.status !== "idle") return;
+    setGrp({ status: "loading", items: [] });
+    listMyGroups()
+      .then((items) => setGrp({ status: "ready", items }))
+      .catch(() => setGrp({ status: "error", items: [] }));
+  }, [format, grp.status]);
+
+  // ---- patient context
+  const [studentName, setStudentName] = useState({ id: null, name: "" });
+  useEffect(() => {
+    if (!studentId) return undefined;
+    let cancelled = false;
+    api
+      .get(`/student/${encodeURIComponent(studentId)}`)
+      .then(({ data }) => {
+        if (!cancelled) setStudentName({ id: studentId, name: (data && data.name) || "" });
+      })
+      .catch(() => {
+        if (!cancelled) setStudentName({ id: studentId, name: "" });
+      });
+    return () => {
+      cancelled = true;
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [studentId]);
+  const nameReady = studentName.id === studentId;
+  const firstName = nameReady ? firstNameOf(studentName.name) : "";
+
+  const clearContext = useCallback(() => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("studentId");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [setSearchParams]);
+
+  // ---- create menu: close on outside click
+  useEffect(() => {
+    const onDown = (e) => {
+      if (createRef.current && !createRef.current.contains(e.target)) setIsCreateOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
   }, []);
 
-  const filteredItems = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase();
-    return items.filter((item) => {
-      if (activeFilter !== "all" && item.type !== activeFilter) return false;
-      if (term && !item.title.toLowerCase().includes(term)) return false;
-      return true;
-    });
-  }, [items, activeFilter, searchTerm]);
-
-  const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE);
-  const pagedItems = filteredItems.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE,
-  );
-
-  const changeFilter = (key) => {
-    setActiveFilter(key);
-    setCurrentPage(1);
+  const changeFormat = (key) => {
+    setFormat(key);
+    setPage(1);
   };
-
   const changeSearch = (value) => {
-    setSearchTerm(value);
-    setCurrentPage(1);
+    setSearch(value);
+    setPage(1);
   };
 
-  const handleCreateNavigate = (path) => {
+  const goCreate = (path) => {
     setIsCreateOpen(false);
     navigate(path);
   };
 
-  const handleDetails = (item) => {
-    if (item.type === "notebook") {
-      navigate("/NotebookDetails", { state: { notebookId: item.id } });
-    } else if (item.type === "group") {
-      navigate("/GroupDetails", { state: { groupId: item.id } });
-    } else {
-      navigate("/activityDetails", { state: { activityId: item.id } });
-    }
+  const seeAllLibrary = () => {
+    const q = new URLSearchParams({ source: "LIBRARY" });
+    if (apiSearch) q.set("search", apiSearch);
+    if (apiFormat) q.set("format", apiFormat);
+    if (skill) q.set("skill", skill);
+    if (category) q.set("category", category);
+    navigate(`/activitiesMain?${q.toString()}`);
   };
+
+  const back = () => navigate("/activitiesMain");
+
+  // ---- notebook / group derived lists
+  const term = search.trim().toLowerCase();
+  const hubItems = useMemo(() => {
+    if (format === "notebook") {
+      return nb.items
+        .filter((entry) => entry && entry.notebook)
+        .map((entry, index) => ({
+          key: entry.notebook.id,
+          id: entry.notebook.id,
+          title: entry.notebook.description || "Caderno sem título",
+          subtitle:
+            entry.taskGroups && entry.taskGroups.length > 0
+              ? `${entry.taskGroups.length} grupo(s) de atividades`
+              : "Nenhum grupo vinculado",
+          tone: toneAt(index),
+          foreign: !isNotebookOwner(entry, userId),
+        }))
+        .filter((it) => !term || it.title.toLowerCase().includes(term));
+    }
+    if (format === "group") {
+      return grp.items
+        .map((g, index) => ({
+          key: g.id,
+          id: g.id,
+          title: g.name || "Grupo sem título",
+          subtitle:
+            g.tasksIds && g.tasksIds.length > 0 ? `${g.tasksIds.length} atividade(s)` : "Nenhuma atividade vinculada",
+          tone: toneAt(index),
+        }))
+        .filter((it) => !term || it.title.toLowerCase().includes(term));
+    }
+    return [];
+  }, [format, nb.items, grp.items, term, userId]);
+  const hubState = format === "notebook" ? nb : grp;
+  const totalPages = Math.ceil(hubItems.length / ITEMS_PER_PAGE);
+  const pagedHub = hubItems.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+
+  // ---- pieces
+  const formatList = seeAll ? ACTIVITY_FORMATS : HUB_FORMATS;
+
+  const searchBox = (
+    <div className="atv-search-box">
+      <SearchIcon className="atv-search-icon" />
+      <input
+        type="search"
+        className="atv-search-input"
+        placeholder={activityMode ? "Buscar por habilidade ou tema" : "Buscar por título"}
+        aria-label={activityMode ? "Buscar por habilidade ou tema" : "Buscar por título"}
+        value={search}
+        onChange={(e) => changeSearch(e.target.value)}
+      />
+    </div>
+  );
+
+  const chips = (
+    <div className="ds-segmented atv-filters" role="group" aria-label="Filtrar por tipo">
+      {formatList.map((f) => (
+        <button
+          key={f.key}
+          type="button"
+          aria-pressed={format === f.key}
+          className={`ds-segmented__item ${format === f.key ? "is-active" : ""}`}
+          onClick={() => changeFormat(f.key)}
+        >
+          {f.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  const selects = activityMode ? (
+    <div className="atv-selects">
+      <div className="ds-field atv-select-field">
+        <label className="ds-label" htmlFor="atv-skill">
+          Habilidade
+        </label>
+        <select
+          id="atv-skill"
+          className="ds-select"
+          value={skill}
+          disabled={Boolean(skillsError)}
+          onChange={(e) => setSkill(e.target.value)}
+        >
+          {skillsError ? (
+            <option value="">Habilidades indisponíveis</option>
+          ) : (
+            <>
+              <option value="">{skillsLoading ? "Carregando..." : "Todas"}</option>
+              {skills.map((s) => (
+                <option key={s.code} value={s.code}>
+                  {s.label}
+                </option>
+              ))}
+            </>
+          )}
+        </select>
+      </div>
+      <div className="ds-field atv-select-field">
+        <label className="ds-label" htmlFor="atv-category">
+          Categoria
+        </label>
+        <select id="atv-category" className="ds-select" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">Todas</option>
+          {CATEGORY_OPTIONS.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  ) : null;
+
+  const loadMoreButton = (list) =>
+    list.nextCursor ? (
+      <div className="atv-more">
+        <button type="button" className="ds-btn ds-btn--secondary" onClick={list.loadMore} disabled={list.loadingMore}>
+          {list.loadingMore ? "Carregando..." : "Carregar mais"}
+        </button>
+      </div>
+    ) : null;
+
+  const errorBlock = (retry) => (
+    <ErrorState message="Não foi possível carregar as atividades." onRetry={retry} title="Algo deu errado" />
+  );
+
+  const grid = (items) => (
+    <div className="atv-grid">
+      {items.map((item) => (
+        <TaskCard key={item.id} item={item} onOpen={(it) => openTask(navigate, it)} />
+      ))}
+    </div>
+  );
+
+  const libraryEmpty = (
+    <EmptyState
+      className="atv-empty"
+      icon={<BookIcon size={26} />}
+      title="Ainda não há atividades prontas."
+      text={hasFilters ? "Ajuste a busca ou os filtros selecionados." : undefined}
+    />
+  );
+
+  const bothFailed = lib.status === "error" && own.status === "error";
+  const retryBoth = () => {
+    lib.reload();
+    own.reload();
+  };
+
+  let body;
+  if (seeAll) {
+    body = (
+      <section className="atv-section">
+        {all.status === "loading" || all.status === "idle" ? (
+          <SkeletonCards count={6} />
+        ) : all.status === "error" ? (
+          errorBlock(all.reload)
+        ) : all.items.length === 0 ? (
+          libraryEmpty
+        ) : (
+          <>
+            {grid(all.items)}
+            {loadMoreButton(all)}
+          </>
+        )}
+      </section>
+    );
+  } else if (!activityMode) {
+    body = (
+      <section className="atv-section">
+        {hubState.status === "loading" || hubState.status === "idle" ? (
+          <SkeletonCards count={6} />
+        ) : hubState.status === "error" ? (
+          <ErrorState
+            message={format === "notebook" ? "Não foi possível carregar os cadernos." : "Não foi possível carregar os grupos."}
+            onRetry={() => (format === "notebook" ? setNb({ status: "idle", items: [] }) : setGrp({ status: "idle", items: [] }))}
+          />
+        ) : hubItems.length === 0 ? (
+          <EmptyState
+            className="atv-empty"
+            icon={format === "notebook" ? <BookIcon size={26} /> : <FolderIcon size={26} />}
+            title={term || hubState.items.length > 0 ? "Nenhum conteúdo encontrado" : format === "notebook" ? "Nenhum caderno ainda" : "Nenhum grupo ainda"}
+            text={
+              term || hubState.items.length > 0
+                ? "Tente ajustar a busca."
+                : 'Use "Criar novo conteúdo" para começar.'
+            }
+          />
+        ) : (
+          <>
+            <div className="atv-grid">
+              {pagedHub.map((it) =>
+                format === "notebook" ? (
+                  <NotebookCard
+                    key={it.key}
+                    title={it.title}
+                    subtitle={it.subtitle}
+                    tone={it.tone}
+                    foreign={it.foreign}
+                    onClick={() => navigate("/NotebookDetails", { state: { notebookId: it.id } })}
+                  />
+                ) : (
+                  <GroupCard
+                    key={it.key}
+                    title={it.title}
+                    subtitle={it.subtitle}
+                    tone={it.tone}
+                    onClick={() => navigate("/GroupDetails", { state: { groupId: it.id } })}
+                  />
+                ),
+              )}
+            </div>
+            <PageTurner currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+          </>
+        )}
+      </section>
+    );
+  } else if (bothFailed) {
+    body = <section className="atv-section">{errorBlock(retryBoth)}</section>;
+  } else {
+    body = (
+      <>
+        <section className="atv-section" aria-labelledby="atv-lib-title">
+          <div className="atv-section-head">
+            <h2 className="ds-section-title atv-section-title" id="atv-lib-title">
+              Atividades prontas
+            </h2>
+            {lib.status === "ready" && lib.items.length > 0 ? (
+              <button type="button" className="ds-link atv-see-all" onClick={seeAllLibrary}>
+                Ver todas
+              </button>
+            ) : null}
+          </div>
+          {lib.status === "loading" || lib.status === "idle" ? (
+            <SkeletonCards count={4} />
+          ) : lib.status === "error" ? (
+            errorBlock(lib.reload)
+          ) : lib.items.length === 0 ? (
+            libraryEmpty
+          ) : (
+            grid(lib.items)
+          )}
+        </section>
+
+        <section className="atv-section" aria-labelledby="atv-own-title">
+          <div className="atv-section-head">
+            <h2 className="ds-section-title atv-section-title" id="atv-own-title">
+              Minhas atividades
+            </h2>
+          </div>
+          {own.status === "loading" || own.status === "idle" ? (
+            <SkeletonCards count={6} />
+          ) : own.status === "error" ? (
+            errorBlock(own.reload)
+          ) : own.items.length === 0 ? (
+            hasFilters ? (
+              <EmptyState
+                className="atv-empty"
+                icon={<SearchIcon size={26} />}
+                title="Nenhuma atividade encontrada"
+                text="Ajuste a busca ou os filtros selecionados."
+              />
+            ) : (
+              <EmptyState
+                className="atv-empty"
+                icon={<PrintIcon size={26} />}
+                title="Você ainda não criou atividades."
+                text="Use “Criar novo conteúdo” para criar ou duplique uma atividade pronta."
+              />
+            )
+          ) : (
+            <>
+              {grid(own.items)}
+              {loadMoreButton(own)}
+            </>
+          )}
+        </section>
+      </>
+    );
+  }
 
   return (
     <div className="ds-page atv-page">
       <Navbar activePage="activities" />
 
       <main className="ds-container atv-content">
-        {/* Header */}
         <header className="ds-page-header atv-header">
-          <div className="ds-page-header__text atv-header-text">
-            <h1 className="ds-page-header__title">Atividades</h1>
-            <p className="ds-page-header__subtitle">Gerencie cadernos, grupos e atividades</p>
-          </div>
-
-          <div className="ds-page-header__actions atv-header-actions">
-            <div className="atv-create-wrapper" ref={createRef}>
-              <button
-                type="button"
-                className={`ds-btn ds-btn--primary atv-create-btn ${isCreateOpen ? "is-open" : ""}`}
-                aria-haspopup="menu"
-                aria-expanded={isCreateOpen}
-                onClick={() => setIsCreateOpen(!isCreateOpen)}
-              >
-                <span className="atv-create-plus" aria-hidden="true">+</span>
-                Criar novo conteúdo
-                <svg
-                  className="atv-create-chevron"
-                  width="12"
-                  height="8"
-                  viewBox="0 0 13 8"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  aria-hidden="true"
-                >
-                  <path d="M0.5 0.5L6.5 6.5L12.5 0.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
+          {seeAll ? (
+            <div className="ds-page-header__text atv-topbar">
+              <button type="button" className="ds-back-btn" aria-label="Voltar" onClick={back}>
+                <BackArrowIcon />
               </button>
-              {isCreateOpen && (
-                <div className="atv-create-menu" role="menu">
-                  <button type="button" role="menuitem" onClick={() => handleCreateNavigate("/addNotebook")}>
-                    Criar Caderno
-                  </button>
-                  <button type="button" role="menuitem" onClick={() => handleCreateNavigate("/GroupActivities")}>
-                    Criar Grupo de Atividades
-                  </button>
-                  <button type="button" role="menuitem" onClick={() => handleCreateNavigate("/CreateNewActivitie")}>
-                    Criar Atividade
-                  </button>
-                </div>
-              )}
+              <div className="atv-header-text">
+                <h1 className="ds-page-header__title">Atividades prontas</h1>
+              </div>
             </div>
-          </div>
+          ) : (
+            <>
+              <div className="ds-page-header__text atv-header-text">
+                <h1 className="ds-page-header__title">Atividades</h1>
+                <p className="ds-page-header__subtitle">Gerencie cadernos, grupos e atividades</p>
+              </div>
+
+              <div className="ds-page-header__actions atv-header-actions">
+                <div className="atv-create-wrapper" ref={createRef}>
+                  <button
+                    type="button"
+                    className={`ds-btn ds-btn--primary atv-create-btn ${isCreateOpen ? "is-open" : ""}`}
+                    aria-haspopup="menu"
+                    aria-expanded={isCreateOpen}
+                    onClick={() => setIsCreateOpen(!isCreateOpen)}
+                  >
+                    <span className="atv-create-plus" aria-hidden="true">
+                      +
+                    </span>
+                    Criar novo conteúdo
+                    <svg
+                      className="atv-create-chevron"
+                      width="12"
+                      height="8"
+                      viewBox="0 0 13 8"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                    >
+                      <path d="M0.5 0.5L6.5 6.5L12.5 0.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                    </svg>
+                  </button>
+                  {isCreateOpen && (
+                    <div className="atv-create-menu" role="menu">
+                      <button type="button" role="menuitem" onClick={() => goCreate("/addNotebook")}>
+                        Criar Caderno
+                      </button>
+                      <button type="button" role="menuitem" onClick={() => goCreate("/GroupActivities")}>
+                        Criar Grupo de Atividades
+                      </button>
+                      <button type="button" role="menuitem" onClick={() => goCreate("/CreateNewActivitie")}>
+                        Criar Atividade
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
         </header>
 
-        {/* Busca */}
-        <div className="atv-search-box">
-          <SearchIcon />
-          <input
-            type="text"
-            className="atv-search-input"
-            placeholder="Buscar caderno, grupo ou atividade..."
-            aria-label="Buscar caderno, grupo ou atividade..."
-            value={searchTerm}
-            onChange={(e) => changeSearch(e.target.value)}
+        {searchBox}
+        {chips}
+        {selects}
+
+        {studentId && activityMode ? (
+          <div className="atv-context">
+            <span className="ds-chip is-active atv-context-chip">
+              Para: {nameReady && firstName ? firstName : "paciente"}
+              <button
+                type="button"
+                className="atv-context-clear"
+                aria-label="Remover paciente do contexto"
+                onClick={clearContext}
+              >
+                <CloseIcon />
+              </button>
+            </span>
+          </div>
+        ) : null}
+
+        {studentId && activityMode && nameReady ? (
+          <RecommendedBlock
+            studentId={studentId}
+            firstName={firstName}
+            onOpen={(it) => openTask(navigate, it)}
+            onStart={(it) => startTask(navigate, it)}
+            onInvalidContext={clearContext}
           />
-        </div>
+        ) : null}
 
-        {/* Filtros */}
-        <div className="ds-segmented atv-filters" role="tablist" aria-label="Filtrar por tipo">
-          {FILTERS.map((filter) => (
-            <button
-              key={filter.key}
-              type="button"
-              role="tab"
-              aria-selected={activeFilter === filter.key}
-              className={`ds-segmented__item ${activeFilter === filter.key ? "is-active" : ""}`}
-              onClick={() => changeFilter(filter.key)}
-            >
-              {filter.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Grid de cards */}
-        {loading ? (
-          <div className="atv-grid" aria-busy="true">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div className="atv-card atv-card-skeleton" key={i}>
-                <div className="atv-card-header atv-skeleton-header">
-                  <span className="ds-skeleton atv-skeleton-icon" />
-                </div>
-                <div className="atv-card-body">
-                  <span className="ds-skeleton ds-skeleton--text" style={{ width: "60%" }} />
-                  <span className="ds-skeleton ds-skeleton--text" style={{ width: "85%" }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : filteredItems.length === 0 ? (
-          <div className="ds-empty">
-            <div className="ds-empty__icon">
-              <TaskIcon />
-            </div>
-            <h3 className="ds-empty__title">Nenhum conteúdo encontrado</h3>
-            <p className="ds-empty__text">
-              {items.length === 0
-                ? 'Clique em "Criar novo conteúdo" para começar'
-                : "Tente ajustar a busca ou os filtros"}
-            </p>
-          </div>
-        ) : (
-          <div className="atv-grid">
-            {pagedItems.map((item, index) => (
-              <div className="atv-card" key={`${item.type}-${item.id}`}>
-                <div
-                  className="atv-card-header"
-                  style={{ backgroundColor: PASTEL_COLORS[index % PASTEL_COLORS.length] }}
-                >
-                  <span className="atv-card-icon">{TYPE_ICONS[item.type]}</span>
-                </div>
-                <div className="atv-card-body">
-                  <h3 className="atv-card-title">{item.title}</h3>
-                  <p className="atv-card-desc">{item.subtitle}</p>
-                  <div className="atv-card-footer">
-                    <div className="atv-card-meta">
-                      {item.categories.map((cat) => (
-                        <span className="ds-badge ds-badge--neutral" key={cat}>
-                          {categoryMap[cat] || cat}
-                        </span>
-                      ))}
-                      <span className="atv-card-type">{TYPE_LABELS[item.type]}</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="ds-btn ds-btn--sm atv-card-details-btn"
-                      onClick={() => handleDetails(item)}
-                    >
-                      Ver Detalhes
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <PageTurner
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={setCurrentPage}
-        />
+        {body}
       </main>
     </div>
   );

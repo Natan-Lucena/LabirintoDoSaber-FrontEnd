@@ -1,12 +1,20 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import axios from "axios";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
 import iconTrash from "../../assets/images/trash.png";
 import { BackChevronIcon } from "../../components/ui/BackIcons";
+import { useToast } from "../../components/ui/Toast";
+import { useConfirm } from "../../components/ui/ConfirmDialog";
+import { LoadingState, ErrorState } from "../../components/ui/StateBlocks";
+import {
+  getAnamneseTemplate,
+  createAnamneseTemplate,
+  updateAnamneseTemplate,
+  deleteAnamneseTemplate,
+} from "../../api/anamnese";
+import { getApiError, messageFor, isRetryable } from "../../api/client";
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
 const TYPE_LABELS = {
   Descriptive: "Campo Descritivo (Texto)",
@@ -43,6 +51,8 @@ const GripHandle = () => (
 function AnamneseFormPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
+  const confirm = useConfirm();
   const templateId = location.state?.templateId;
   const isEditMode = Boolean(templateId);
 
@@ -55,6 +65,7 @@ function AnamneseFormPage() {
   const [loading, setLoading] = useState(isEditMode);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [loadError, setLoadError] = useState(null);
 
   // Drag state
   const dragIndex = useRef(null);
@@ -62,13 +73,10 @@ function AnamneseFormPage() {
   const [dragOverIndex, setDragOverIndex] = useState(null);
 
   const loadTemplate = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
     try {
-      const token = localStorage.getItem("authToken");
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-      const { data } = await axios.get(
-        `${API_BASE_URL}/anamnese/templates/${templateId}`,
-        config,
-      );
+      const data = await getAnamneseTemplate(templateId);
       setPageTitle(data.title);
       setTitle(data.title);
       setDescription(data.description || "");
@@ -85,8 +93,7 @@ function AnamneseFormPage() {
         })),
       );
     } catch (error) {
-      console.error("Erro ao carregar template:", error);
-      setErrorMsg("Erro ao carregar o template.");
+      setLoadError(error);
     } finally {
       setLoading(false);
     }
@@ -220,6 +227,10 @@ function AnamneseFormPage() {
       setErrorMsg("O título do formulário é obrigatório.");
       return false;
     }
+    if (questions.length === 0) {
+      setErrorMsg("Adicione pelo menos uma pergunta");
+      return false;
+    }
     for (let i = 0; i < questions.length; i++) {
       const q = questions[i];
       if (!q.text.trim()) {
@@ -259,63 +270,51 @@ function AnamneseFormPage() {
 
     setSaving(true);
     try {
-      const token = localStorage.getItem("authToken");
-      const config = {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      };
       const payload = buildPayload();
-
       if (isEditMode) {
-        await axios.put(
-          `${API_BASE_URL}/anamnese/templates/${templateId}`,
-          payload,
-          config,
-        );
+        await updateAnamneseTemplate(templateId, payload);
       } else {
-        await axios.post(`${API_BASE_URL}/anamnese/templates`, payload, config);
+        await createAnamneseTemplate(payload);
       }
+      toast.success("Modelo salvo");
       navigate("/anamnese");
     } catch (error) {
-      const errCode = error.response?.data?.error;
-      if (errCode === "TEMPLATE_HAS_RESPONSES") {
-        setErrorMsg(
-          "Este modelo já possui respostas vinculadas e não pode ser editado.",
-        );
-      } else {
-        setErrorMsg("Erro ao salvar o formulário. Tente novamente.");
-      }
+      setErrorMsg(
+        messageFor(error, {
+          TEMPLATE_HAS_RESPONSES:
+            "Este modelo já tem respostas e não pode ser alterado.",
+          403: "Você não tem acesso a este modelo.",
+          400: "Revise os campos do modelo.",
+          default: "Erro ao salvar o formulário. Tente novamente.",
+        }),
+      );
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async () => {
-    if (
-      !window.confirm(
-        `Tem certeza que deseja excluir o modelo "${title}"? Esta ação não pode ser desfeita.`,
-      )
-    )
-      return;
+    const ok = await confirm({
+      title: "Excluir modelo?",
+      message: `Tem certeza que deseja excluir o modelo "${title}"? Esta ação não pode ser desfeita.`,
+      confirmLabel: "Excluir",
+      cancelLabel: "Cancelar",
+      tone: "danger",
+    });
+    if (!ok) return;
     try {
-      const token = localStorage.getItem("authToken");
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-      await axios.delete(
-        `${API_BASE_URL}/anamnese/templates/${templateId}`,
-        config,
-      );
+      await deleteAnamneseTemplate(templateId);
+      toast.success("Modelo excluído");
       navigate("/anamnese");
     } catch (error) {
-      const errCode = error.response?.data?.error;
-      if (errCode === "TEMPLATE_HAS_RESPONSES") {
-        setErrorMsg(
-          "Este modelo já possui respostas vinculadas e não pode ser excluído.",
-        );
-      } else {
-        setErrorMsg("Erro ao excluir o formulário. Tente novamente.");
-      }
+      setErrorMsg(
+        messageFor(error, {
+          TEMPLATE_HAS_RESPONSES:
+            "Este modelo já possui respostas vinculadas e não pode ser excluído.",
+          403: "Você não tem acesso a este modelo.",
+          default: "Erro ao excluir o formulário. Tente novamente.",
+        }),
+      );
     }
   };
 
@@ -324,9 +323,30 @@ function AnamneseFormPage() {
       <div className="ds-page anamnese-form-page">
         <Navbar activePage="anamnese" />
         <main className="ds-container ds-container--narrow">
-          <div className="ds-empty">
-            <p className="ds-empty__text">Carregando...</p>
-          </div>
+          <LoadingState message="Carregando..." />
+        </main>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    const status = getApiError(loadError).status;
+    const title403 = "Você não tem acesso a este modelo.";
+    const errTitle =
+      status === 403
+        ? title403
+        : status === 404
+          ? "Modelo não encontrado."
+          : "Não foi possível carregar o modelo.";
+    return (
+      <div className="ds-page anamnese-form-page">
+        <Navbar activePage="anamnese" />
+        <main className="ds-container ds-container--narrow">
+          <ErrorState
+            title={errTitle}
+            onRetry={isRetryable(loadError) ? loadTemplate : undefined}
+            secondaryAction={{ label: "Voltar", onClick: () => navigate("/anamnese") }}
+          />
         </main>
       </div>
     );

@@ -1,11 +1,30 @@
-import React, { useState, useEffect } from "react";
-import { createPortal } from "react-dom"; 
+// sessionInit — the session player (front F5). Contract: src/pages/session/FLOW_CONTRACT.md §2.7.
+// - multiple choice -> POST /task-notebook-session/answer (timeToAnswer in ms, G-07)
+// - wordBuilder / colorMatch / memoryGame -> GamePlayer + POST /activity-result once (gap-e5 §8.5)
+// - printable / unknown / incomplete -> "Pular", nothing sent
+// - resumes an open session (server answers + activity results) and survives a reload (localStorage flow)
+// - finish -> summary -> "Registrar evolução" (F7 /evolucao/sessao/:sessionId)
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import "./style.css";
 import { useNavigate, useLocation } from "react-router-dom";
-import axios from "axios";
 import labirintoLogo from "../../assets/images/logo.png";
-
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
+import { getApiError, messageFor } from "../../api/client";
+import {
+  answerSession,
+  submitActivityResult,
+  finishSession,
+  listSessionsByStudent,
+  getTasksByIds,
+  normalizeTask,
+  doneTaskIds,
+} from "../../api/sessions";
+import GamePlayer from "../../features/games/GamePlayer";
+import { gameKindOf, validateGameContent, isGameType } from "../../features/games";
+import { useConfirm } from "../../components/ui/ConfirmDialog";
+import { LoadingState, ErrorState } from "../../components/ui/StateBlocks";
+import { saveRunningFlow, loadRunningFlow, clearRunningFlow, pickStudent } from "../session/flowState";
+import { formatDurationSeconds } from "../../lib/dates";
 
 const formatTime = (totalSeconds) => {
   if (!totalSeconds || isNaN(totalSeconds)) return "00:00";
@@ -252,165 +271,352 @@ const ConstructionActivity = (props) => {
   );
 };
 
+// ---- copy (gap-e5 §8.5, M:src/features/sessions/player/GameStep.tsx) ----
+const RESULT_NETWORK = "Não foi possível confirmar o resultado. Tente reenviar quando a conexão voltar.";
+const RESULT_GENERIC = "Não foi possível registrar o resultado. Tente reenviar.";
+const NOT_IN_NOTEBOOK = "Esta atividade não faz parte do caderno da sessão.";
+const TASK_GONE = "Esta atividade não está mais disponível.";
+const RESULT_SESSION_FINISHED = "A sessão já foi encerrada; o resultado não foi registrado.";
+const ANSWER_SESSION_FINISHED = "A sessão já foi encerrada; a resposta não foi registrada.";
+const ANSWER_FAILED = "Não foi possível registrar a resposta. Tente reenviar.";
+const ANSWER_NETWORK = "Não foi possível confirmar a resposta. Tente reenviar quando a conexão voltar.";
+const REJECTED_CODES = new Set([
+  "TASK_NOT_IN_NOTEBOOK",
+  "USE_ANSWER_ROUTE",
+  "PRINTABLE_NOT_PLAYABLE",
+  "TASK_NOT_FOUND",
+  "NOTEBOOK_NOT_FOUND",
+  "STUDENT_NOT_FOUND",
+]);
+const LOAD_FAILED = "Não foi possível carregar as atividades.";
+const RESUME_FAILED = "Não foi possível retomar a sessão agora.";
+const FINISH_NETWORK = "Não foi possível confirmar o encerramento. Verifique a conexão e tente novamente.";
+const FINISH_FAILED = "Não foi possível encerrar a sessão. Tente novamente.";
+
+/** "quiz" | "game" | "unavailable" (printable, unknown type or incomplete game content). */
+function stepKindOf(task) {
+  const kind = gameKindOf(task);
+  if (kind === "quiz") return "quiz";
+  if (isGameType(kind)) return validateGameContent(task) === null ? "game" : "unavailable";
+  return "unavailable";
+}
+
+function plural(n, one, many) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** "3 jogos · 2 concluídos · 1 sem erro" (same wording as the session report). */
+export function formatGamesSummary(results) {
+  const total = results.length;
+  const completed = results.filter((r) => r.completed).length;
+  const correct = results.filter((r) => r.correct).length;
+  return `${plural(total, "jogo", "jogos")} · ${plural(completed, "concluído", "concluídos")} · ${correct} sem erro`;
+}
+
+const SpinnerIcon = () => (
+  <svg className="sinit-spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+    <path d="M12 3a9 9 0 1 0 9 9" />
+  </svg>
+);
+
+const IDLE_STEP = { status: "idle", message: null, retry: null };
+
 function SessionInitPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const confirm = useConfirm();
 
-  const { task, tasks, sessionId } = location.state || {};
+  const [boot, setBoot] = useState({ status: "loading", message: null });
+  const [flow, setFlow] = useState(null);
+  const [tasks, setTasks] = useState([]);
+  const [index, setIndex] = useState(0);
+  const [startedAtMs, setStartedAtMs] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
 
-  const [sessionActivities] = useState(tasks ? tasks : task ? [task] : []);
-  const [currentActivityIndex, setCurrentActivityIndex] = useState(0);
-  const [sessionTimeElapsed, setSessionTimeElapsed] = useState(0);
-  const [questionStartTime, setQuestionStartTime] = useState(Date.now());
-
+  // multiple choice step
   const [selectedAlternativeId, setSelectedAlternativeId] = useState(null);
   const [isAnswered, setIsAnswered] = useState(false);
   const [answerFeedback, setAnswerFeedback] = useState(null);
-  const [taskDetails, setTaskDetails] = useState(null);
+  const questionStartRef = useRef(Date.now());
+  // step status (answer or game result): idle | sending | ok | note | rejected | failed | sessionFinished | playing
+  const [step, setStep] = useState(IDLE_STEP);
+  const reportedRef = useRef(null);
+
+  // session totals
+  const [answeredCount, setAnsweredCount] = useState(0);
+  const [correctAnswers, setCorrectAnswers] = useState(0);
+  const [gameResults, setGameResults] = useState([]);
+
+  // end of session: playing | finishing | finished
+  const [phase, setPhase] = useState("playing");
+  const [finishError, setFinishError] = useState(null);
 
   const [isBnW, setIsBnW] = useState(() => localStorage.getItem("sessionBnW") === "1");
-
-  const [showObservationModal, setShowObservationModal] = useState(false);
-  const [observationText, setObservationText] = useState("");
-  const [correctAnswers, setCorrectAnswers] = useState(0);
-
   useEffect(() => {
     localStorage.setItem("sessionBnW", isBnW ? "1" : "0");
   }, [isBnW]);
 
-  useEffect(() => {
-    if (showObservationModal) return;
-    const timerId = setInterval(() => setSessionTimeElapsed((prev) => prev + 1), 1000);
-    return () => clearInterval(timerId);
-  }, [showObservationModal]);
+  // ---- load: tasks + server progress (resume / reload) ----
+  const loadSeq = useRef(0);
+  const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
+    const alive = () => seq === loadSeq.current;
+    setBoot({ status: "loading", message: null });
 
+    const st = location.state && typeof location.state === "object" ? location.state : {};
+    let src = null;
+    if (st.sessionId) src = st;
+    else {
+      const stored = loadRunningFlow();
+      if (stored) src = { ...stored, resume: true };
+    }
+    if (!src) {
+      setBoot({ status: "none", message: null });
+      return;
+    }
+
+    const studentId = src.studentId || (src.student && src.student.id) || null;
+    const nextFlow = {
+      sessionId: src.sessionId,
+      studentId,
+      student: pickStudent(src.student),
+      sessionName: src.sessionName || "",
+      appointmentId: src.appointmentId || null,
+      content: src.content || null,
+    };
+
+    let list = Array.isArray(src.tasks) && src.tasks.length ? src.tasks : src.task ? [src.task] : null;
+    const ids = Array.isArray(src.taskIds) && src.taskIds.length
+      ? src.taskIds
+      : (list || []).map((t) => t.id || t._id).filter(Boolean);
+    try {
+      list = list ? list.map(normalizeTask) : await getTasksByIds(ids);
+    } catch (e) {
+      if (alive()) setBoot({ status: "error", message: LOAD_FAILED });
+      return;
+    }
+
+    let server = null;
+    if (studentId) {
+      try {
+        const sessions = await listSessionsByStudent(studentId);
+        server = sessions.find((s) => s.id === src.sessionId) || null;
+      } catch (e) {
+        if (src.resume) {
+          if (alive()) setBoot({ status: "error", message: RESUME_FAILED });
+          return;
+        }
+      }
+    }
+    if (!alive()) return;
+
+    setFlow({ ...nextFlow, sessionName: nextFlow.sessionName || (server && server.name) || "" });
+    if (server && server.finishedAt) {
+      clearRunningFlow(src.sessionId);
+      setBoot({ status: "finishedAlready", message: null });
+      return;
+    }
+
+    const done = doneTaskIds(server);
+    const first = list.findIndex((t) => !done.has(t.id));
+    const answers = (server && server.answers) || [];
+    setTasks(list);
+    setIndex(first === -1 ? list.length : first);
+    setAnsweredCount(answers.length);
+    setCorrectAnswers(answers.filter((a) => a.isCorrect).length);
+    setGameResults(((server && server.activityResults) || []).map((r) => ({ completed: !!r.completed, correct: !!r.correct })));
+    const started = server && server.startedAt ? Date.parse(server.startedAt) : NaN;
+    setStartedAtMs(Number.isFinite(started) ? started : Date.now());
+    setPhase("playing");
+    saveRunningFlow({ ...nextFlow, sessionName: nextFlow.sessionName || (server && server.name) || "", taskIds: list.map((t) => t.id) });
+    setBoot({ status: "ready", message: null });
+  }, [location.state]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // ---- timer (elapsed since the session started on the server) ----
+  useEffect(() => {
+    if (boot.status !== "ready" || phase === "finished") return undefined;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [boot.status, phase]);
+  const sessionTimeElapsed = Math.max(0, Math.floor((now - startedAtMs) / 1000));
+
+  // ---- per-step reset ----
+  const currentActivity = tasks[index];
+  const stepKind = currentActivity ? stepKindOf(currentActivity) : null;
   useEffect(() => {
     setSelectedAlternativeId(null);
     setIsAnswered(false);
     setAnswerFeedback(null);
-    setQuestionStartTime(Date.now());
-    setTaskDetails(null);
+    setStep(IDLE_STEP);
+    reportedRef.current = null;
+    questionStartRef.current = Date.now();
+  }, [index, tasks]);
 
-    const taskId = sessionActivities[currentActivityIndex]?.id || sessionActivities[currentActivityIndex]?._id;
-    if (!taskId) return;
+  const isLastActivity = index >= tasks.length - 1;
+  const sessionId = flow && flow.sessionId;
 
-    const token = localStorage.getItem("authToken");
-    fetch(`${API_BASE_URL}/task/${taskId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        setTaskDetails(data);
-      })
-      .catch((err) => console.error(err));
-  }, [currentActivityIndex, sessionActivities]);
-
-  useEffect(() => {
-    if (!isAnswered || answerFeedback !== null || !taskDetails || !selectedAlternativeId) return;
-
-    const selectedAlt = taskDetails.alternatives?.find(
-      (alt) => String(alt.id ?? alt._id) === String(selectedAlternativeId)
-    );
-    if (selectedAlt !== undefined) {
-      setAnswerFeedback(selectedAlt.isCorrect);
-      if (selectedAlt.isCorrect) setCorrectAnswers((prev) => prev + 1);
-    }
-  }, [taskDetails, isAnswered, answerFeedback, selectedAlternativeId]);
-
-  const currentActivity = sessionActivities[currentActivityIndex];
-  const isLastActivity = currentActivityIndex === sessionActivities.length - 1;
-
+  // ---- multiple choice ----
   const handleOptionSelect = (alternativeId) => {
     if (isAnswered) return;
     setSelectedAlternativeId(alternativeId);
   };
 
-  const handleConfirmAnswer = async () => {
-    if (!selectedAlternativeId || isAnswered) return;
+  const sendAnswer = async (payload, localCorrect) => {
+    setStep({ status: "sending", message: null, retry: null });
+    try {
+      const data = await answerSession(payload);
+      let correct = localCorrect;
+      if (correct === null) {
+        const mine = ((data && data.answers) || []).filter((a) => a.taskId === payload.taskId);
+        correct = mine.length ? !!mine[mine.length - 1].isCorrect : false;
+        setAnswerFeedback(correct);
+      }
+      setAnsweredCount((n) => n + 1);
+      if (correct) setCorrectAnswers((n) => n + 1);
+      setStep({ status: "ok", message: null, retry: null });
+    } catch (err) {
+      const e = getApiError(err);
+      if (e.code === "TASK_ALREADY_ANSWERED") {
+        setStep({ status: "ok", message: null, retry: null });
+      } else if (e.code === "SESSION_ALREADY_FINISHED") {
+        setStep({ status: "sessionFinished", message: ANSWER_SESSION_FINISHED, retry: null });
+      } else if (e.code === "TASK_NOT_IN_NOTEBOOK") {
+        // Neutral: the player is not blocked (gap-e1-3 §2.5).
+        setStep({ status: "note", message: NOT_IN_NOTEBOOK, retry: null });
+      } else if (e.status === 403 || REJECTED_CODES.has(e.code) || e.code === "USE_ACTIVITY_RESULT_ROUTE") {
+        setStep({
+          status: "rejected",
+          message: e.status === 404 ? TASK_GONE : messageFor(err, { default: ANSWER_FAILED }),
+          retry: null,
+        });
+      } else {
+        setStep({
+          status: "failed",
+          message: e.isNetwork || e.isTimeout ? ANSWER_NETWORK : ANSWER_FAILED,
+          retry: () => sendAnswer(payload, localCorrect),
+        });
+      }
+    }
+  };
 
-    const timeToAnswer = Math.max(0, Math.floor((Date.now() - questionStartTime) / 1000));
-    const taskId = currentActivity?.id || currentActivity?._id;
-
-    const selectedAlt = taskDetails?.alternatives?.find(
-      (alt) => String(alt.id ?? alt._id) === String(selectedAlternativeId)
+  const handleConfirmAnswer = () => {
+    if (!selectedAlternativeId || isAnswered || !currentActivity) return;
+    const timeToAnswerMs = Math.max(0, Date.now() - questionStartRef.current);
+    const alt = (currentActivity.alternatives || []).find(
+      (a) => String(a.id) === String(selectedAlternativeId)
     );
-
+    const localCorrect = alt && typeof alt.isCorrect === "boolean" ? alt.isCorrect : null;
     setIsAnswered(true);
+    if (localCorrect !== null) setAnswerFeedback(localCorrect);
+    sendAnswer(
+      { sessionId, taskId: currentActivity.id, selectedAlternativeId, timeToAnswerMs },
+      localCorrect
+    );
+  };
 
-    if (selectedAlt !== undefined) {
-      setAnswerFeedback(selectedAlt.isCorrect);
-      if (selectedAlt.isCorrect) setCorrectAnswers((prev) => prev + 1);
-    }
-
-    const payload = {
-      sessionId: sessionId,
-      taskId: taskId,
-      selectedAlternativeId: selectedAlternativeId,
-      timeToAnswer: timeToAnswer,
+  // ---- games ----
+  const submitGame = async (body) => {
+    setStep({ status: "sending", message: null, retry: null });
+    const registered = () => {
+      setGameResults((list) => [...list, { completed: body.completed, correct: body.correct }]);
+      setStep({ status: "ok", message: null, retry: null });
     };
-
     try {
-      const token = localStorage.getItem("authToken");
-      const response = await axios.post(`${API_BASE_URL}/task-notebook-session/answer`, payload, {
-        headers: { Authorization: `Bearer ${token}` },
+      await submitActivityResult(body);
+      registered();
+    } catch (err) {
+      const e = getApiError(err);
+      if (e.code === "RESULT_ALREADY_EXISTS") return registered();
+      if (e.code === "SESSION_ALREADY_FINISHED") {
+        return setStep({ status: "sessionFinished", message: RESULT_SESSION_FINISHED, retry: null });
+      }
+      if (e.status === 403 || REJECTED_CODES.has(e.code)) {
+        return setStep({
+          status: "rejected",
+          message: e.code === "TASK_NOT_IN_NOTEBOOK" ? NOT_IN_NOTEBOOK : e.status === 404 ? TASK_GONE : messageFor(err),
+          retry: null,
+        });
+      }
+      setStep({
+        status: "failed",
+        message: e.isNetwork || e.isTimeout ? RESULT_NETWORK : RESULT_GENERIC,
+        retry: () => submitGame(body),
       });
-
-      if (selectedAlt === undefined) {
-        const lastAnswer = response.data.answers?.[response.data.answers.length - 1];
-        const apiIsCorrect = lastAnswer ? lastAnswer.isCorrect : false;
-        setAnswerFeedback(apiIsCorrect);
-        if (apiIsCorrect) setCorrectAnswers((prev) => prev + 1);
-      }
-    } catch (error) {
-      console.error(error);
-      if (selectedAlt === undefined) setAnswerFeedback(false);
     }
   };
 
-  const finishSession = async () => {
-    if (!sessionId) {
-      setShowObservationModal(true);
-      return;
-    }
+  const handleGameFinish = (result) => {
+    if (!currentActivity || reportedRef.current === currentActivity.id || !result || !result.completed) return;
+    reportedRef.current = currentActivity.id;
+    submitGame({ sessionId, taskId: currentActivity.id, ...result });
+  };
 
+  // ---- navigation / end ----
+  const finished = () => {
+    clearRunningFlow(sessionId);
+    setPhase("finished");
+  };
+
+  const handleFinish = async () => {
+    if (!sessionId) return;
+    setPhase("finishing");
+    setFinishError(null);
     try {
-      const token = localStorage.getItem("authToken");
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-      await axios.post(`${API_BASE_URL}/task-notebook-session/finish`, { sessionId }, config);
-      setShowObservationModal(true);
-    } catch (error) {
-      alert("Sessão encerrada.");
-      navigate("/home");
-    }
-  };
-
-  const handleSaveObservation = async () => {
-    if (sessionId && observationText.trim()) {
-      try {
-        const token = localStorage.getItem("authToken");
-        await axios.post(
-          `${API_BASE_URL}/task-notebook-session/observation`,
-          { sessionId, observation: observationText.trim() },
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-      } catch (err) {
-        console.error(err);
+      await finishSession(sessionId);
+      finished();
+    } catch (err) {
+      const e = getApiError(err);
+      if (e.code === "SESSION_ALREADY_FINISHED") return finished();
+      if ((e.isNetwork || e.isTimeout) && flow.studentId) {
+        try {
+          const s = (await listSessionsByStudent(flow.studentId)).find((x) => x.id === sessionId);
+          if (s && s.finishedAt) return finished();
+        } catch (e2) {
+          /* keep the error below */
+        }
       }
+      setFinishError(e.isNetwork || e.isTimeout ? FINISH_NETWORK : FINISH_FAILED);
     }
-    navigate("/home");
   };
 
-  const handleNextOrFinish = async () => {
-    if (isLastActivity) await finishSession();
-    else setCurrentActivityIndex((prev) => prev + 1);
+  const handleNextOrFinish = () => {
+    if (isLastActivity) handleFinish();
+    else setIndex((i) => i + 1);
   };
 
-  const renderActivity = () => {
-    if (!currentActivity) return <div className="sinit-loading">Carregando Atividade...</div>;
+  const handleBack = async () => {
+    if (boot.status === "ready" && phase === "playing") {
+      const ok = await confirm({
+        title: "Sair da sessão?",
+        message: "A sessão continua em andamento. Para retomá-la, escolha o aluno novamente em Iniciar sessão.",
+        confirmLabel: "Sair",
+        cancelLabel: "Continuar sessão",
+      });
+      if (!ok) return;
+    }
+    if (location.key !== "default") navigate(-1);
+    else navigate("/home");
+  };
 
-    const options = taskDetails?.alternatives || currentActivity.alternatives || currentActivity.options || [];
+  const goToEvolution = () => {
+    navigate(`/evolucao/sessao/${sessionId}`, {
+      replace: true,
+      state: {
+        studentId: flow && flow.studentId,
+        studentName: flow && flow.student ? flow.student.name : undefined,
+        from: "session",
+      },
+    });
+  };
 
-    const activityKey = currentActivity.id || currentActivityIndex;
+  // ---- rendering ----
+  const renderQuiz = () => {
+    const options = currentActivity.alternatives || currentActivity.options || [];
+    const activityKey = `${index}-${currentActivity.id}`;
     const activityProps = {
       question: currentActivity.prompt || currentActivity.question || "Selecione:",
       options,
@@ -418,36 +624,178 @@ function SessionInitPage() {
       audioSrc: currentActivity.audioFile,
       onSelect: handleOptionSelect,
       selectedId: selectedAlternativeId,
-      isAnswered: isAnswered,
+      isAnswered,
       feedback: answerFeedback,
     };
-
-    let componentKey = "construction";
-    if (activityProps.imageSrc && activityProps.audioSrc) componentKey = "mixed";
-    else if (activityProps.imageSrc) componentKey = "visual";
-    else if (activityProps.audioSrc) componentKey = "audio";
-
-    switch (componentKey) {
-      case "mixed": return <MixedActivity key={activityKey} {...activityProps} />;
-      case "visual": return <VisualActivity key={activityKey} {...activityProps} />;
-      case "audio": return <AudioActivity key={activityKey} {...activityProps} />;
-      default: return <ConstructionActivity key={activityKey} {...activityProps} />;
-    }
+    if (activityProps.imageSrc && activityProps.audioSrc) return <MixedActivity key={activityKey} {...activityProps} />;
+    if (activityProps.imageSrc) return <VisualActivity key={activityKey} {...activityProps} />;
+    if (activityProps.audioSrc) return <AudioActivity key={activityKey} {...activityProps} />;
+    return <ConstructionActivity key={activityKey} {...activityProps} />;
   };
 
-  const totalMins = Math.floor(sessionTimeElapsed / 60);
-  const totalSecs = sessionTimeElapsed % 60;
-  const timeLabel = totalMins > 0 ? `${totalMins} min e ${totalSecs} seg` : `${totalSecs} segundos`;
+  const nextLabel = isLastActivity ? "Encerrar Sessão" : "Próxima";
+  const btn = (primary) => `ds-btn ds-btn--lg ${primary ? "ds-btn--primary" : "ds-btn--secondary"} sinit-actions__btn`;
 
-  const totalActivities = sessionActivities.length;
-  const accuracyPercent = totalActivities > 0 ? Math.round((correctAnswers / totalActivities) * 100) : 0;
+  const renderActions = () => {
+    if (step.status === "sessionFinished") {
+      return (
+        <button type="button" className={btn(true)} onClick={finished}>
+          Ir para o encerramento
+        </button>
+      );
+    }
+    if (step.status === "failed") {
+      return (
+        <button type="button" className={btn(true)} onClick={() => step.retry && step.retry()}>
+          Tentar reenviar
+        </button>
+      );
+    }
+    if (stepKind === "quiz") {
+      const canAdvance = isAnswered && ["ok", "note", "rejected"].includes(step.status);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={handleConfirmAnswer}
+            className={btn(!isAnswered)}
+            disabled={!selectedAlternativeId || isAnswered}
+          >
+            Confirmar Resposta
+          </button>
+          <button type="button" onClick={handleNextOrFinish} className={btn(canAdvance)} disabled={!canAdvance}>
+            {step.status === "sending" ? "Enviando..." : nextLabel}
+          </button>
+        </>
+      );
+    }
+    if (stepKind === "game") {
+      const canAdvance = step.status === "ok" || step.status === "rejected";
+      return (
+        <button type="button" onClick={handleNextOrFinish} className={btn(canAdvance)} disabled={!canAdvance}>
+          {step.status === "sending" ? "Enviando..." : nextLabel}
+        </button>
+      );
+    }
+    return (
+      <button type="button" onClick={handleNextOrFinish} className={btn(true)}>
+        {isLastActivity ? "Pular e encerrar" : "Pular"}
+      </button>
+    );
+  };
+
+  const renderStatus = () => {
+    if (stepKind === "quiz") {
+      return (
+        <>
+          {answerFeedback === true && (
+            <span className="sinit-feedback__ok"><CheckIcon size={18} />Resposta correta!</span>
+          )}
+          {answerFeedback === false && (
+            <span className="sinit-feedback__bad"><CrossIcon size={18} />Resposta incorreta</span>
+          )}
+          {step.message && <span className="sinit-feedback__note">{step.message}</span>}
+        </>
+      );
+    }
+    if (stepKind === "game") {
+      if (step.status === "sending") {
+        return <span className="sinit-feedback__note"><SpinnerIcon />Enviando o resultado...</span>;
+      }
+      if (step.status === "ok") {
+        return <span className="sinit-feedback__ok"><CheckIcon size={18} />Resultado registrado</span>;
+      }
+      return step.message ? <span className="sinit-feedback__note">{step.message}</span> : null;
+    }
+    return null;
+  };
+
+  const totalActivities = tasks.length;
+  const doneCount = answeredCount + gameResults.length;
+  const accuracyLabel = answeredCount > 0 ? `${Math.round((correctAnswers / answeredCount) * 100)}%` : "—";
+  const studentName = flow && flow.student ? flow.student.name : "";
+
+  const renderBody = () => {
+    if (boot.status === "loading") {
+      return <LoadingState message="Carregando atividades..." />;
+    }
+    if (boot.status === "error") {
+      return (
+        <ErrorState
+          message={boot.message}
+          onRetry={load}
+          secondaryAction={{ label: "Voltar", onClick: () => navigate(-1) }}
+        />
+      );
+    }
+    if (boot.status === "none") {
+      return (
+        <div className="ds-empty sinit-state">
+          <h2 className="ds-empty__title">Nenhuma sessão em andamento</h2>
+          <p className="ds-empty__text">Escolha o aluno para iniciar uma sessão ou retomar a que ficou aberta.</p>
+          <div className="ds-empty__actions">
+            <button type="button" className="ds-btn ds-btn--primary ds-btn--lg" onClick={() => navigate("/Session", { replace: true })}>
+              Iniciar sessão
+            </button>
+          </div>
+        </div>
+      );
+    }
+    if (boot.status === "finishedAlready") {
+      return (
+        <div className="ds-empty sinit-state">
+          <h2 className="ds-empty__title">Esta sessão já foi encerrada</h2>
+          <p className="ds-empty__text">Registre a evolução da sessão ou volte ao início.</p>
+          <div className="ds-empty__actions">
+            <button type="button" className="ds-btn ds-btn--secondary" onClick={() => navigate("/home", { replace: true })}>
+              Ir para o início
+            </button>
+            <button type="button" className="ds-btn ds-btn--primary" onClick={goToEvolution}>
+              Registrar evolução
+            </button>
+          </div>
+        </div>
+      );
+    }
+    if (!currentActivity) {
+      return (
+        <div className="ds-empty sinit-state">
+          <h2 className="ds-empty__title">Não há atividades pendentes nesta sessão</h2>
+          <p className="ds-empty__text">Todas as atividades já foram respondidas. Encerre a sessão para registrar a evolução.</p>
+          <div className="ds-empty__actions">
+            <button type="button" className="ds-btn ds-btn--primary ds-btn--lg" onClick={handleFinish}>
+              Encerrar sessão
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <>
+        {stepKind === "quiz" ? (
+          renderQuiz()
+        ) : (
+          <GamePlayer
+            key={`${index}-${currentActivity.id}`}
+            task={currentActivity}
+            onFinish={handleGameFinish}
+            monochrome={isBnW}
+          />
+        )}
+        <p className="sinit-feedback" role="status" aria-live="polite">
+          {renderStatus()}
+        </p>
+        <div className="sinit-actions">{renderActions()}</div>
+      </>
+    );
+  };
 
   return (
     <div className={`ds-page sinit-page${isBnW ? " sinit-bw" : ""}`}>
       <header className="sinit-header">
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={handleBack}
           className="ds-btn ds-btn--secondary ds-btn--icon sinit-header__back"
           aria-label="Voltar"
         >
@@ -466,80 +814,74 @@ function SessionInitPage() {
 
       <main className="sinit-main">
         <div className="sinit-card">
-          <div className="sinit-topbar">
-            <div className="sinit-progress">
-              {totalActivities > 0 && (
-                <>
-                  <span className="sinit-progress__label">
-                    Atividade {currentActivityIndex + 1} de {totalActivities}
-                  </span>
+          {boot.status === "ready" && totalActivities > 0 && (
+            <div className="sinit-topbar">
+              <div className="sinit-progress">
+                <span className="sinit-progress__label">
+                  Atividade {Math.min(index + 1, totalActivities)} de {totalActivities}
+                </span>
+                <div
+                  className="sinit-progress__track"
+                  role="progressbar"
+                  aria-label="Progresso da sessão"
+                  aria-valuemin={0}
+                  aria-valuemax={totalActivities}
+                  aria-valuenow={Math.min(index + 1, totalActivities)}
+                >
                   <div
-                    className="sinit-progress__track"
-                    role="progressbar"
-                    aria-label="Progresso da sessão"
-                    aria-valuemin={0}
-                    aria-valuemax={totalActivities}
-                    aria-valuenow={currentActivityIndex + 1}
-                  >
-                    <div
-                      className="sinit-progress__fill"
-                      style={{ width: `${((currentActivityIndex + 1) / totalActivities) * 100}%` }}
-                    />
-                  </div>
-                </>
-              )}
+                    className="sinit-progress__fill"
+                    style={{ width: `${(Math.min(index + 1, totalActivities) / totalActivities) * 100}%` }}
+                  />
+                </div>
+              </div>
+              <div className="sinit-timer">
+                <ClockIcon />
+                <span>{formatTime(sessionTimeElapsed)}</span>
+              </div>
             </div>
-            <div className="sinit-timer">
-              <ClockIcon />
-              <span>{formatTime(sessionTimeElapsed)}</span>
-            </div>
-          </div>
-
-          {sessionActivities.length === 0 ? (
-            <div className="sinit-loading">
-              <h2>Carregando...</h2>
-            </div>
-          ) : (
-            renderActivity()
           )}
 
-          <p className="sinit-feedback" role="status" aria-live="polite">
-            {answerFeedback === true && (
-              <span className="sinit-feedback__ok"><CheckIcon size={18} />Resposta correta!</span>
-            )}
-            {answerFeedback === false && (
-              <span className="sinit-feedback__bad"><CrossIcon size={18} />Resposta incorreta</span>
-            )}
-          </p>
-
-          <div className="sinit-actions">
-            <button
-              type="button"
-              onClick={handleConfirmAnswer}
-              className={`ds-btn ds-btn--lg ${isAnswered ? "ds-btn--secondary" : "ds-btn--primary"} sinit-actions__btn`}
-              disabled={!selectedAlternativeId || isAnswered}
-            >
-              Confirmar Resposta
-            </button>
-            <button
-              type="button"
-              onClick={handleNextOrFinish}
-              className={`ds-btn ds-btn--lg ${isAnswered ? "ds-btn--primary" : "ds-btn--secondary"} sinit-actions__btn`}
-              disabled={!isAnswered}
-            >
-              {isLastActivity ? "Encerrar Sessão" : "Próxima"}
-            </button>
-          </div>
+          {renderBody()}
         </div>
       </main>
 
-      {showObservationModal && (
+      {phase === "finishing" && (
+        <div className="ds-modal-overlay sinit-obs-overlay">
+          <div className="ds-modal ds-modal--sm sinit-obs" role="dialog" aria-modal="true" aria-labelledby="sinit-fin-title">
+            <div className="ds-modal__header">
+              <h2 id="sinit-fin-title" className="ds-modal__title">Encerramento da Sessão</h2>
+            </div>
+            <div className="ds-modal__body">
+              {finishError ? (
+                <p className="sinit-obs__error" role="alert">{finishError}</p>
+              ) : (
+                <p className="sinit-obs__subtitle" role="status"><SpinnerIcon /> Encerrando a sessão...</p>
+              )}
+            </div>
+            {finishError && (
+              <div className="ds-modal__footer">
+                <button type="button" className="ds-btn ds-btn--secondary" onClick={() => { setFinishError(null); setPhase("playing"); }}>
+                  Voltar à sessão
+                </button>
+                <button type="button" className="ds-btn ds-btn--primary" onClick={handleFinish}>
+                  Tentar novamente
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {phase === "finished" && (
         <div className="ds-modal-overlay sinit-obs-overlay">
           <div className="ds-modal sinit-obs" role="dialog" aria-modal="true" aria-labelledby="sinit-obs-title">
             <div className="ds-modal__header">
               <div>
-                <h2 id="sinit-obs-title" className="ds-modal__title">Encerramento da Sessão</h2>
-                <p className="sinit-obs__subtitle">Registre suas observações clínicas sobre o desempenho do paciente</p>
+                <h2 id="sinit-obs-title" className="ds-modal__title">Sessão encerrada</h2>
+                <p className="sinit-obs__subtitle">
+                  {studentName ? `${studentName} · ` : ""}
+                  {flow && flow.sessionName}
+                </p>
               </div>
             </div>
             <div className="ds-modal__body">
@@ -548,35 +890,36 @@ function SessionInitPage() {
                 <div className="sinit-obs__stats">
                   <div className="sinit-obs__stat">
                     <span className="sinit-obs__stat-label">Tempo Total</span>
-                    <strong className="sinit-obs__stat-value">{timeLabel}</strong>
+                    <strong className="sinit-obs__stat-value">{formatDurationSeconds(sessionTimeElapsed)}</strong>
                   </div>
                   <div className="sinit-obs__stat">
                     <span className="sinit-obs__stat-label">Taxa de acerto</span>
-                    <strong className="sinit-obs__stat-value">{accuracyPercent}%</strong>
+                    <strong className="sinit-obs__stat-value">{accuracyLabel}</strong>
                   </div>
                   <div className="sinit-obs__stat">
                     <span className="sinit-obs__stat-label">Atividades realizadas</span>
-                    <strong className="sinit-obs__stat-value">{totalActivities}</strong>
+                    <strong className="sinit-obs__stat-value">
+                      {doneCount} de {totalActivities}
+                    </strong>
                   </div>
                 </div>
+                {gameResults.length > 0 && (
+                  <p className="sinit-obs__games">
+                    <strong>Jogos:</strong> {formatGamesSummary(gameResults)}
+                  </p>
+                )}
               </section>
-              <div className="ds-field">
-                <label className="ds-label" htmlFor="sinit-obs-text">
-                  Observações da Sessão <span aria-hidden="true" className="sinit-obs__asterisk">*</span>
-                </label>
-                <textarea
-                  id="sinit-obs-text"
-                  className="ds-textarea sinit-obs__textarea"
-                  value={observationText}
-                  onChange={(e) => setObservationText(e.target.value)}
-                  placeholder="Descreva aqui o comportamento do paciente..."
-                />
-              </div>
+              <p className="sinit-obs__hint">
+                Registre a evolução da sessão: o registro descritivo fica no prontuário e também como observação da sessão.
+                {flow && flow.appointmentId ? " O atendimento vinculado foi marcado como concluído." : ""}
+              </p>
             </div>
             <div className="ds-modal__footer">
-              <button type="button" className="ds-btn ds-btn--secondary" onClick={() => navigate("/home")}>Pular</button>
-              <button type="button" className="ds-btn ds-btn--primary" onClick={handleSaveObservation} disabled={!observationText.trim()}>
-                Salvar Observação
+              <button type="button" className="ds-btn ds-btn--secondary" onClick={() => navigate("/home", { replace: true })}>
+                Registrar depois
+              </button>
+              <button type="button" className="ds-btn ds-btn--primary" onClick={goToEvolution}>
+                Registrar evolução
               </button>
             </div>
           </div>

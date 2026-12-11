@@ -1,122 +1,106 @@
-import React, { useEffect, useState } from "react";
+// ReportSession — report of one session (front F5).
+// GET /task-notebook-session/report/:sessionId (gap-e4 §H1, gap-e5 §8.5):
+//   totalTimeSession = SECONDS; averageTimePerQuestion / averageCorrectTime / averageIncorrectTime =
+//   MILLISECONDS and may be null ("—"); percentages 0–100 or null; evolutionId?; activitySummary? +
+//   activityResults? (games, never part of the accuracy — G-65).
+import React, { useCallback, useEffect, useState } from "react";
 import "./styles.css";
 import { useNavigate, useLocation } from "react-router-dom";
-import axios from "axios";
 
 import Navbar from "../../components/ui/NavBar/index.js";
 import { BackChevronIcon } from "../../components/ui/BackIcons";
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
+import { LoadingState, ErrorState } from "../../components/ui/StateBlocks";
+import { getSessionReport } from "../../api/sessions";
+import { messageFor, isRetryable } from "../../api/client";
+import { formatDurationSeconds } from "../../lib/dates";
+import { CATEGORY_LABELS, TASK_TYPE_LABELS, labelFrom } from "../../lib/labels";
+import { printPage } from "../../lib/share";
 
-// --- NOVA FUNÇÃO AUXILIAR PARA FORMATAR O TEMPO ---
-const formatDuration = (seconds) => {
-  const val = Number(seconds) || 0; // Garante que é número
+/** ms -> "6,8 s" under a minute, "1 min 05 s" above; null -> "—" (M:sessionReport.ts formatAnswerDuration). */
+export function formatAnswerMs(ms) {
+  if (ms === null || ms === undefined || !Number.isFinite(Number(ms))) return "—";
+  const seconds = Math.max(0, Number(ms)) / 1000;
+  if (seconds >= 60) return formatDurationSeconds(seconds);
+  return `${seconds.toFixed(1).replace(".", ",")} s`;
+}
 
-  // Se for menos de 1 minuto, mostra em segundos
-  if (val < 60) {
-    return `${Math.round(val)} segundos`;
-  }
+/** 0–100 -> "73,5%"; null -> "—". */
+function formatPercent(value) {
+  if (value === null || value === undefined) return "—";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  const rounded = Math.round(n * 10) / 10;
+  return `${String(rounded).replace(".", ",")}%`;
+}
 
-  // Se for maior, calcula minutos e segundos restantes
-  const m = Math.floor(val / 60);
-  const s = Math.round(val % 60);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-  if (s === 0) return `${m} minutos`;
-  return `${m} min e ${s} seg`;
-};
+/** "3 jogos · 2 concluídos · 1 sem erro" (M:formatActivitySummary). */
+export function formatActivitySummary(summary) {
+  return `${plural(summary.total, "jogo", "jogos")} · ${plural(summary.completed, "concluído", "concluídos")} · ${summary.correct} sem erro`;
+}
+
+function resultLine(r) {
+  return [
+    r.completed ? "Concluída" : "Não concluída",
+    plural(r.attempts, "tentativa", "tentativas"),
+    plural(r.errors, "erro", "erros"),
+    formatAnswerMs(r.durationMs),
+  ].join(" · ");
+}
 
 function ReportSession() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Recebe sessionId da tela anterior
-  const { sessionId } = location.state || {};
+  const sessionId =
+    (location.state && location.state.sessionId) ||
+    new URLSearchParams(location.search).get("sessionId") ||
+    null;
 
-  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState(sessionId ? "loading" : "missing");
+  const [report, setReport] = useState(null);
+  const [error, setError] = useState(null);
 
-  const [sessionData, setSessionData] = useState({
-    title: "Carregando...",
-    timeMetrics: [],
-    categoryRates: [],
-    activityRates: [],
-    observation: null,
-  });
+  const load = useCallback(async () => {
+    if (!sessionId) return;
+    setStatus("loading");
+    try {
+      const data = await getSessionReport(sessionId);
+      setReport(data);
+      setStatus("ready");
+    } catch (err) {
+      setError(err);
+      setStatus("error");
+    }
+  }, [sessionId]);
 
   useEffect(() => {
-    if (!sessionId) {
-      alert("Erro: sessão não identificada.");
-      navigate(-1);
-      return;
-    }
+    load();
+  }, [load]);
 
-    const fetchSessionData = async () => {
-      try {
-        const token = localStorage.getItem("authToken");
+  const goBack = () => {
+    if (location.key !== "default") navigate(-1);
+    else navigate("/home");
+  };
 
-        const res = await axios.get(
-          `${API_BASE_URL}/task-notebook-session/report/${sessionId}`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
+  const title =
+    status === "ready"
+      ? report.sessionName || `Sessão ${String(sessionId).substring(0, 8)}`
+      : "Relatório da sessão";
 
-        const api = res.data;
-
-        const formatPercent = (value) => {
-          const n = Number(value);
-          if (!Number.isFinite(n)) return "0%";
-          return `${n.toFixed(1)}%`;
-        };
-
-        const displayTitle = api.sessionName
-          ? api.sessionName
-          : `Sessão ${sessionId.substring(0, 8)}`;
-
-        setSessionData({
-          title: displayTitle,
-
-          timeMetrics: [
-            {
-              label: "Tempo total da sessão",
-              value: formatDuration(api.totalTimeSession),
-            },
-            {
-              label: "Tempo médio de resposta",
-              value: formatDuration(api.averageTimePerQuestion),
-            },
-            {
-              label: "Tempo médio para acerto",
-              value: formatDuration(api.averageCorrectTime),
-            },
-            {
-              label: "Tempo médio para erro",
-              value: formatDuration(api.averageIncorrectTime),
-            },
-          ],
-
-          categoryRates: api.percentageByCategory
-            ? Object.entries(api.percentageByCategory).map(([key, val]) => ({
-                label: key,
-                value: formatPercent(val),
-              }))
-            : [],
-
-          activityRates: api.percentageByType
-            ? Object.entries(api.percentageByType).map(([key, val]) => ({
-                label: key,
-                value: formatPercent(val),
-              }))
-            : [],
-
-          observation: api.observation || null,
-        });
-
-        setLoading(false);
-      } catch (err) {
-        console.error("Erro ao carregar relatório:", err);
-        setLoading(false);
-      }
-    };
-
-    fetchSessionData();
-  }, [sessionId, navigate]);
+  const timeMetrics = report
+    ? [
+        { label: "Tempo total da sessão", value: formatDurationSeconds(report.totalTimeSession) },
+        { label: "Tempo médio de resposta", value: formatAnswerMs(report.averageTimePerQuestion) },
+        { label: "Tempo médio para acerto", value: formatAnswerMs(report.averageCorrectTime) },
+        { label: "Tempo médio para erro", value: formatAnswerMs(report.averageIncorrectTime) },
+      ]
+    : [];
+  const categoryRates = report && report.percentageByCategory ? Object.entries(report.percentageByCategory) : [];
+  const typeRates = report && report.percentageByType ? Object.entries(report.percentageByType) : [];
+  const summary = report && report.activitySummary;
+  const results = (report && report.activityResults) || [];
 
   return (
     <div className="ds-page rs-page">
@@ -125,30 +109,73 @@ function ReportSession() {
       <main className="ds-container">
         <header className="ds-page-header">
           <div className="ds-page-header__text">
-            <button
-              type="button"
-              className="ds-back-link"
-              onClick={() => navigate(-1)}
-            >
+            <button type="button" className="ds-back-link" onClick={goBack}>
               <BackChevronIcon />
               <span>Voltar</span>
             </button>
-            <h1 className="ds-page-header__title">{sessionData.title}</h1>
+            <h1 className="ds-page-header__title">{title}</h1>
+            {status === "ready" && typeof report.totalQuestions === "number" && (
+              <p className="ds-page-header__subtitle">
+                {plural(report.totalQuestions, "questão respondida", "questões respondidas")}
+              </p>
+            )}
           </div>
+          {status === "ready" && (
+            <div className="ds-page-header__actions">
+              {report.evolutionId ? (
+                <button
+                  type="button"
+                  className="ds-btn ds-btn--secondary"
+                  onClick={() => navigate(`/evolucao/${report.evolutionId}`)}
+                >
+                  Ver evolução
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="ds-btn ds-btn--secondary"
+                  onClick={() => navigate(`/evolucao/sessao/${sessionId}`, { state: { from: "session" } })}
+                >
+                  Registrar evolução
+                </button>
+              )}
+              <button type="button" className="ds-btn ds-btn--primary" onClick={printPage}>
+                Imprimir
+              </button>
+            </div>
+          )}
         </header>
 
-        {loading ? (
-          <div className="ds-card rs-loading">
-            <p className="rs-muted">Gerando relatório...</p>
-          </div>
-        ) : (
+        {status === "missing" && (
+          <ErrorState
+            title="Sessão não identificada"
+            message="Abra o relatório a partir da lista de sessões do aluno."
+            secondaryAction={{ label: "Voltar", onClick: goBack }}
+          />
+        )}
+
+        {status === "loading" && <LoadingState message="Gerando relatório..." />}
+
+        {status === "error" && (
+          <ErrorState
+            message={messageFor(error, {
+              SESSION_NOT_FOUND: "Sessão não encontrada. Ela pode ter sido removida.",
+              STUDENT_NOT_FOUND: "Aluno não encontrado.",
+              403: "Você não tem acesso a esta sessão.",
+              default: "Não foi possível carregar o relatório.",
+            })}
+            onRetry={isRetryable(error) ? load : undefined}
+            secondaryAction={{ label: "Voltar", onClick: goBack }}
+          />
+        )}
+
+        {status === "ready" && (
           <div className="ds-stack ds-stack--lg">
             <section className="ds-section">
               <h2 className="ds-section-title">Relação de tempos e taxas</h2>
-
               <div className="rs-times">
-                {sessionData.timeMetrics.map((item, i) => (
-                  <div key={i} className="rs-time">
+                {timeMetrics.map((item) => (
+                  <div key={item.label} className="rs-time">
                     <span className="rs-time__label">{item.label}</span>
                     <span className="rs-time__value">{item.value}</span>
                   </div>
@@ -157,64 +184,67 @@ function ReportSession() {
             </section>
 
             <div className="ds-grid ds-grid--2">
-            <section className="ds-card rs-rates">
-              <h2 className="ds-card__title">Taxa de acerto por categoria</h2>
-              <div className="rs-rates__list">
-                {sessionData.categoryRates.length > 0 ? (
-                  sessionData.categoryRates.map((item, i) => (
-                    <div key={i} className="rs-rate">
-                      <span className="rs-rate__label">
-                        {(() => {
-                          if (item.label === "reading")
-                            return "Leitura";
-                          if (item.label === "writing")
-                            return "Escrita";
-                          if (item.label === "vocabulary")
-                            return "Vocabulário";
-                          if (item.label === "comprehension")
-                            return "Compreensão";
-                          return item.label;
-                        })()}
-                      </span>
-                      <span className="rs-rate__value">{item.value}</span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="rs-muted">Sem dados de categoria</p>
-                )}
-              </div>
-            </section>
-            <section className="ds-card rs-rates">
-              <h2 className="ds-card__title">Taxa de acerto por tipo de atividade</h2>
-              <div className="rs-rates__list">
-                {sessionData.activityRates.length > 0 ? (
-                  sessionData.activityRates.map((item, i) => (
-                    <div key={i} className="rs-rate">
-                      <span className="rs-rate__label">
-                        {(() => {
-                          if (item.label === "multipleChoice")
-                            return "Múltipla escolha";
-                          if (item.label === "multipleChoiceWithMedia")
-                            return "Múltipla escolha com mídia";
-                          return item.label;
-                        })()}
-                      </span>
-                      <span className="rs-rate__value">{item.value}</span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="rs-muted">Sem dados de tipo</p>
-                )}
-              </div>
-            </section>
+              <section className="ds-card rs-rates">
+                <h2 className="ds-card__title">Taxa de acerto por categoria</h2>
+                <div className="rs-rates__list">
+                  {categoryRates.length > 0 ? (
+                    categoryRates.map(([key, value]) => (
+                      <div key={key} className="rs-rate">
+                        <span className="rs-rate__label">{labelFrom(CATEGORY_LABELS, key, key)}</span>
+                        <span className="rs-rate__value">{formatPercent(value)}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="rs-muted">Sem dados de categoria</p>
+                  )}
+                </div>
+              </section>
+              <section className="ds-card rs-rates">
+                <h2 className="ds-card__title">Taxa de acerto por tipo de atividade</h2>
+                <div className="rs-rates__list">
+                  {typeRates.length > 0 ? (
+                    typeRates.map(([key, value]) => (
+                      <div key={key} className="rs-rate">
+                        <span className="rs-rate__label">{labelFrom(TASK_TYPE_LABELS, key, key)}</span>
+                        <span className="rs-rate__value">{formatPercent(value)}</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="rs-muted">Sem dados de tipo</p>
+                  )}
+                </div>
+              </section>
             </div>
 
-            {sessionData.observation && (
-              <section className="ds-card rs-observation">
-                <h2 className="ds-card__title">Observações da Sessão</h2>
-                <p className="rs-observation__text">{sessionData.observation}</p>
+            {summary && summary.total > 0 && (
+              <section className="ds-card rs-games ds-print-avoid-break">
+                <h2 className="ds-card__title">Atividades jogadas</h2>
+                <p className="rs-games__summary">{formatActivitySummary(summary)}</p>
+                <p className="rs-muted rs-games__note">Os jogos não entram na taxa de acerto.</p>
+                {results.length > 0 && (
+                  <ul className="rs-games__list">
+                    {results.map((r) => (
+                      <li key={r.id || r.taskId} className="rs-rate rs-games__item">
+                        <span className="rs-rate__label">{labelFrom(TASK_TYPE_LABELS, r.taskType, "Jogo")}</span>
+                        <span className="rs-games__meta">
+                          {r.correct && <span className="ds-badge rs-games__badge">Sem erro</span>}
+                          {resultLine(r)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </section>
             )}
+
+            <section className="ds-card rs-observation">
+              <h2 className="ds-card__title">Observações da Sessão</h2>
+              {report.observation ? (
+                <p className="rs-observation__text">{report.observation}</p>
+              ) : (
+                <p className="rs-muted">Sem registro.</p>
+              )}
+            </section>
           </div>
         )}
       </main>

@@ -1,22 +1,44 @@
-// STUB created by F0 Foundation. Owner: F8. Replace the body; keep the export and props.
-// Seam: rendered by the NavBar (F0) in the top bar on every screen with a NavBar.
-// Props: { className?: string }. Must be a 44px button/link; the owner adds the unread
-// counter (GET /notification/unread-count, refresh on mount and window focus).
-import React from "react";
+// Bell with unread counter. Rendered by the shared NavBar on every authenticated page.
+// Must be cheap and must never break a page: failures are silent.
+import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
-
-const BellIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-    <path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9" />
-    <path d="M10.3 21a1.94 1.94 0 003.4 0" />
-  </svg>
-);
+import { useSession } from "../../auth/SessionProvider";
+import { getToken } from "../../auth/sessionStore";
+import { capCount } from "../../lib/format";
+import { BellIcon } from "./labels";
+import { refreshUnreadCount, useUnreadState } from "./unreadStore";
+import "./notifications.css";
 
 export default function NotificationBell({ className = "" }) {
+  const session = useSession();
+  const authed = !!(session && session.isAuthenticated) || !!getToken();
+  const { count } = useUnreadState();
+
+  useEffect(() => {
+    if (!authed) return undefined;
+    refreshUnreadCount();
+    const onFocus = () => refreshUnreadCount();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshUnreadCount();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [authed]);
+
+  const shown = authed ? count : 0;
+  const label =
+    shown <= 0 ? "Notificações" : shown === 1 ? "1 notificação não lida" : `${shown} notificações não lidas`;
+
   return (
-    <Link to="/notificacoes" className={`ds-nav__icon-btn ${className}`.trim()} aria-label="Notificações">
+    <Link to="/notificacoes" className={`ds-nav__icon-btn ${className}`.trim()} aria-label={label}>
       <BellIcon />
+      {shown > 0 && (
+        <span className={`ds-nav__badge ntf-badge${shown > 9 ? " ntf-badge--wide" : ""}`} aria-hidden="true">{capCount(shown)}</span>
+      )}
     </Link>
   );
 }

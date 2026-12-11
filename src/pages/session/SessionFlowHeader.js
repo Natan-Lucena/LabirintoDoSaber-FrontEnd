@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import "./flow.css";
 import { BackChevronIcon } from "../../components/ui/BackIcons";
 
@@ -7,7 +8,7 @@ import { BackChevronIcon } from "../../components/ui/BackIcons";
  * (session -> sessionTitle -> sessionType -> sessionGroup/Notebook/Activities).
  * Purely presentational: the page decides where "Voltar" goes.
  *
- *   back: { href } renders an <a>, { onClick } renders a <button>.
+ *   back: { href, state? } renders a router <Link> (never a page reload), { onClick } renders a <button>.
  *   step: 1..4 (Aluno, Nome, Tipo, Conteúdo)
  */
 export const SESSION_FLOW_STEPS = ["Aluno", "Nome", "Tipo", "Conteúdo"];
@@ -26,9 +27,9 @@ export default function SessionFlowHeader({ step, title, subtitle, back, childre
     <header className="sflow-header">
       <div className="sflow-header__top">
         {back && back.href ? (
-          <a href={back.href} className="ds-back-link">
+          <Link to={back.href} state={back.state} className="ds-back-link">
             {backContent}
-          </a>
+          </Link>
         ) : back ? (
           <button type="button" onClick={back.onClick} className="ds-back-link">
             {backContent}

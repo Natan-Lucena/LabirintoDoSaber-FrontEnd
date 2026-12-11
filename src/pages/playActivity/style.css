@@ -1,0 +1,47 @@
+/* Practice play page (prefix pla-). */
+.pla-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.pla-titles {
+  min-width: 0;
+}
+
+.pla-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-5);
+  text-align: center;
+}
+
+.pla-end__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--font-extrabold);
+  color: var(--color-text-strong);
+}
+
+.pla-end__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+
+.pla-end__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 480px) {
+  .pla-end__actions {
+    flex-direction: column;
+    width: 100%;
+  }
+}

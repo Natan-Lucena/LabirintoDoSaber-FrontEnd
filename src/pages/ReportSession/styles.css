@@ -111,3 +111,45 @@
     font-size: var(--text-lg);
   }
 }
+
+/* Games played (EVO-03) */
+.rs-games__summary {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  color: var(--color-text-strong);
+}
+
+.rs-games__note {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+}
+
+.rs-games__list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+}
+
+.rs-games__meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+@media (max-width: 480px) {
+  .rs-games__item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .rs-games__meta {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}

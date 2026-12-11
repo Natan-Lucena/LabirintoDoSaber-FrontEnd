@@ -1,23 +1,59 @@
-// STUB created by F0 Foundation. Owner: F7. Replace this whole file.
-// Contract (route, params, router state): ROUTES_AND_SEAMS.md at the repo root.
-import React from "react";
+// Full page of the AI anamnese summary. Route: /alunos/:studentId/anamnese/sintese[?responseId=]
+import React, { useCallback, useState } from "react";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import Navbar from "../../components/ui/NavBar";
+import { BackChevronIcon } from "../../components/ui/BackIcons";
+import { formatDate } from "../../lib/dates";
+import AnamneseSummaryPanel from "../../features/evolution/AnamneseSummaryPanel";
 
 export default function AnamneseSummaryPage() {
+  const { studentId } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const responseId = new URLSearchParams(location.search).get("responseId") || undefined;
+  const [response, setResponse] = useState(null);
+
+  const goBack = () => {
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate(`/alunos/${studentId}`, { state: { openTab: "anamnese" } });
+  };
+
+  const selectResponse = useCallback(
+    (id) => {
+      navigate(
+        { search: `?responseId=${encodeURIComponent(id)}` },
+        { replace: true }
+      );
+    },
+    [navigate]
+  );
+
+  const subtitle = response
+    ? `Respondida em ${formatDate(response.answeredAt)}${
+        response.updatedAt ? ` · Editada em ${formatDate(response.updatedAt)}` : ""
+      }`
+    : null;
+
   return (
     <div className="ds-page">
       <Navbar activePage="students" />
-      <main className="ds-container">
+      <main className="ds-container ds-container--narrow">
         <header className="ds-page-header">
           <div className="ds-page-header__text">
+            <button type="button" className="ds-back-link" onClick={goBack}>
+              <BackChevronIcon />
+              <span>Voltar</span>
+            </button>
             <h1 className="ds-page-header__title">Síntese da anamnese</h1>
-            <p className="ds-page-header__subtitle">Sugestão da IA, sem diagnóstico</p>
+            {subtitle && <p className="ds-page-header__subtitle">{subtitle}</p>}
           </div>
         </header>
-        <div className="ds-empty">
-          <h3 className="ds-empty__title">Em construção</h3>
-          <p className="ds-empty__text">Esta tela está sendo preparada e estará disponível em breve.</p>
-        </div>
+        <AnamneseSummaryPanel
+          studentId={studentId}
+          responseId={responseId}
+          onResponseChange={setResponse}
+          onSelectResponse={selectResponse}
+        />
       </main>
     </div>
   );

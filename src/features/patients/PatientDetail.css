@@ -1,0 +1,82 @@
+/* Patient detail building blocks (PendingsSection, ArchivedBanner). Prefix `pd-`. */
+
+/* ---------- Archived banner ---------- */
+.pd-archived {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-text);
+  color: var(--color-warning-text);
+}
+
+.pd-archived__text {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.pd-archived__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-extrabold);
+  color: var(--color-warning-text);
+}
+
+.pd-archived__sub {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-warning-text);
+}
+
+/* ---------- Pendências ---------- */
+.pd-pendings__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-pendings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-strong);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.pd-pendings__row:hover {
+  background: var(--color-brand-50);
+}
+
+.pd-pendings__row:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+.pd-pendings__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .pd-archived__btn {
+    width: 100%;
+    min-height: var(--touch-target);
+  }
+}
