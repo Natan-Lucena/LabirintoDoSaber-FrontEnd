@@ -4,7 +4,7 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
 import iconProfile from "../../assets/images/icon_profile.png";
-import iconArrowLeft from "../../assets/images/seta_icon_esquerda.png";
+import { BackChevronIcon } from "../../components/ui/BackIcons";
 import Navbar from "../../components/ui/NavBar/index.js";
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
@@ -173,16 +173,11 @@ function ProfileEdit() {
       <main className="ds-container ds-container--narrow profile-main">
         <button
           type="button"
-          className="ds-page-header__back profile-back"
+          className="ds-back-link profile-back"
           onClick={() => navigate(-1)}
         >
-          <img
-            src={iconArrowLeft}
-            alt=""
-            aria-hidden="true"
-            className="profile-back__icon"
-          />{" "}
-          Voltar
+          <BackChevronIcon />
+          <span>Voltar</span>
         </button>
 
         <section className="ds-card profile-card">

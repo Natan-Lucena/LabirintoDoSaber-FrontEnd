@@ -8,16 +8,6 @@
   flex: 1;
 }
 
-.agenda-back-btn {
-  min-height: 32px;
-}
-
-.agenda-back-btn img {
-  width: 16px;
-  height: 16px;
-  object-fit: contain;
-}
-
 /* Layout */
 .agenda-layout {
   display: grid;
@@ -314,10 +304,6 @@
       "main"
       "sum";
     gap: var(--space-4);
-  }
-
-  .agenda-back-btn {
-    min-height: 44px;
   }
 
   .agenda-main {

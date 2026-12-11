@@ -3,7 +3,7 @@ import axios from "axios";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
 import { useLocation, useNavigate } from "react-router-dom";
-import iconBack from "../../assets/images/seta_icon_esquerda.png";
+import { BackArrowIcon } from "../../components/ui/BackIcons";
 import avatarPlaceholder from "../../assets/images/icon_random.png";
 import iconUpload from "../../assets/images/iconUpload.png";
 
@@ -250,8 +250,8 @@ function EditStudentPage() {
       <Navbar activePage="students" />
       <main className="ds-container ds-container--narrow es-main">
         <header className="ds-page-header es-header">
-          <button type="button" className="es-back" aria-label="Voltar" onClick={() => navigate(-1)}>
-            <img src={iconBack} alt="" className="es-back__icon" />
+          <button type="button" className="ds-back-btn" aria-label="Voltar" onClick={() => navigate(-1)}>
+            <BackArrowIcon />
           </button>
           <div className="ds-page-header__text">
             <h1 className="ds-page-header__title">Editar Perfil do Aluno</h1>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import "./style.css";
-import iconArrowLeft from "../../assets/images/seta_icon_esquerda.png";
+import { BackArrowIcon } from "../../components/ui/BackIcons";
 import iconDoubleCard from "../../assets/images/iconDoublecard.png";
 import iconActivitie from "../../assets/images/iconActivitie.png";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -263,11 +263,11 @@ function NotebookDetailsPage() {
                     <div className="ds-page-header__text nbd-topbar">
                         <button
                             type="button"
-                            className="ds-btn ds-btn--secondary ds-btn--icon nbd-back"
+                            className="ds-back-btn"
                             aria-label="Voltar"
                             onClick={() => navigate('/activitiesMain')}
                         >
-                            <img src={iconArrowLeft} alt="" />
+                            <BackArrowIcon />
                         </button>
                         <div className="nbd-titles">
                             <h1 className="ds-page-header__title">Caderno: {notebookName}</h1>

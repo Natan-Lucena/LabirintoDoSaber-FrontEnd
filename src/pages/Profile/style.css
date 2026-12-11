@@ -14,14 +14,8 @@
 }
 
 .profile-back {
-  min-height: 44px;
   /* align with the left edge of the centred 720px card */
   margin-left: max(0px, calc((100% - 720px) / 2));
-}
-
-.profile-back__icon {
-  width: 16px;
-  height: 16px;
 }
 
 .profile-card {

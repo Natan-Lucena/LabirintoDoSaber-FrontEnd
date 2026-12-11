@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import "./styles.css";
-import iconBack from "../../assets/images/seta_icon_esquerda.png";
+import { BackArrowIcon } from "../../components/ui/BackIcons";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/ui/NavBar/index.js";
 
@@ -151,11 +151,11 @@ function AddNotebookPage() {
           <div className="ds-page-header__text nb-header-text">
             <button
               type="button"
-              className="nb-back-btn"
+              className="ds-back-btn"
               aria-label="Voltar"
               onClick={() => navigate("/activitiesMain")}
             >
-              <img src={iconBack} alt="" />
+              <BackArrowIcon />
             </button>
             <div className="nb-header-copy">
               <h1 className="ds-page-header__title">Criar novo caderno</h1>

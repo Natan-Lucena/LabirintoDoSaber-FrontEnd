@@ -4,6 +4,7 @@ import axios from "axios";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
 import iconTrash from "../../assets/images/trash.png";
+import { BackChevronIcon } from "../../components/ui/BackIcons";
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
@@ -340,10 +341,11 @@ function AnamneseFormPage() {
           <div className="ds-page-header__text">
             <button
               type="button"
-              className="ds-page-header__back"
+              className="ds-back-link"
               onClick={() => navigate("/anamnese")}
             >
-              ‹ Voltar
+              <BackChevronIcon />
+              <span>Voltar</span>
             </button>
             <h1 className="ds-page-header__title">{pageTitle}</h1>
           </div>

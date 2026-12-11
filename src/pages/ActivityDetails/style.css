@@ -4,21 +4,6 @@
   gap: var(--space-3);
 }
 
-.actd-back {
-  flex-shrink: 0;
-  width: var(--touch-target);
-  height: var(--touch-target);
-  min-width: var(--touch-target);
-  padding: 0;
-  border-radius: var(--radius-circle);
-}
-
-.actd-back img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-}
-
 .actd-titles {
   min-width: 0;
 }

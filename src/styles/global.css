@@ -122,8 +122,9 @@ body:has(.ds-modal-overlay) {
 
 /* ---------- Page skeleton ---------- */
 .ds-page {
-  min-height: 100vh;
-  min-height: 100dvh;
+  /* Subtract the space body reserves for the mobile tab bar, so short pages do not scroll. */
+  min-height: calc(100vh - var(--bottom-nav-offset, 0px));
+  min-height: calc(100dvh - var(--bottom-nav-offset, 0px));
   display: flex;
   flex-direction: column;
   background: transparent; /* let the aurora show */
@@ -170,21 +171,6 @@ body:has(.ds-modal-overlay) {
   margin: var(--space-1) 0 0;
   font-size: var(--text-base);
   color: var(--color-text-tertiary);
-}
-
-.ds-page-header__back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-bottom: var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
-  color: var(--color-link);
-  text-decoration: none;
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
 }
 
 .ds-page-header__actions {
@@ -935,6 +921,78 @@ body:has(.ds-modal-overlay) {
   }
 }
 
+/* ---------- Back navigation ---------- */
+/* Round glass button, beside the page title. Works on <button> and <a>. */
+.ds-back-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  min-width: var(--touch-target);
+  padding: 0;
+  border-radius: var(--radius-circle);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-backdrop);
+  backdrop-filter: var(--glass-backdrop);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+  color: var(--color-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.ds-back-btn:hover {
+  background: var(--glass-fill-strong);
+  color: var(--color-text-strong);
+}
+
+.ds-back-btn:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+.ds-back-btn > svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+/* Text variant, above a page title: [chevron] Voltar. */
+.ds-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  margin-left: calc(var(--space-2) * -1);
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-link);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+  text-decoration: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.ds-back-link:hover {
+  background: var(--color-surface-tint);
+  color: var(--color-link-hover);
+}
+
+.ds-back-link:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
 /* ---------- Sticky action bar (sits above the mobile tab bar) ---------- */
 .ds-action-bar {
   position: sticky;
@@ -953,6 +1011,17 @@ body:has(.ds-modal-overlay) {
   backdrop-filter: var(--glass-backdrop);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+}
+
+/* Above mobile the bar is a compact pill hugging its buttons on the right,
+   so it never lays a wide glass strip across the form while scrolling. */
+@media (min-width: 769px) {
+  .ds-action-bar {
+    width: fit-content;
+    max-width: 100%;
+    margin-left: auto;
+    align-self: flex-end;
+  }
 }
 
 @media (max-width: 768px) {

@@ -41,37 +41,6 @@
   align-items: center;
 }
 
-.tg-back-btn {
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-circle);
-  cursor: pointer;
-  background: var(--glass-fill);
-  -webkit-backdrop-filter: var(--glass-backdrop);
-  backdrop-filter: var(--glass-backdrop);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--glass-shadow);
-  transition: background-color var(--duration-fast) var(--ease-standard),
-    transform var(--duration-fast) var(--ease-standard);
-}
-
-.tg-back-btn:hover {
-  background: var(--color-surface);
-  transform: translateX(-1px);
-}
-
-.tg-back-btn img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-  filter: brightness(0.3);
-}
-
 /* ---------- Error banner ---------- */
 .tg-form-error {
   background: var(--color-danger-bg);
@@ -660,13 +629,5 @@
   .tg-remove-alt-btn {
     width: 44px;
     height: 44px;
-  }
-}
-
-/* ---------- Action bar: compact floating pill on wide screens ---------- */
-@media (min-width: 769px) {
-  .tg-action-bar {
-    width: fit-content;
-    margin-left: auto;
   }
 }

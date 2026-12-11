@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
 import MiniCalendar, { toDateKey } from "../../components/ui/MiniCalendar/index.js";
-import backIcon from "../../assets/images/back-button.png";
+import { BackChevronIcon } from "../../components/ui/BackIcons";
 import scheduleIcon from "../../assets/images/blue-schedule-icon.png";
 import iconRandom from "../../assets/images/icon_random.png";
 
@@ -354,11 +354,11 @@ function AgendaPage() {
           <div className="ds-page-header__text">
             <button
               type="button"
-              className="ds-page-header__back agenda-back-btn"
+              className="ds-back-link"
               onClick={() => navigate("/home")}
             >
-              <img src={backIcon} alt="" />
-              Voltar
+              <BackChevronIcon />
+              <span>Voltar</span>
             </button>
             <h1 className="ds-page-header__title">Agenda de Atendimentos</h1>
           </div>

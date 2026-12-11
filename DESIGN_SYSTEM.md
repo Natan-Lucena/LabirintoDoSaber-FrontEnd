@@ -60,7 +60,7 @@ UI copy is Brazilian Portuguese. Keep it.
   <main className="ds-container">            {/* or "ds-container ds-container--narrow" for forms */}
     <header className="ds-page-header">
       <div className="ds-page-header__text">
-        <button className="ds-page-header__back" onClick={...}>‹ Voltar</button>   {/* optional */}
+        <button className="ds-back-link" onClick={...}><BackChevronIcon /><span>Voltar</span></button>   {/* optional */}
         <h1 className="ds-page-header__title">Atividades</h1>
         <p className="ds-page-header__subtitle">Gerencie suas atividades</p>
       </div>
@@ -204,6 +204,15 @@ The control scrolls horizontally when it does not fit. It never wraps.
 </div>
 ```
 Make it the last child of the scrolling content. It sticks to the viewport bottom, above the mobile tab bar, using `--bottom-nav-offset`.
+
+### Back navigation
+```html
+<!-- Round, beside the title (works on <button> and <a>) -->
+<button class="ds-back-btn" aria-label="Voltar"><BackArrowIcon /></button>
+<!-- Text, above the title -->
+<button class="ds-back-link"><BackChevronIcon /><span>Voltar</span></button>
+```
+Never use the PNG arrows (`seta_icon_esquerda.png`, `back-button.png`) or a typed "‹ Voltar". Import `BackArrowIcon` / `BackChevronIcon` from `src/components/ui/BackIcons.js`. `.ds-back-btn` is 44px, glass, 20px arrow in `--color-text`. `.ds-back-link` is `--text-sm` bold `--color-link`, 44px tall. Pages may only position them, not restyle them.
 
 ### Table
 ```html

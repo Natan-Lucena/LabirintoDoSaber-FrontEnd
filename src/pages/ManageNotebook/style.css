@@ -5,21 +5,6 @@
   min-width: 0;
 }
 
-.mnb-back {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  padding: 0;
-  border-radius: var(--radius-circle);
-  flex-shrink: 0;
-}
-
-.mnb-back img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-}
-
 .mnb-titles {
   min-width: 0;
 }
