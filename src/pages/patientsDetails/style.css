@@ -25,35 +25,6 @@
   flex: 1 1 0;
 }
 
-.ad-back {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-circle);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  transition: box-shadow var(--duration-base) var(--ease-standard),
-    transform var(--duration-fast) var(--ease-standard);
-}
-
-.ad-back:hover {
-  box-shadow: var(--shadow-md);
-  transform: translateX(-1px);
-}
-
-.ad-back__icon {
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
-  display: block;
-}
-
 /* ---------- Cards ---------- */
 .ad-card {
   min-width: 0;

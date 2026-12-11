@@ -504,10 +504,17 @@
     border-radius: var(--radius-2xl);
   }
 
+  /* Primary label ("Confirmar Resposta") never wraps; the other button takes
+     whatever is left and may wrap ("Encerrar Sessão" on very narrow phones). */
   .sinit-actions__btn {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
     white-space: normal;
+  }
+
+  .sinit-actions__btn:first-child {
+    flex: 1.5 0 auto;
+    white-space: nowrap;
   }
 
   .sinit-lightbox__box {

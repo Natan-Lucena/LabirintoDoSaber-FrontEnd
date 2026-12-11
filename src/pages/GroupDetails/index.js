@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
-import iconBack from "../../assets/images/seta_icon_esquerda.png";
+import { BackArrowIcon } from "../../components/ui/BackIcons";
 import { useNavigate, useLocation } from "react-router-dom";
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
@@ -90,11 +90,11 @@ function GroupDetailsPage() {
       <div className="ds-page-header__text gd-header-text">
         <button
           type="button"
-          className="gd-back-btn"
+          className="ds-back-btn"
           aria-label="Voltar"
           onClick={() => navigate("/activitiesMain")}
         >
-          <img src={iconBack} alt="" />
+          <BackArrowIcon />
         </button>
         <div className="gd-header-copy">
           <h1 className="ds-page-header__title">{group?.name || "Grupo de Atividades"}</h1>

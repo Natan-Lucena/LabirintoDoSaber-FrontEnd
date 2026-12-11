@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import "./style.css";
-import iconArrowLeft from "../../assets/images/seta_icon_esquerda.png";
+import { BackArrowIcon } from "../../components/ui/BackIcons";
 import iconCard from "../../assets/images/caderneta.png";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/ui/NavBar/index.js";
@@ -284,10 +284,10 @@ function ManageNotebookPage() {
           <div className="ds-page-header__text mnb-topbar">
             <a
               href="/activitiesMain"
-              className="ds-btn ds-btn--secondary ds-btn--icon mnb-back"
+              className="ds-back-btn"
               aria-label="Voltar"
             >
-              <img src={iconArrowLeft} alt="" />
+              <BackArrowIcon />
             </a>
             <div className="mnb-titles">
               <h1 className="ds-page-header__title">Gerenciar cadernos</h1>

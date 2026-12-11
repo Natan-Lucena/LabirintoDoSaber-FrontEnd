@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
-import iconBack from "../../assets/images/seta_icon_esquerda.png";
+import { BackArrowIcon } from "../../components/ui/BackIcons";
 import iconTrash from "../../assets/images/trash.png";
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
@@ -222,11 +222,11 @@ function CreateActivitiesPage() {
           <div className="ds-page-header__text ta-header-text">
             <button
               type="button"
-              className="ta-back-btn"
+              className="ds-back-btn"
               aria-label="Voltar"
               onClick={() => navigate("/activitiesMain")}
             >
-              <img src={iconBack} alt="" />
+              <BackArrowIcon />
             </button>
             <div className="ta-header-copy">
               <h1 className="ds-page-header__title">Criar Atividades</h1>

@@ -33,31 +33,6 @@
   min-width: 0;
 }
 
-.sflow-back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--touch-target);
-  margin-left: calc(var(--space-2) * -1);
-  padding: 0 var(--space-3) 0 var(--space-2);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-link);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: var(--font-bold);
-  text-decoration: none;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color var(--duration-fast) var(--ease-standard);
-}
-
-.sflow-back:hover {
-  background: var(--color-surface-tint);
-  color: var(--color-link-hover);
-}
-
 /* Progress: "Etapa 2 de 4 · Nome" + 4 segments */
 .sflow-progress {
   display: flex;

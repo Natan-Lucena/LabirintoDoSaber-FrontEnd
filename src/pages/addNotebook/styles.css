@@ -14,35 +14,6 @@
   flex: 1 1 auto;
 }
 
-.nb-back-btn {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--touch-target);
-  height: var(--touch-target);
-  padding: 0;
-  border-radius: var(--radius-circle);
-  cursor: pointer;
-  background: var(--glass-fill);
-  -webkit-backdrop-filter: var(--glass-backdrop);
-  backdrop-filter: var(--glass-backdrop);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--glass-shadow);
-  transition: background-color var(--duration-fast) var(--ease-standard);
-}
-
-.nb-back-btn:hover {
-  background: var(--glass-fill-strong);
-}
-
-.nb-back-btn img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-  filter: brightness(0.3); /* the arrow asset is light grey; darken it on glass */
-}
-
 /* ---------- Error banner ---------- */
 .nb-form-error {
   background: var(--color-danger-bg);
@@ -256,13 +227,5 @@
 
   .nb-groups-grid {
     grid-template-columns: 1fr;
-  }
-}
-
-/* ---------- Action bar: compact floating pill on wide screens ---------- */
-@media (min-width: 769px) {
-  .nb-action-bar {
-    width: fit-content;
-    margin-left: auto;
   }
 }

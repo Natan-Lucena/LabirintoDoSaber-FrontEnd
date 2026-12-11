@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import "./style.css";
-import iconArrowLeft from "../../assets/images/seta_icon_esquerda.png";
+import { BackArrowIcon } from "../../components/ui/BackIcons";
 import iconActivitie from "../../assets/images/iconActivitie.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import Navbar from "../../components/ui/NavBar/index.js";
@@ -95,10 +95,10 @@ function ActivityDetailsPage() {
             <button
               type="button"
               onClick={() => navigate("/activitiesMain")}
-              className="ds-btn ds-btn--secondary ds-btn--icon actd-back"
+              className="ds-back-btn"
               aria-label="Voltar"
             >
-              <img src={iconArrowLeft} alt="" />
+              <BackArrowIcon />
             </button>
             <div className="actd-titles">
               <h1 className="ds-page-header__title">Detalhes da Atividade</h1>

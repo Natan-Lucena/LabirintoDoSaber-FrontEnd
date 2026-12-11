@@ -15,35 +15,6 @@
   min-width: 0;
 }
 
-.gd-back-btn {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--touch-target);
-  height: var(--touch-target);
-  padding: 0;
-  background: var(--glass-fill);
-  -webkit-backdrop-filter: var(--glass-backdrop);
-  backdrop-filter: var(--glass-backdrop);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-circle);
-  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--glass-shadow);
-  cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-standard);
-}
-
-.gd-back-btn:hover {
-  background: var(--glass-fill-strong);
-}
-
-.gd-back-btn img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-  filter: brightness(0.3); /* the arrow asset is light grey; darken it on glass */
-}
-
 /* ---------- Error / loading ---------- */
 .gd-form-error {
   margin-bottom: var(--space-4);

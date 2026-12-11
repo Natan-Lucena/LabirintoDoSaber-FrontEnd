@@ -9,6 +9,7 @@ import iconSeta from "../../assets/images/seta_icon.png";
 import iconSession from "../../assets/images/icon_profile.png";
 import SearchBar from "../../components/ui/SearchBar/Search";
 import Navbar from "../../components/ui/NavBar/index.js";
+import { BackChevronIcon } from "../../components/ui/BackIcons";
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
 const formatDate = (dateString) => {
@@ -176,8 +177,9 @@ function ReportPacient() {
             <main className="ds-container">
                 <header className="ds-page-header">
                     <div className="ds-page-header__text">
-                        <button type="button" className="ds-page-header__back" onClick={() => navigate(-1)}>
-                            ‹ Voltar
+                        <button type="button" className="ds-back-link" onClick={() => navigate(-1)}>
+                            <BackChevronIcon />
+              <span>Voltar</span>
                         </button>
                         <div className="rp-student">
                             <img src={studentPhotoUrl || patientAvatar} alt={student.name} className="rp-avatar" />

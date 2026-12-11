@@ -8,7 +8,7 @@ import PageTurner from "../../components/ui/PageTurner/index.js";
 import ReportPDF from "../mainReport/ReportPDF.js";
 import iconRandom from "../../assets/images/icon_random.png";
 import editIcon from "../../assets/images/editar-perfil-icon.png";
-import seta from "../../assets/images/back-button.png";
+import { BackArrowIcon } from "../../components/ui/BackIcons";
 import calendarIcon from "../../assets/images/blue-schedule-icon.png";
 import docIcon from "../../assets/images/relatorio-icon.png";
 import attachmentIcon from "../../assets/images/icon-documento.png";
@@ -503,10 +503,10 @@ function AlunoDetalhe() {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="ad-back"
+            className="ds-back-btn"
             aria-label="Voltar"
           >
-            <img src={seta} alt="" className="ad-back__icon" />
+            <BackArrowIcon />
           </button>
           <div className="ds-page-header__text">
             <h1 className="ds-page-header__title">Perfil do Aluno</h1>
@@ -731,6 +731,7 @@ function AlunoDetalhe() {
                               className="ad-an-dropdown-item"
                               onClick={() => handleSelectAnamneseTemplate(t.id)}
                               role="option"
+                              aria-selected={false}
                               tabIndex={0}
                               onKeyDown={(e) => {
                                 if (e.key === "Enter" || e.key === " ") {

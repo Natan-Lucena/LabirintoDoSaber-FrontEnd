@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 
 import Navbar from "../../components/ui/NavBar/index.js";
+import { BackChevronIcon } from "../../components/ui/BackIcons";
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
 // --- NOVA FUNÇÃO AUXILIAR PARA FORMATAR O TEMPO ---
@@ -126,10 +127,11 @@ function ReportSession() {
           <div className="ds-page-header__text">
             <button
               type="button"
-              className="ds-page-header__back"
+              className="ds-back-link"
               onClick={() => navigate(-1)}
             >
-              ‹ Voltar
+              <BackChevronIcon />
+              <span>Voltar</span>
             </button>
             <h1 className="ds-page-header__title">{sessionData.title}</h1>
           </div>

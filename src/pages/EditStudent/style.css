@@ -21,38 +21,6 @@
   flex: 1 1 0;
 }
 
-.es-back {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid var(--color-border-subtle);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-}
-
-.es-back:hover {
-  background: var(--color-brand-50);
-}
-
-.es-back:focus-visible {
-  outline: 2px solid var(--color-brand-600);
-  outline-offset: 2px;
-}
-
-.es-back__icon {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-  filter: brightness(0);
-  opacity: 0.7;
-}
-
 .es-form {
   display: flex;
   flex-direction: column;

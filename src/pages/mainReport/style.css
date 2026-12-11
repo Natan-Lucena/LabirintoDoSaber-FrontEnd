@@ -337,19 +337,7 @@
   color: var(--color-text-muted);
 }
 
-/* Exportar (desktop: alinhado à direita, sem vidro) */
-.report-export-bar {
-  position: static;
-  margin-top: 0;
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
+/* Exportar: uses the global .ds-action-bar pill */
 .report-export-btn {
   min-width: 320px;
   max-width: 100%;
@@ -428,15 +416,7 @@
   }
 
   .report-export-bar {
-    position: sticky;
     margin-top: var(--space-2);
-    padding: var(--space-2);
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-2xl);
-    background: var(--glass-fill-strong);
-    -webkit-backdrop-filter: var(--glass-backdrop);
-    backdrop-filter: var(--glass-backdrop);
-    box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--glass-shadow);
   }
 
   .report-export-btn {
