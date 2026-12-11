@@ -1,0 +1,34 @@
+.ds-avatar {
+  --ds-avatar-size: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--ds-avatar-size);
+  height: var(--ds-avatar-size);
+  border-radius: var(--radius-circle);
+  overflow: hidden;
+  vertical-align: middle;
+  user-select: none;
+}
+
+.ds-avatar__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-circle);
+}
+
+.ds-avatar--initials {
+  background: var(--color-brand-100);
+  color: var(--color-on-primary);
+  font-family: var(--font-sans);
+  font-weight: var(--font-bold);
+  font-size: calc(var(--ds-avatar-size) * 0.4);
+  line-height: 1;
+}
+
+.ds-avatar__initials {
+  letter-spacing: 0.02em;
+}
