@@ -4,10 +4,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { jwtDecode } from "jwt-decode"; 
 
-import Button from '../../components/ui/ButtonYellow/Button';
 import Input from '../../components/ui/InputWhite/Input';
 import logo from '../../assets/images/logo.png';
-import onda from '../../assets/images/ondaLogin.png';
 import googleIcon from '../../assets/images/Google.png';
 
 function LoginPage() {
@@ -72,15 +70,19 @@ function LoginPage() {
   };
 
   return (
-    <div className="login-page-container">
-      <div className="form-side">
-        <div className="login-form-container">
-          <form onSubmit={handleLogin}>
-            <h1 className="login-title">Login</h1>
-            <p className="signup-link">
+    <div className="auth-page login-page">
+      <main className="auth-shell">
+        <img src={logo} alt="Labirinto do Saber Logo" className="auth-logo" />
+        <section className="auth-panel" aria-labelledby="login-title">
+          <header className="auth-header">
+            <h1 id="login-title" className="auth-title">Login</h1>
+            <p className="auth-subtitle">
               Não tem uma conta?{' '}
-              <Link to="/register">Criar conta</Link>
+              <Link to="/register" className="auth-link">Criar conta</Link>
             </p>
+          </header>
+
+          <form className="auth-form" onSubmit={handleLogin}>
             <Input
               label="Email:"
               type="email"
@@ -94,35 +96,29 @@ function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            
-            <div className="options-row">
-              <div className="checkbox-group">
+
+            <div className="login-options">
+              <div className="login-remember">
                 <input type="checkbox" id="remember-me" />
                 <label htmlFor="remember-me">Se lembre de mim</label>
               </div>
-              <Link to="/forgotPassword" className="forgot-password">Esqueceu a senha?</Link>
+              <Link to="/forgotPassword" className="auth-link">Esqueceu a senha?</Link>
             </div>
-      
-            <Button type="submit">
+
+            <button type="submit" className="ds-btn ds-btn--primary ds-btn--lg ds-btn--block auth-submit">
               Entrar
-            </Button>
-          </form> 
-       
-          <div className="divider">
+            </button>
+          </form>
+
+          <div className="login-divider">
             <span>Ou continue com</span>
           </div>
 
-          <button className="google-button">
-            <img src={googleIcon} alt="Google logo" className="google-logo" />
+          <button type="button" className="login-google">
+            <img src={googleIcon} alt="Google logo" className="login-google__icon" />
           </button>
-
-        </div>
-      </div>
-
-      <div className="branding-side" style={{ backgroundImage: `url(${onda})` }}>
-        <img src={logo} alt="Labirinto do Saber Logo" className="logo-image" />
-      </div>
-
+        </section>
+      </main>
     </div>
   );
 }

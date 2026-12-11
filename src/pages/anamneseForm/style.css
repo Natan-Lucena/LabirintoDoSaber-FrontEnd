@@ -1,460 +1,250 @@
-.anamnese-form-page {
-  min-height: 100vh;
-  background-color: #f5f6fa;
-}
+/* Anamnese form (construtor de modelo) - tudo prefixado com anamnese-form- */
 
-.anamnese-form-content {
-  padding: 2rem 2.5rem;
-}
-
-/* Top bar */
-.anamnese-form-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 28px;
-}
-
-.anamnese-form-topbar-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.anamnese-form-back-btn {
-  background: #ebebeb;
-  border: none;
-  border-radius: 50%;
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.anamnese-form-back-btn:hover {
-  background: #d8d8d8;
-}
-
-.anamnese-form-back-btn img {
+.anamnese-form-btn-img {
   width: 18px;
   height: 18px;
-  object-fit: contain;
-}
-
-.anamnese-form-page-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #1a1a1a;
-  margin: 0;
-}
-
-.anamnese-form-topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.anamnese-form-save-btn {
-  background-color: #7DD4C7;
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.95rem;
-  font-family: 'Nunito', sans-serif;
-  border: none;
-  border-radius: 20px;
-  padding: 10px 24px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: background-color 0.2s;
-}
-
-.anamnese-form-save-btn:hover:not(:disabled) {
-  background-color: #5bbfb1;
-}
-
-.anamnese-form-save-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.anamnese-form-save-btn img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-}
-
-.anamnese-form-delete-btn {
-  background-color: #fff;
-  color: #e74c3c;
-  font-weight: 600;
-  font-size: 0.95rem;
-  border: 1.5px solid #e74c3c;
-  border-radius: 10px;
-  padding: 10px 18px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: background-color 0.2s;
-}
-
-.anamnese-form-delete-btn:hover {
-  background-color: #fdf2f1;
-}
-
-.anamnese-form-delete-btn img {
-  width: 16px;
-  height: 16px;
   object-fit: contain;
   filter: invert(30%) sepia(80%) saturate(600%) hue-rotate(320deg);
 }
 
-/* Error message */
+/* Error alert */
 .anamnese-form-error {
-  background: #fdf2f1;
-  color: #c0392b;
-  border: 1px solid #f0c0bc;
-  border-radius: 8px;
-  padding: 12px 16px;
-  font-size: 0.9rem;
-  margin-bottom: 20px;
-}
-
-/* Sections */
-.anamnese-form-section {
-  background: #fff;
-  border-radius: 14px;
-  padding: 28px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  margin-bottom: 24px;
+  margin-bottom: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  overflow-wrap: anywhere;
 }
 
 .anamnese-form-section-title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #1a1a1a;
-  margin: 0 0 20px;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  color: var(--color-text-strong);
 }
 
-.anamnese-form-field {
-  margin-bottom: 18px;
+/* Info card */
+.anamnese-form-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-bottom: var(--section-gap);
 }
 
-.anamnese-form-label {
-  display: block;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: #555;
-  margin-bottom: 6px;
-}
-
-.anamnese-form-input {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1.5px solid #e0e0e0;
-  border-radius: 8px;
-  font-size: 0.93rem;
-  outline: none;
-  box-sizing: border-box;
-  background: #fff;
-  transition: border-color 0.15s;
-}
-
-.anamnese-form-input:focus {
-  border-color: #63e9e2;
-}
-
-.anamnese-form-textarea {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1.5px solid #e0e0e0;
-  border-radius: 8px;
-  font-size: 0.93rem;
-  outline: none;
-  box-sizing: border-box;
-  resize: vertical;
-  background: #fff;
-  font-family: inherit;
-  transition: border-color 0.15s;
-}
-
-.anamnese-form-textarea:focus {
-  border-color: #63e9e2;
-}
-
-.anamnese-form-select {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1.5px solid #e0e0e0;
-  border-radius: 8px;
-  font-size: 0.93rem;
-  outline: none;
-  background: #fff;
-  cursor: pointer;
-  transition: border-color 0.15s;
-}
-
-.anamnese-form-select:focus {
-  border-color: #63e9e2;
-}
-
-/* Questions header */
-.anamnese-questions-header {
+/* Questions */
+.anamnese-form-questions-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
-.anamnese-add-question-btn {
-  background-color: #D8F5F3;
-  color: #008D85;
-  font-weight: 700;
-  font-size: 0.9rem;
-  font-family: 'Nunito', sans-serif;
-  border: none;
-  border-radius: 20px;
-  padding: 9px 18px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  transition: background-color 0.2s;
-}
-
-.anamnese-add-question-btn:hover {
-  background-color: #c0eeeb;
-}
-
-.anamnese-add-question-btn img {
-  width: 16px;
-  height: 16px;
-  object-fit: contain;
-}
-
-/* Empty state */
-.anamnese-questions-empty {
+.anamnese-form-questions-empty {
+  padding: var(--space-10) var(--space-4);
   text-align: center;
-  padding: 40px 0;
-  color: #999;
+  color: var(--color-text-tertiary);
+  background: var(--color-surface);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-xl);
 }
 
-.anamnese-questions-empty p {
-  font-size: 0.95rem;
-  font-weight: 600;
-  margin: 0 0 6px;
-  color: #666;
+.anamnese-form-questions-empty p {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-muted);
 }
 
-.anamnese-questions-empty span {
-  font-size: 0.85rem;
+.anamnese-form-questions-empty span {
+  font-size: var(--text-sm);
 }
 
-/* Question cards */
-.anamnese-questions-list {
+.anamnese-form-questions-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
-.anamnese-question-card {
-  border: 1.5px solid #e8e8e8;
-  border-radius: 10px;
-  padding: 18px 20px;
-  background: #fafafa;
+.anamnese-form-q {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  transition:
-    opacity 0.15s,
-    border-color 0.15s,
-    box-shadow 0.15s;
+  gap: var(--space-3);
+  min-width: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-.anamnese-question-card--dragging {
-  opacity: 0.45;
+.anamnese-form-q--dragging {
+  opacity: 0.5;
 }
 
-.anamnese-question-card--drag-over {
-  border-color: #63e9e2;
-  box-shadow: 0 0 0 3px rgba(99, 233, 226, 0.25);
+.anamnese-form-q--drag-over {
+  border-color: var(--color-border-brand);
+  background: var(--color-brand-50);
+  box-shadow: 0 0 0 3px var(--color-brand-100);
 }
 
-.anamnese-question-top {
+.anamnese-form-q-top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
-.anamnese-question-label {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: #555;
+.anamnese-form-q-label {
   flex: 1;
+  min-width: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--font-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
 }
 
-/* Grip handle — 6 bolinhas */
-.anamnese-grip-handle {
+.anamnese-form-grip-handle {
   display: flex;
   align-items: center;
-  cursor: grab;
-  padding: 2px 4px;
-  border-radius: 4px;
   flex-shrink: 0;
-  transition: background 0.15s;
+  padding: var(--space-1);
+  border-radius: var(--radius-xs);
+  color: var(--color-text-subtle);
+  cursor: grab;
+  transition: background var(--duration-fast) var(--ease-standard);
 }
 
-.anamnese-grip-handle:hover {
-  background: #ebebeb;
+.anamnese-form-grip-handle:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text-tertiary);
 }
 
-.anamnese-grip-handle:active {
+.anamnese-form-grip-handle:active {
   cursor: grabbing;
 }
 
-.anamnese-grip-icon {
+.anamnese-form-grip-icon {
   display: block;
-  user-select: none;
   width: 16px;
   height: 20px;
   flex-shrink: 0;
+  user-select: none;
 }
 
-.anamnese-remove-question-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 6px;
+.anamnese-form-icon-btn {
+  flex-shrink: 0;
+  width: var(--touch-target);
+  height: var(--touch-target);
+}
+
+/* Up/down reorder buttons (touch + keyboard alternative to drag) */
+.anamnese-form-q-move {
   display: flex;
-  align-items: center;
-  transition: background 0.15s;
+  gap: var(--space-2);
+  flex-shrink: 0;
 }
 
-.anamnese-remove-question-btn:hover {
-  background: #fdf2f1;
-}
-
-.anamnese-remove-question-btn img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-  filter: invert(30%) sepia(80%) saturate(600%) hue-rotate(320deg);
-}
-
-/* Question controls row */
-.anamnese-question-controls {
-  display: flex;
-  align-items: flex-end;
-  gap: 20px;
-}
-
-.anamnese-question-type-wrap {
-  flex: 1;
-}
-
-.anamnese-required-label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 0.87rem;
-  color: #555;
-  white-space: nowrap;
-  padding-bottom: 2px;
-  cursor: pointer;
-}
-
-.anamnese-required-label input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  cursor: pointer;
-  accent-color: #63e9e2;
-}
-
-/* Preview textarea (disabled) */
-.anamnese-preview-textarea {
-  background: #f0f0f0;
-  color: #aaa;
+.anamnese-form-q-move .ds-btn:disabled {
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
-/* Options */
-.anamnese-options-section {
+/* Controls row */
+.anamnese-form-q-controls {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: flex-end;
+  gap: var(--space-5);
 }
 
-.anamnese-options-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.anamnese-option-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.anamnese-option-num {
-  font-size: 0.85rem;
-  color: #888;
-  min-width: 18px;
-}
-
-.anamnese-option-input {
+.anamnese-form-q-type {
   flex: 1;
+  min-width: 0;
 }
 
-.anamnese-remove-option-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 6px;
+.anamnese-form-required {
   display: flex;
   align-items: center;
-  flex-shrink: 0;
-  transition: background 0.15s;
-}
-
-.anamnese-remove-option-btn:hover {
-  background: #fdf2f1;
-}
-
-.anamnese-remove-option-btn img {
-  width: 16px;
-  height: 16px;
-  object-fit: contain;
-  filter: invert(30%) sepia(80%) saturate(600%) hue-rotate(320deg);
-}
-
-.anamnese-add-option-btn {
-  background: none;
-  border: none;
-  color: #008d85;
-  font-size: 0.88rem;
-  font-weight: 600;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  white-space: nowrap;
   cursor: pointer;
-  padding: 4px 0;
-  text-align: left;
-  transition: color 0.15s;
 }
 
-.anamnese-add-option-btn:hover {
-  color: #63e9e2;
+.anamnese-form-required input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--color-brand-600);
 }
 
-/* Loading */
-.anamnese-form-loading {
-  text-align: center;
-  color: #999;
-  margin-top: 60px;
-  font-size: 0.95rem;
+/* Disabled preview */
+.anamnese-form-preview {
+  min-height: 0;
+  background: var(--color-surface-muted);
+  border-style: dashed;
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+  resize: none;
+}
+
+/* Options */
+.anamnese-form-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.anamnese-form-options-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.anamnese-form-option-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.anamnese-form-option-num {
+  min-width: 20px;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+
+.anamnese-form-option-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.anamnese-form-add-option {
+  align-self: flex-start;
+}
+
+@media (max-width: 768px) {
+  .anamnese-form-add-question {
+    width: 100%;
+  }
+
+  .anamnese-form-q-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+  }
+
+  .anamnese-form-required {
+    white-space: normal;
+  }
+
+  /* Drag so inicia com mousedown no grip: sem funcao em toque */
+  .anamnese-form-grip-handle {
+    display: none;
+  }
 }

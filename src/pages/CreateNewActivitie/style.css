@@ -1,287 +1,204 @@
-.ta-page {
-  min-height: 100vh;
-  background-color: #f5f6fa;
-}
+/* ==========================================================================
+   CreateNewActivitie (prefix ta-) — batch activity builder
+   ========================================================================== */
 
-.ta-content {
-  padding: 2rem 2.5rem;
-  max-width: 1100px;
-  margin: 0 auto;
-}
-
-/* Topbar */
-.ta-topbar {
+/* ---------- Header ---------- */
+.ta-header-text {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 28px;
+  align-items: flex-start;
+  gap: var(--space-3);
 }
 
-.ta-topbar-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+.ta-header-copy {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .ta-back-btn {
-  background: #fff;
-  border: none;
-  border-radius: 50%;
-  width: 38px;
-  height: 38px;
-  display: flex;
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  border-radius: var(--radius-circle);
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-  flex-shrink: 0;
-  transition: background 0.15s;
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-backdrop);
+  backdrop-filter: var(--glass-backdrop);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .ta-back-btn:hover {
-  background: #f0f0f0;
+  background: var(--glass-fill-strong);
 }
 
 .ta-back-btn img {
   width: 18px;
   height: 18px;
   object-fit: contain;
+  filter: brightness(0.3); /* the arrow asset is light grey; darken it on glass */
 }
 
-.ta-page-title {
-  font-family: 'Nunito', sans-serif;
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: #1a1a1a;
-  margin: 0;
-}
-
-.ta-page-subtitle {
-  color: #999;
-  font-size: 0.9rem;
-  margin: 2px 0 0;
-}
-
-.ta-save-btn {
-  background-color: #7DD4C7;
-  color: #fff;
-  font-family: 'Nunito', sans-serif;
-  font-weight: 700;
-  font-size: 0.95rem;
-  border: none;
-  border-radius: 20px;
-  padding: 10px 24px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  transition: background-color 0.2s;
-}
-
-.ta-save-btn:hover:not(:disabled) {
-  background-color: #5bbfb1;
-}
-
-.ta-save-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.ta-save-btn img {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-}
-
-/* Erro */
+/* ---------- Error banner ---------- */
 .ta-form-error {
-  background: #fdf2f1;
-  color: #c0392b;
-  border: 1px solid #f0c0bc;
-  border-radius: 8px;
-  padding: 12px 16px;
-  font-size: 0.9rem;
-  margin-bottom: 20px;
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-4);
+  overflow-wrap: anywhere;
 }
 
-/* Seções */
-.ta-section {
-  background: #fff;
-  border-radius: 14px;
-  padding: 28px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  margin-bottom: 24px;
-}
-
-.ta-section-title {
-  font-family: 'Nunito', sans-serif;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #1a1a1a;
-  margin: 0;
-}
-
-.ta-label {
-  display: block;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: #555;
-  margin-bottom: 6px;
-}
-
-.ta-form-input {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1.5px solid #e0e0e0;
-  border-radius: 8px;
-  font-size: 0.93rem;
-  font-family: 'Nunito', sans-serif;
-  outline: none;
-  box-sizing: border-box;
-  background: #fff;
-  transition: border-color 0.15s;
-}
-
-.ta-form-input:focus {
-  border-color: #63e9e2;
-}
-
-/* Tiles de categoria */
+/* ---------- Category tiles ---------- */
 .ta-categories {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-  margin-bottom: 24px;
-}
-
-@media (max-width: 800px) {
-  .ta-categories {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
 }
 
 .ta-category-tile {
+  min-width: 0;
   border: 2px solid transparent;
-  border-radius: 12px;
-  padding: 16px 10px;
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-3);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: var(--space-2);
   cursor: pointer;
-  font-family: 'Nunito', sans-serif;
-  transition: border-color 0.15s, transform 0.15s;
+  font-family: var(--font-sans);
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
 }
 
 .ta-category-tile:hover {
   transform: translateY(-2px);
 }
 
+.ta-category-tile:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
 .ta-category-tile.selected {
-  border-color: #63e9e2;
-  box-shadow: 0 0 0 3px rgba(99, 233, 226, 0.25);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-brand-100);
 }
 
 .ta-category-icon {
-  font-size: 1.3rem;
+  font-size: var(--text-xl);
+  line-height: 1;
 }
 
 .ta-category-label {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #444;
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+  color: var(--color-text-body);
+  overflow-wrap: anywhere;
 }
 
 .ta-category-tile.selected .ta-category-label {
-  color: #008D85;
+  color: var(--color-accent-text);
 }
 
-/* Header de atividades */
+/* ---------- Section card ---------- */
+.ta-section {
+  margin-bottom: var(--space-5);
+}
+
+.ta-section-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-extrabold);
+  color: var(--color-text);
+}
+
 .ta-tasks-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
-.ta-add-task-btn {
-  background-color: #7DD4C7;
-  color: #fff;
-  font-family: 'Nunito', sans-serif;
-  font-weight: 700;
-  font-size: 0.9rem;
-  border: none;
-  border-radius: 20px;
-  padding: 9px 18px;
-  cursor: pointer;
-  transition: background-color 0.2s;
+.ta-tasks-actions {
+  display: flex;
+  gap: var(--space-2);
 }
 
-.ta-add-task-btn:hover {
-  background-color: #5bbfb1;
+.ta-label {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-muted);
 }
 
-/* Empty state */
 .ta-tasks-empty {
-  text-align: center;
-  padding: 40px 0;
-  color: #999;
+  padding: var(--space-8) var(--space-4);
 }
 
-.ta-tasks-empty p {
-  font-size: 0.95rem;
-  font-weight: 600;
-  margin: 0 0 6px;
-  color: #666;
-}
-
-.ta-tasks-empty span {
-  font-size: 0.85rem;
-}
-
-/* Cards de atividade */
+/* ---------- Activity cards ---------- */
 .ta-tasks-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .ta-task-card {
-  border: 1.5px solid #e8e8e8;
-  border-radius: 10px;
-  padding: 18px 20px;
-  background: #fafafa;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface-muted);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .ta-task-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .ta-task-label {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #555;
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+  color: var(--color-text-muted);
 }
 
-.ta-remove-task-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 6px;
-  display: flex;
+/* Remove buttons (task + alternative) */
+.ta-remove-task-btn,
+.ta-remove-alt-btn {
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
-  transition: background 0.15s;
+  justify-content: center;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
-.ta-remove-task-btn:hover {
-  background: #fdf2f1;
+.ta-remove-task-btn:hover,
+.ta-remove-alt-btn:hover {
+  background: var(--color-danger-bg);
 }
 
 .ta-remove-task-btn img {
@@ -291,53 +208,6 @@
   filter: invert(30%) sepia(80%) saturate(600%) hue-rotate(320deg);
 }
 
-/* Alternativas */
-.ta-alternatives-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ta-alternatives-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ta-alternative-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.ta-alternative-row input[type="radio"] {
-  width: 17px;
-  height: 17px;
-  cursor: pointer;
-  accent-color: #63e9e2;
-  flex-shrink: 0;
-}
-
-.ta-alternative-input {
-  flex: 1;
-}
-
-.ta-remove-alt-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  transition: background 0.15s;
-}
-
-.ta-remove-alt-btn:hover {
-  background: #fdf2f1;
-}
-
 .ta-remove-alt-btn img {
   width: 16px;
   height: 16px;
@@ -345,74 +215,220 @@
   filter: invert(30%) sepia(80%) saturate(600%) hue-rotate(320deg);
 }
 
-.ta-add-alt-btn {
-  background: none;
-  border: none;
-  color: #008d85;
-  font-family: 'Nunito', sans-serif;
-  font-size: 0.88rem;
-  font-weight: 600;
+/* Alternatives */
+.ta-alternatives-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ta-alternatives-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ta-alternative-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+}
+
+.ta-radio-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
   cursor: pointer;
-  padding: 4px 0;
-  text-align: left;
-  transition: color 0.15s;
 }
 
-.ta-add-alt-btn:hover {
-  color: #63e9e2;
+.ta-radio-cell input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--color-primary-strong);
 }
 
-/* Mídia */
+.ta-remove-alt-btn {
+  justify-self: center;
+}
+
+.ta-add-alt-btn {
+  align-self: flex-start;
+}
+
+/* Media */
 .ta-media-section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .ta-media-controls {
   display: flex;
   align-items: center;
-  gap: 10px;
   flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .ta-media-upload-btn {
-  background: #fff;
-  border: 1.5px dashed #ccc;
-  border-radius: 8px;
-  padding: 7px 14px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #666;
+  display: inline-flex;
+  align-items: center;
+  height: var(--control-h-md);
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-muted);
   cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
 }
 
-.ta-media-upload-btn:hover {
-  border-color: #63e9e2;
-  color: #008D85;
+.ta-media-upload-btn:hover,
+.ta-media-upload-btn:focus-within {
+  border-color: var(--color-primary);
+  color: var(--color-accent-text);
 }
 
 .ta-media-badge {
-  background: #D8F5F3;
-  color: #008D85;
-  font-size: 0.85rem;
-  font-weight: 600;
-  border-radius: 8px;
-  padding: 6px 12px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-1);
+  min-width: 0;
   max-width: 100%;
+  min-height: var(--control-h-md);
+  padding: 0 var(--space-1) 0 var(--space-4);
+  background: var(--color-brand-50);
+  color: var(--color-accent-text);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+.ta-media-name {
+  min-width: 0;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ta-media-badge button {
-  background: none;
-  border: none;
-  color: #008D85;
-  font-size: 1.1rem;
+  position: relative;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--color-accent-text);
+  font-size: var(--text-lg);
   line-height: 1;
   cursor: pointer;
-  padding: 0;
+}
+
+.ta-media-badge button:hover {
+  background: var(--color-brand-100);
+}
+
+/* "+ Adicionar Atividade" repeated after the list */
+.ta-add-more-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--control-h-lg);
+  margin-top: var(--space-4);
+  padding: 0 var(--space-4);
+  background: transparent;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--font-bold);
+  color: var(--color-accent-text);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+
+.ta-add-more-btn:hover {
+  background: var(--color-brand-50);
+  border-color: var(--color-primary);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  .ta-categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ta-section {
+    margin-bottom: var(--space-4);
+  }
+
+  .ta-tasks-actions {
+    width: 100%;
+  }
+
+  .ta-tasks-actions > .ds-btn {
+    flex: 1 1 0;
+  }
+
+  .ta-remove-task-btn,
+  .ta-remove-alt-btn {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+
+  .ta-media-upload-btn,
+  .ta-media-badge {
+    min-height: var(--touch-target);
+    height: auto;
+  }
+
+  /* 32px visible x, 44px hit area */
+  .ta-media-badge button::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ta-task-card {
+    padding: var(--space-3);
+  }
+
+  .ta-category-tile {
+    flex-direction: row;
+    justify-content: flex-start;
+    min-height: 56px;
+    padding: var(--space-2) var(--space-3);
+  }
+}
+
+@media (pointer: coarse) {
+  .ta-remove-task-btn,
+  .ta-remove-alt-btn {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+
+  .ta-media-upload-btn {
+    min-height: var(--touch-target);
+  }
+}
+
+/* ---------- Action bar: compact floating pill on wide screens ---------- */
+@media (min-width: 769px) {
+  .ta-action-bar {
+    width: fit-content;
+    margin-left: auto;
+  }
 }

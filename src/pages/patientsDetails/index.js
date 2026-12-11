@@ -4,6 +4,7 @@ import { useNavigate, useLocation, useParams } from "react-router-dom";
 import axios from "axios";
 import { pdf } from "@react-pdf/renderer";
 import Navbar from "../../components/ui/NavBar/index.js";
+import PageTurner from "../../components/ui/PageTurner/index.js";
 import ReportPDF from "../mainReport/ReportPDF.js";
 import iconRandom from "../../assets/images/icon_random.png";
 import editIcon from "../../assets/images/editar-perfil-icon.png";
@@ -67,12 +68,12 @@ function CategoryBar({ category, accuracy }) {
   const pct = Math.round((accuracy || 0) * 100);
   const label = CATEGORY_LABELS[category] || category;
   return (
-    <div className="category-bar-row">
-      <span className="category-label">{label}</span>
-      <div className="category-bar-track">
-        <div className="category-bar-fill" style={{ width: `${pct}%` }} />
+    <div className="ad-category-row">
+      <span className="ad-category-label">{label}</span>
+      <div className="ad-category-track">
+        <div className="ad-category-fill" style={{ width: `${pct}%` }} />
       </div>
-      <span className="category-pct">{pct}%</span>
+      <span className="ad-category-pct">{pct}%</span>
     </div>
   );
 }
@@ -86,27 +87,39 @@ function SessionCard({ session, onClick }) {
   const name = session.name || session.sessionName || session.activityName || "Sessão";
 
   return (
-    <div className="session-card session-card-clickable" onClick={onClick}>
-      <div className="session-card-left">
-        <img src={calendarIcon} alt="sessão" className="session-icon" />
-        <div className="session-info-meta">
-          <p className="session-name">{name}</p>
-          <p className="session-date">{formatDateTime(session.startedAt || session.date || session.createdAt)}</p>
+    <div
+      className="ad-session"
+      onClick={onClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick(e);
+        }
+      }}
+    >
+      <div className="ad-session__main">
+        <img src={calendarIcon} alt="" className="ad-session__icon" />
+        <div className="ad-session__meta">
+          <p className="ad-session__name">{name}</p>
+          <p className="ad-session__date">{formatDateTime(session.startedAt || session.date || session.createdAt)}</p>
         </div>
       </div>
-      
-      <div className="session-card-col">
-        <span className="session-col-label">Duração</span>
-        <span className="session-col-value">{durationMin != null ? `${durationMin} min` : "—"}</span>
+
+      <div className="ad-session__stat">
+        <span className="ad-session__stat-label">Duração</span>
+        <span className="ad-session__stat-value">{durationMin != null ? `${durationMin} min` : "—"}</span>
       </div>
 
-      <div className="session-card-col">
-        <span className="session-col-label">Taxa de Acerto</span>
-        <span className="session-col-value">{totalAnswers > 0 ? `${accuracyPct}%` : "—"}</span>
+      <div className="ad-session__stat">
+        <span className="ad-session__stat-label">Taxa de Acerto</span>
+        <span className="ad-session__stat-value">{totalAnswers > 0 ? `${accuracyPct}%` : "—"}</span>
       </div>
 
-      <div className="session-card-right-action">
-        <button className="btn-session-obs">
+      <div className="ad-session__action">
+        <button className="ds-btn ds-btn--secondary ds-btn--sm ad-session__btn">
           Editar Observação
         </button>
       </div>
@@ -129,58 +142,25 @@ function snapshotToAnalysisData(snapshot) {
   };
 }
 
-function Pagination({ currentPage, totalPages, onPageChange }) {
-  if (totalPages <= 1) return null;
-
-  return (
-    <div className="pagination-container">
-      <button 
-        className="pagination-arrow" 
-        onClick={() => onPageChange(currentPage - 1)}
-        disabled={currentPage === 1}
-      >
-        &lt;
-      </button>
-      
-      {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-        <button
-          key={page}
-          className={`pagination-number ${currentPage === page ? "pagination-number-active" : ""}`}
-          onClick={() => onPageChange(page)}
-        >
-          {page}
-        </button>
-      ))}
-
-      <button 
-        className="pagination-arrow" 
-        onClick={() => onPageChange(currentPage + 1)}
-        disabled={currentPage === totalPages}
-      >
-        &gt;
-      </button>
-    </div>
-  );
-}
-
 function AnalysisReportCard({ report, student, onDownload, downloading }) {
   const pct = Math.round((report.accuracy || 0) * 100);
   return (
-    <div className="doc-item doc-item-report">
-      <img src={docIcon} alt="relatório" className="doc-icon-img" />
-      <div className="doc-info">
-        <div className="doc-title-row">
-          <strong className="doc-title">Relatório Pedagógico</strong>
-          <span className="doc-badge doc-badge-report">Gerado</span>
+    <div className="ad-doc ad-doc--report">
+      <img src={docIcon} alt="" className="ad-doc__icon" />
+      <div className="ad-doc__info">
+        <div className="ad-doc__title-row">
+          <strong className="ad-doc__title">Relatório Pedagógico</strong>
+          <span className="ad-doc__badge ad-doc__badge--report">Gerado</span>
         </div>
-        <small className="doc-date">{formatDate(report.generatedAt)}</small>
+        <small className="ad-doc__date">{formatDate(report.generatedAt)}</small>
       </div>
-      <span className="doc-accuracy">{pct}% acertos • {report.totalQuestions || 0} questões</span>
+      <span className="ad-doc__accuracy">{pct}% acertos • {report.totalQuestions || 0} questões</span>
       <button
-        className="doc-download-btn"
+        className="ad-doc__download ad-doc__download--report"
         onClick={() => onDownload(report)}
         disabled={downloading}
         title="Baixar PDF"
+        aria-label="Baixar PDF"
       >
         {downloading ? "…" : "↓"}
       </button>
@@ -190,21 +170,22 @@ function AnalysisReportCard({ report, student, onDownload, downloading }) {
 
 function AttachedDocumentCard({ doc }) {
   return (
-    <div className="doc-item doc-item-attachment">
-      <img src={attachmentIcon} alt="documento anexado" className="doc-icon-img" />
-      <div className="doc-info">
-        <div className="doc-title-row">
-          <strong className="doc-title">{doc.name}</strong>
-          <span className="doc-badge doc-badge-attachment">Anexado</span>
+    <div className="ad-doc ad-doc--attachment">
+      <img src={attachmentIcon} alt="" className="ad-doc__icon" />
+      <div className="ad-doc__info">
+        <div className="ad-doc__title-row">
+          <strong className="ad-doc__title">{doc.name}</strong>
+          <span className="ad-doc__badge ad-doc__badge--attachment">Anexado</span>
         </div>
-        <small className="doc-date">Anexado em {formatDateTime(doc.uploadedAt)}</small>
+        <small className="ad-doc__date">Anexado em {formatDateTime(doc.uploadedAt)}</small>
       </div>
       <a
         href={doc.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="doc-download-btn"
+        className="ad-doc__download ad-doc__download--attachment"
         title="Abrir documento"
+        aria-label="Abrir documento"
       >
         ↓
       </a>
@@ -228,6 +209,18 @@ function AlunoDetalhe() {
   const [downloadingId, setDownloadingId] = useState(null);
   const [uploadingDocument, setUploadingDocument] = useState(false);
   const documentInputRef = useRef(null);
+  const tabsRef = useRef(null);
+
+  // Keep the active tab visible when the segmented control scrolls (mobile).
+  useEffect(() => {
+    const list = tabsRef.current;
+    const active = list?.querySelector('[aria-selected="true"]');
+    if (!list || !active) return;
+    const left = active.offsetLeft - list.offsetLeft;
+    const right = left + active.offsetWidth;
+    if (left < list.scrollLeft) list.scrollLeft = left - 8;
+    else if (right > list.scrollLeft + list.clientWidth) list.scrollLeft = right - list.clientWidth + 8;
+  }, [activeTab, isLoading]);
 
   const [anamneseLoading, setAnamneseLoading] = useState(false);
   const [anamneseTemplates, setAnamneseTemplates] = useState([]);
@@ -464,18 +457,22 @@ function AlunoDetalhe() {
 
   if (isLoading) {
     return (
-      <div className="aluno-detalhe-container">
+      <div className="ds-page ad-page">
         <Navbar activePage="students" />
-        <p style={{ textAlign: "center", marginTop: "4rem", color: "#888" }}>Carregando detalhes do aluno...</p>
+        <main className="ds-container ad-main">
+          <p className="ad-state-text">Carregando detalhes do aluno...</p>
+        </main>
       </div>
     );
   }
 
   if (!studentDetails) {
     return (
-      <div className="aluno-detalhe-container">
+      <div className="ds-page ad-page">
         <Navbar activePage="students" />
-        <p style={{ textAlign: "center", marginTop: "4rem", color: "#888" }}>Aluno não encontrado.</p>
+        <main className="ds-container ad-main">
+          <p className="ad-state-text">Aluno não encontrado.</p>
+        </main>
       </div>
     );
   }
@@ -498,95 +495,101 @@ function AlunoDetalhe() {
   const totalSessionsPages = Math.ceil(sessions.length / SESSIONS_PER_PAGE);
 
   return (
-    <div className="aluno-detalhe-container">
+    <div className="ds-page ad-page">
       <Navbar activePage="students" />
 
-      <main className="main-content-detalhe">
-        <div className="perfil-header-row">
-          <button onClick={() => navigate(-1)} className="back-arrow-button">
-            <img src={seta} alt="voltar" className="seta" />
+      <main className="ds-container ad-main">
+        <header className="ds-page-header ad-header">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="ad-back"
+            aria-label="Voltar"
+          >
+            <img src={seta} alt="" className="ad-back__icon" />
           </button>
-          <div className="perfil-header-title">
-            <h1>Perfil do Aluno</h1>
-            <p className="perfil-subtitle">Informações detalhadas e acompanhamento.</p>
+          <div className="ds-page-header__text">
+            <h1 className="ds-page-header__title">Perfil do Aluno</h1>
+            <p className="ds-page-header__subtitle">Informações detalhadas e acompanhamento.</p>
           </div>
-        </div>
+        </header>
 
-        <div className="info-card-expanded">
-          <div className="info-card-top">
-            <div className="info-card-identity">
+        <section className="ad-card ad-profile">
+          <div className="ad-profile__top">
+            <div className="ad-profile__identity">
               <img
                 src={photoUrl || iconRandom}
                 alt={name}
-                className="avatar-grande"
+                className="ad-avatar"
                 onError={(e) => { e.currentTarget.src = iconRandom; }}
               />
-              <div className="info-card-main">
-                <h2 className="aluno-nome">{name}</h2>
-                <p className="aluno-meta">{age} anos{genderLabel ? ` • ${genderLabel}` : ""}</p>
+              <div className="ad-profile__main">
+                <h2 className="ad-profile__name">{name}</h2>
+                <p className="ad-profile__meta">{age} anos{genderLabel ? ` • ${genderLabel}` : ""}</p>
               </div>
             </div>
-            <div className="info-card-actions">
-              <button className="btn-gerar-relatorio" onClick={handleGerarRelatorio}>
-                <img src={docIcon} alt="" className="btn-icon" />
+            <div className="ad-profile__actions">
+              <button className="ds-btn ds-btn--secondary ad-btn-report" onClick={handleGerarRelatorio}>
+                <img src={docIcon} alt="" className="ad-btn-icon ad-btn-icon--teal" />
                 Gerar Relatório
               </button>
               <button
-                className="btn-editar-perfil"
+                className="ds-btn ds-btn--primary"
                 onClick={() => navigate("/EditStudent", { state: { studentId } })}
               >
-                <img src={editIcon} alt="" className="btn-icon" />
+                <img src={editIcon} alt="" className="ad-btn-icon ad-btn-icon--dark" />
                 Editar Perfil
               </button>
             </div>
           </div>
 
-          <div className="info-card-details">
+          <div className="ad-details">
             {birthDateDisplay && (
-              <div className="info-detail-item">
-                <span className="info-detail-label">Data de Nascimento</span>
-                <span className="info-detail-value">{birthDateDisplay}</span>
+              <div className="ad-detail">
+                <span className="ad-detail__label">Data de Nascimento</span>
+                <span className="ad-detail__value">{birthDateDisplay}</span>
               </div>
             )}
-            <div className="info-detail-item">
-              <span className="info-detail-label">Profissional Responsável</span>
-              <span className="info-detail-value">{educatorName}</span>
+            <div className="ad-detail">
+              <span className="ad-detail__label">Profissional Responsável</span>
+              <span className="ad-detail__value">{educatorName}</span>
             </div>
             {address && (
-              <div className="info-detail-item info-detail-full">
-                <span className="info-detail-label">Endereço</span>
-                <span className="info-detail-value">{address}</span>
+              <div className="ad-detail ad-detail--full">
+                <span className="ad-detail__label">Endereço</span>
+                <span className="ad-detail__value">{address}</span>
               </div>
             )}
-            <div className="info-detail-item info-detail-full">
-              <span className="info-detail-label">Objetivo de Acompanhamento</span>
-              <span className="info-detail-value">{topicsText}</span>
+            <div className="ad-detail ad-detail--full">
+              <span className="ad-detail__label">Objetivo de Acompanhamento</span>
+              <span className="ad-detail__value">{topicsText}</span>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div className="tab-bar-wrapper">
-          <div className="tab-bar">
-            {Object.keys(TAB_LABELS).map((tab) => (
-              <button
-                key={tab}
-                className={`tab-btn${activeTab === tab ? " tab-btn-active" : ""}`}
-                onClick={() => handleTabChange(tab)}
-              >
-                {TAB_LABELS[tab]}
-              </button>
-            ))}
-          </div>
+        <div ref={tabsRef} className="ds-segmented ds-segmented--block ad-tabs" role="tablist" aria-label="Seções do perfil">
+          {Object.keys(TAB_LABELS).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab}
+              className={`ds-segmented__item${activeTab === tab ? " is-active" : ""}`}
+              onClick={() => handleTabChange(tab)}
+            >
+              {TAB_LABELS[tab]}
+            </button>
+          ))}
         </div>
 
         {activeTab === "progresso" && (
-          <div className="tab-content-card">
-            <section className="tab-section">
-              <h3 className="section-title">Progresso por Categoria</h3>
+          <div className="ad-card ad-panel" role="tabpanel">
+            <section className="ad-section">
+              <h3 className="ad-section-title">Progresso por Categoria</h3>
               {progressData.length === 0 ? (
-                <p className="empty-state">Nenhuma sessão realizada ainda.</p>
+                <p className="ad-empty">Nenhuma sessão realizada ainda.</p>
               ) : (
-                <div className="category-bars">
+                <div className="ad-categories">
                   {progressData.map((item, i) => (
                     <CategoryBar key={i} category={item.category} accuracy={item.accuracy} />
                   ))}
@@ -597,14 +600,14 @@ function AlunoDetalhe() {
         )}
 
         {activeTab === "sessoes" && (
-          <div className="tab-content-card">
-            <section className="tab-section">
-              <h3 className="section-title">Histórico de Sessões</h3>
+          <div className="ad-card ad-panel" role="tabpanel">
+            <section className="ad-section">
+              <h3 className="ad-section-title">Histórico de Sessões</h3>
               {sessions.length === 0 ? (
-                <p className="empty-state">Nenhuma atividade registrada.</p>
+                <p className="ad-empty">Nenhuma atividade registrada.</p>
               ) : (
                 <>
-                  <div className="sessions-list">
+                  <div className="ad-sessions">
                     {paginatedSessions.map((s) => (
                       <SessionCard
                         key={s.id}
@@ -614,7 +617,7 @@ function AlunoDetalhe() {
                     ))}
                   </div>
                   
-                  <Pagination 
+                  <PageTurner
                     currentPage={currentSessionsPage}
                     totalPages={totalSessionsPages}
                     onPageChange={setCurrentSessionsPage}
@@ -626,37 +629,37 @@ function AlunoDetalhe() {
         )}
 
         {activeTab === "documentos" && (
-          <div className="tab-content-card">
-            <div className="doc-header">
-              <h3 className="section-title">Documentos do Aluno</h3>
-              <div className="doc-header-actions">
-                <button className="btn-adicionar-doc" onClick={handleGerarRelatorio}>
-                  <img src={docIcon} alt="" className="btn-icon-sm" />
+          <div className="ad-card ad-panel" role="tabpanel">
+            <div className="ad-doc-header">
+              <h3 className="ad-section-title">Documentos do Aluno</h3>
+              <div className="ad-doc-header__actions">
+                <button className="ad-doc-btn ad-doc-btn--report" onClick={handleGerarRelatorio}>
+                  <img src={docIcon} alt="" className="ad-doc-btn__icon" />
                   Gerar Relatório
                 </button>
                 <button
-                  className="btn-anexar-doc"
+                  className="ad-doc-btn ad-doc-btn--attach"
                   onClick={handleAttachDocumentClick}
                   disabled={uploadingDocument}
                 >
-                  <img src={uploadIcon} alt="" className="btn-icon-sm" />
+                  <img src={uploadIcon} alt="" className="ad-doc-btn__icon" />
                   {uploadingDocument ? "Enviando..." : "Anexar Documento"}
                 </button>
                 <input
                   type="file"
                   ref={documentInputRef}
                   onChange={handleDocumentFileChange}
-                  className="hidden-file-input"
+                  className="ad-hidden-input"
                 />
               </div>
             </div>
 
-            <section className="doc-subsection">
-              <h4 className="doc-subsection-title">Relatórios Gerados</h4>
+            <section className="ad-subsection">
+              <h4 className="ad-subsection-title">Relatórios Gerados</h4>
               {analysisHistory.length === 0 ? (
-                <p className="empty-state">Nenhum relatório gerado ainda. Clique em "Gerar Relatório" para criar o primeiro.</p>
+                <p className="ad-empty">Nenhum relatório gerado ainda. Clique em "Gerar Relatório" para criar o primeiro.</p>
               ) : (
-                <div className="doc-list">
+                <div className="ad-doc-list">
                   {analysisHistory.map((report) => (
                     <AnalysisReportCard
                       key={report.id}
@@ -670,12 +673,12 @@ function AlunoDetalhe() {
               )}
             </section>
 
-            <section className="doc-subsection">
-              <h4 className="doc-subsection-title">Documentos Anexados</h4>
+            <section className="ad-subsection">
+              <h4 className="ad-subsection-title">Documentos Anexados</h4>
               {attachedDocuments.length === 0 ? (
-                <p className="empty-state">Nenhum documento anexado ainda. Clique em "Anexar Documento" para adicionar o primeiro.</p>
+                <p className="ad-empty">Nenhum documento anexado ainda. Clique em "Anexar Documento" para adicionar o primeiro.</p>
               ) : (
-                <div className="doc-list">
+                <div className="ad-doc-list">
                   {attachedDocuments.map((doc) => (
                     <AttachedDocumentCard key={doc.id} doc={doc} />
                   ))}
@@ -686,34 +689,38 @@ function AlunoDetalhe() {
         )}
 
         {activeTab === "anamnese" && (
-          <div className="tab-content-card">
+          <div className="ad-card ad-panel" role="tabpanel">
             {anamneseLoading ? (
-              <p className="empty-state">Carregando...</p>
+              <p className="ad-empty">Carregando...</p>
             ) : !selectedTemplateId ? (
-              <div className="anamnese-selector">
-                <h3 className="anamnese-selector-title">Selecionar Modelo de Anamnese</h3>
-                <p className="anamnese-selector-subtitle">
+              <div className="ad-an-selector">
+                <h3 className="ad-an-selector-title">Selecionar Modelo de Anamnese</h3>
+                <p className="ad-an-selector-subtitle">
                   Escolha qual protocolo clínico aplicar para este paciente
                 </p>
-                <div className="anamnese-dropdown-wrapper">
+                <div className="ad-an-dropdown-wrapper">
                   <button
-                    className="anamnese-dropdown-trigger"
+                    className="ad-an-dropdown-trigger"
                     onClick={() => setAnamneseDropdownOpen((o) => !o)}
+                    aria-haspopup="listbox"
+                    aria-expanded={anamneseDropdownOpen}
                   >
                     <span>Buscar modelo de anamnese...</span>
-                    <span className="anamnese-dropdown-arrow">&#8964;</span>
+                    <svg className="ad-an-dropdown-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
                   </button>
                   {anamneseDropdownOpen && (
-                    <div className="anamnese-dropdown-menu">
+                    <div className="ad-an-dropdown-menu">
                       <input
-                        className="anamnese-dropdown-search"
+                        className="ad-an-dropdown-search"
                         type="text"
                         placeholder="Pesquisar..."
                         value={anamneseSearch}
                         onChange={(e) => setAnamneseSearch(e.target.value)}
                         autoFocus
                       />
-                      <div className="anamnese-dropdown-list">
+                      <div className="ad-an-dropdown-list" role="listbox">
                         {anamneseTemplates
                           .filter((t) =>
                             t.title.toLowerCase().includes(anamneseSearch.toLowerCase())
@@ -721,19 +728,27 @@ function AlunoDetalhe() {
                           .map((t) => (
                             <div
                               key={t.id}
-                              className="anamnese-dropdown-item"
+                              className="ad-an-dropdown-item"
                               onClick={() => handleSelectAnamneseTemplate(t.id)}
+                              role="option"
+                              tabIndex={0}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  handleSelectAnamneseTemplate(t.id);
+                                }
+                              }}
                             >
-                              <span className="anamnese-dropdown-item-title">{t.title}</span>
+                              <span className="ad-an-dropdown-item-title">{t.title}</span>
                               {t.description && (
-                                <span className="anamnese-dropdown-item-desc">{t.description}</span>
+                                <span className="ad-an-dropdown-item-desc">{t.description}</span>
                               )}
                             </div>
                           ))}
                         {anamneseTemplates.filter((t) =>
                           t.title.toLowerCase().includes(anamneseSearch.toLowerCase())
                         ).length === 0 && (
-                          <div className="anamnese-dropdown-empty">Nenhum modelo encontrado</div>
+                          <div className="ad-an-dropdown-empty">Nenhum modelo encontrado</div>
                         )}
                       </div>
                     </div>
@@ -742,14 +757,14 @@ function AlunoDetalhe() {
               </div>
             ) : (
               <>
-                <div className="anamnese-view-header">
-                  <div className="anamnese-view-header-left">
-                    <h3 className="anamnese-view-title">
+                <div className="ad-an-view-header">
+                  <div className="ad-an-view-header-left">
+                    <h3 className="ad-an-view-title">
                       {selectedTemplate?.title || "Anamnese"}
                     </h3>
                     {!currentAnamneseResponse && (
                       <button
-                        className="anamnese-change-btn"
+                        className="ad-an-change-btn"
                         onClick={handleChangeAnamneseTemplate}
                       >
                         Trocar modelo
@@ -757,7 +772,7 @@ function AlunoDetalhe() {
                     )}
                   </div>
                   <button
-                    className="btn-editar-anamnese"
+                    className="ds-btn ds-btn--primary ad-an-edit"
                     onClick={() =>
                       navigate("/anamnese/responder", {
                         state: {
@@ -768,13 +783,13 @@ function AlunoDetalhe() {
                       })
                     }
                   >
-                    <img src={editIcon} alt="" className="btn-icon" />
+                    <img src={editIcon} alt="" className="ad-btn-icon ad-btn-icon--dark" />
                     {currentAnamneseResponse ? "Editar Anamnese" : "Preencher Anamnese"}
                   </button>
                 </div>
 
                 {currentAnamneseResponse && (
-                  <div className="anamnese-info-bar">
+                  <div className="ad-an-info-bar">
                     <span>
                       <strong>Última atualização:</strong>{" "}
                       {formatDateTime(currentAnamneseResponse.answeredAt)}
@@ -786,13 +801,13 @@ function AlunoDetalhe() {
                 )}
 
                 {!currentAnamneseResponse && (
-                  <p className="empty-state">
+                  <p className="ad-empty">
                     Nenhuma resposta registrada. Clique em "Preencher Anamnese" para começar.
                   </p>
                 )}
 
                 {currentAnamneseResponse && selectedTemplate && (
-                  <div className="anamnese-questions-view">
+                  <div className="ad-an-questions-view">
                     {[...(selectedTemplate.questions || [])]
                       .sort((a, b) => a.order - b.order)
                       .map((q) => {
@@ -823,7 +838,7 @@ function AlunoDetalhe() {
                                 href={answer.fileUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="anamnese-file-link"
+                                className="ad-an-file-link"
                               >
                                 Ver arquivo
                               </a>
@@ -831,9 +846,9 @@ function AlunoDetalhe() {
                           }
                         }
                         return (
-                          <div key={q.id} className="anamnese-q-row">
-                            <div className="anamnese-q-text">{q.text}</div>
-                            <div className="anamnese-q-answer">{answerDisplay}</div>
+                          <div key={q.id} className="ad-an-q-row">
+                            <div className="ad-an-q-text">{q.text}</div>
+                            <div className="ad-an-q-answer">{answerDisplay}</div>
                           </div>
                         );
                       })}

@@ -3,27 +3,54 @@ import "./style.css";
 import axios from "axios";
 import iconArrowLeft from "../../assets/images/seta_icon_esquerda.png";
 import iconActivitie from "../../assets/images/iconActivitie.png";
-import iconSeta from "../../assets/images/seta_icon.png";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/ui/NavBar/index.js";
 import SearchBar from "../../components/ui/SearchBar/Search"; // Importação do SearchBar
+import PageTurner from "../../components/ui/PageTurner";
 
 const DeleteModal = ({ isOpen, onClose, onConfirm }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-content">
-        <h3>Excluir Atividade</h3>
-        <p>
-          Tem certeza que deseja excluir esta atividade? Esta ação não pode ser
-          desfeita.
-        </p>
-        <div className="modal-actions">
-          <button className="modal-btn cancel" onClick={onClose}>
+    <div className="ds-modal-overlay">
+      <div
+        className="ds-modal ds-modal--sm"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mact-delete-title"
+      >
+        <div className="ds-modal__header">
+          <h2 id="mact-delete-title" className="ds-modal__title">
+            Excluir Atividade
+          </h2>
+          <button
+            type="button"
+            className="ds-modal__close"
+            aria-label="Fechar"
+            onClick={onClose}
+          >
+            ×
+          </button>
+        </div>
+        <div className="ds-modal__body">
+          <p className="mact-modal-text">
+            Tem certeza que deseja excluir esta atividade? Esta ação não pode
+            ser desfeita.
+          </p>
+        </div>
+        <div className="ds-modal__footer">
+          <button
+            type="button"
+            className="ds-btn ds-btn--secondary"
+            onClick={onClose}
+          >
             Cancelar
           </button>
-          <button className="modal-btn confirm" onClick={onConfirm}>
+          <button
+            type="button"
+            className="ds-btn ds-btn--danger"
+            onClick={onConfirm}
+          >
             Excluir
           </button>
         </div>
@@ -40,21 +67,22 @@ const TrashIcon = () => (
     viewBox="0 0 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
   >
     <path
       d="M5 6H19L18.1245 19.133C18.0544 20.1836 17.1818 21 16.1289 21H7.87111C6.81818 21 5.94558 20.1836 5.87554 19.133L5 6Z"
-      stroke="black"
+      stroke="currentColor"
       strokeWidth="2"
     />
     <path
       d="M9 6V3H15V6"
-      stroke="black"
+      stroke="currentColor"
       strokeWidth="2"
       strokeLinejoin="round"
     />
-    <path d="M3 6H21" stroke="black" strokeWidth="2" strokeLinecap="round" />
-    <path d="M10 10V17" stroke="black" strokeWidth="2" strokeLinecap="round" />
-    <path d="M14 10V17" stroke="black" strokeWidth="2" strokeLinecap="round" />
+    <path d="M3 6H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    <path d="M10 10V17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    <path d="M14 10V17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
   </svg>
 );
 
@@ -167,13 +195,8 @@ function ManageActivitiesPage() {
   );
   const totalPages = Math.ceil(filteredActivities.length / itemsPerPage);
 
-  const paginate = (pageNumber) => setCurrentPage(pageNumber);
-  const nextPage = () =>
-    currentPage < totalPages && setCurrentPage(currentPage + 1);
-  const prevPage = () => currentPage > 1 && setCurrentPage(currentPage - 1);
-
   return (
-    <div className="dashboard-container">
+    <div className="ds-page mact-page">
       <DeleteModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -182,187 +205,91 @@ function ManageActivitiesPage() {
 
       <Navbar activePage="activities" />
 
-      <main className="manage-activities-main-content">
-        <a href="/activitiesMain" className="back-arrow-link">
-          <img src={iconArrowLeft} alt="Voltar" className="back-arrow-icon" />
-        </a>
-        <div className="manage-activities-container">
-          {/* --- HEADER MODIFICADO (Igual ao ManageGroups) --- */}
-          <div
-            className="top-container"
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-end",
-              marginBottom: "30px",
-              flexWrap: "wrap",
-              gap: "20px",
-            }}
-          >
-            {/* Lado Esquerdo: Textos */}
-            <div>
-              <h1>Atividades</h1>
-              <h2>Gerencie as atividades</h2>
-            </div>
-
-            {/* Lado Direito: SearchBar + Botão */}
-            <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
-              <SearchBar
-                searchTerm={searchTerm}
-                setSearchTerm={setSearchTerm}
-                placeholder="Pesquisar..."
-                onFilterClick={() => console.log("Filtro clicado")}
-              />
-
-              <button
-                className="create-patient-bnt"
-                onClick={() => navigate("/CreateNewActivitie")}
-                style={{ height: "45px" }} // Ajuste opcional para alinhar altura
-              >
-                Nova Atividade
-              </button>
+      <main className="ds-container ds-container--narrow mact-container">
+        <header className="ds-page-header mact-header">
+          <div className="ds-page-header__text mact-topbar">
+            <a
+              href="/activitiesMain"
+              className="ds-btn ds-btn--secondary ds-btn--icon mact-back"
+              aria-label="Voltar"
+            >
+              <img src={iconArrowLeft} alt="" />
+            </a>
+            <div className="mact-titles">
+              <h1 className="ds-page-header__title">Atividades</h1>
+              <p className="ds-page-header__subtitle">Gerencie as atividades</p>
             </div>
           </div>
-          {/* --- FIM DO HEADER --- */}
 
-          <div className="activity-card-list">
-            {loading ? (
-              <p>Carregando atividades...</p>
-            ) : filteredActivities.length === 0 ? (
-              <p>Nenhuma atividade encontrada.</p>
-            ) : (
-              currentActivities.map((activity) => (
-                <div className="activity-row-wrapper" key={activity.id}>
-                  <div
-                    className="activity-list-item-card"
+          <div className="ds-page-header__actions mact-actions">
+            <SearchBar
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              placeholder="Pesquisar..."
+              onFilterClick={() => console.log("Filtro clicado")}
+            />
+
+            <button
+              type="button"
+              className="ds-btn ds-btn--primary"
+              onClick={() => navigate("/CreateNewActivitie")}
+            >
+              Nova Atividade
+            </button>
+          </div>
+        </header>
+
+        <section className="ds-card mact-list-card">
+          {loading ? (
+            <p className="mact-status">Carregando atividades...</p>
+          ) : filteredActivities.length === 0 ? (
+            <p className="mact-status">Nenhuma atividade encontrada.</p>
+          ) : (
+            <div className="mact-list">
+              {currentActivities.map((activity) => (
+                <div className="mact-row" key={activity.id}>
+                  <button
+                    type="button"
+                    className="mact-row-main"
                     onClick={() => handleActivityClick(activity.id)}
-                    style={{ cursor: "pointer" }}
                   >
-                    <img
-                      src={iconActivitie}
-                      alt="Icone"
-                      className="activity-card-icon"
-                    />
-
-                    <div className="activity-card-info">
-                      <h3>{activity.prompt}</h3>
-                      <button className="activity-bnt-details">
-                        {categoryMap[activity.category] || activity.category}
-                      </button>
-                    </div>
-
-                    <span className="back-arrow">
-                      <img src={iconSeta} alt="seta" className="seta" />
+                    <span className="mact-row-icon">
+                      <img src={iconActivitie} alt="" />
                     </span>
-                  </div>
+                    <span className="mact-row-text">
+                      <span className="mact-row-title">{activity.prompt}</span>
+                      <span className="ds-badge mact-row-badge">
+                        {categoryMap[activity.category] || activity.category}
+                      </span>
+                    </span>
+                    <span className="mact-row-chevron" aria-hidden="true">
+                      ›
+                    </span>
+                  </button>
 
                   <button
-                    className="remove-activity-btn"
+                    type="button"
+                    className="ds-btn ds-btn--ghost ds-btn--icon mact-row-delete"
                     onClick={(e) => handleDeleteClick(e, activity.id)}
                     title="Remover Atividade"
+                    aria-label="Remover Atividade"
                   >
                     <TrashIcon />
                   </button>
                 </div>
-              ))
-            )}
-          </div>
-
-          {totalPages > 1 && (
-            <div className="pagination-controls">
-              <button
-                className="page-arrow"
-                onClick={prevPage}
-                disabled={currentPage === 1}
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: currentPage === 1 ? "not-allowed" : "pointer",
-                }}
-              >
-                &lt;
-              </button>
-
-              {Array.from({ length: totalPages }, (_, i) => (
-                <button
-                  key={i + 1}
-                  className={`page-number ${
-                    currentPage === i + 1 ? "active" : ""
-                  }`}
-                  onClick={() => paginate(i + 1)}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    fontWeight: currentPage === i + 1 ? "bold" : "normal",
-                  }}
-                >
-                  {i + 1}
-                </button>
               ))}
-
-              <button
-                className="page-arrow"
-                onClick={nextPage}
-                disabled={currentPage === totalPages}
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor:
-                    currentPage === totalPages ? "not-allowed" : "pointer",
-                }}
-              >
-                &gt;
-              </button>
             </div>
           )}
+        </section>
+
+        <div className="mact-pager">
+          <PageTurner
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
         </div>
       </main>
-
-      <style>{`
-        .modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: rgba(0, 0, 0, 0.5);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
-        .modal-content {
-            background: white;
-            padding: 2rem;
-            border-radius: 8px;
-            width: 90%;
-            max-width: 400px;
-            text-align: center;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-        .modal-actions {
-            display: flex;
-            justify-content: center;
-            gap: 1rem;
-            margin-top: 1.5rem;
-        }
-        .modal-btn {
-            padding: 0.5rem 1.5rem;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-weight: bold;
-        }
-        .modal-btn.cancel {
-            background-color: #e0e0e0;
-            color: #333;
-        }
-        .modal-btn.confirm {
-            background-color: #008D85;
-            color: white;
-        }
-      `}</style>
     </div>
   );
 }

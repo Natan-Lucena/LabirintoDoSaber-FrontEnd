@@ -158,131 +158,133 @@ function ProfileEdit() {
 
   if (loading) {
     return (
-      <div className="dashboard-container">
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            height: "100vh",
-          }}
-        >
-          <h2>Carregando perfil...</h2>
+      <div className="ds-page profile-page">
+        <div className="profile-loading">
+          <h2 className="profile-loading__text">Carregando perfil...</h2>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="dashboard-container">
+    <div className="ds-page profile-page">
       <Navbar />
 
-      <main className="profile-main-content">
-        <div className="profile-container">
-          <div className="top-nav-row">
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              className="back-arrow-link"
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                padding: 0,
-              }}
-            >
-              <img
-                src={iconArrowLeft}
-                alt="Voltar"
-                className="back-arrow-icon"
-              />
-            </button>
-          </div>
+      <main className="ds-container ds-container--narrow profile-main">
+        <button
+          type="button"
+          className="ds-page-header__back profile-back"
+          onClick={() => navigate(-1)}
+        >
+          <img
+            src={iconArrowLeft}
+            alt=""
+            aria-hidden="true"
+            className="profile-back__icon"
+          />{" "}
+          Voltar
+        </button>
 
-          <div className="profile-edit-card">
-            <div className="avatar-upload-section">
-              <div className="avatar-placeholder-large">
-                {avatarUrl === iconProfile ? (
-                  <div className="default-user-icon">
-                    <div className="user-head" />
-                    <div className="user-body" />
-                  </div>
-                ) : (
-                  <img
-                    src={avatarUrl}
-                    alt="Foto de Perfil"
-                    className="actual-avatar-image"
-                  />
-                )}
-              </div>
-
-              <div className="upload-controls">
-                <label className="field-label">Foto de perfil</label>
-
-                <div className="custom-file-wrapper">
-                  <button
-                    type="button"
-                    className="btn-select-file"
-                    onClick={handleFileClick}
-                  >
-                    ☁️ Selecionar arquivo
-                  </button>
-                  <span className="file-status-text">{fileName}</span>
-                  <input
-                    type="file"
-                    id="fileInputHidden"
-                    style={{ display: "none" }}
-                    onChange={handleFileChange}
-                    accept="image/png, image/jpeg"
-                  />
+        <section className="ds-card profile-card">
+          <div className="profile-avatar-row">
+            <div className="profile-avatar">
+              {avatarUrl === iconProfile ? (
+                <div className="profile-avatar__placeholder">
+                  <div className="profile-avatar__head" />
+                  <div className="profile-avatar__body" />
                 </div>
-
-                <p className="upload-hint">
-                  Formatos aceitos: JPG, PNG. Tamanho máximo: 2MB.
-                </p>
-              </div>
+              ) : (
+                <img
+                  src={avatarUrl}
+                  alt="Foto de Perfil"
+                  className="profile-avatar__img"
+                />
+              )}
             </div>
 
-            <form className="profile-form">
-              <div className="form-group">
-                <label className="field-label">Nome do profissional</label>
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  className="form-input"
-                  placeholder="Nome completo"
-                />
-              </div>
+            <div className="profile-upload">
+              <label className="ds-label" htmlFor="fileInputHidden">
+                Foto de perfil
+              </label>
 
-              <div className="form-group">
-                <label className="field-label">Contato do profissional</label>
-                <input
-                  type="text"
-                  name="contact"
-                  value={formData.contact}
-                  onChange={handleChange}
-                  className="form-input"
-                  placeholder="Preencha aqui..."
-                />
-              </div>
-
-              {error && <p className="error-message">{error}</p>}
-
-              <div className="form-actions">
+              <div className="profile-file-row">
                 <button
                   type="button"
-                  className="btn-save-profile"
-                  onClick={handleSave}
-                  disabled={loading}
+                  className="ds-btn ds-btn--secondary profile-file-btn"
+                  onClick={handleFileClick}
                 >
-                  {loading ? "Salvando..." : "Salvar perfil"}
+                  ☁️ Selecionar arquivo
                 </button>
+                <span
+                  className="profile-file-name ds-truncate"
+                  aria-live="polite"
+                >
+                  {fileName}
+                </span>
+                <input
+                  type="file"
+                  id="fileInputHidden"
+                  style={{ display: "none" }}
+                  onChange={handleFileChange}
+                  accept="image/png, image/jpeg"
+                />
               </div>
-            </form>
+
+              <p className="ds-field__hint profile-hint">
+                Formatos aceitos: JPG, PNG. Tamanho máximo: 2MB.
+              </p>
+            </div>
           </div>
-        </div>
+
+          <form className="profile-form">
+            <div className="ds-field">
+              <label className="ds-label" htmlFor="profile-name">
+                Nome do profissional
+              </label>
+              <input
+                id="profile-name"
+                type="text"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                className="ds-input ds-input--lg"
+                placeholder="Nome completo"
+              />
+            </div>
+
+            <div className="ds-field">
+              <label className="ds-label" htmlFor="profile-contact">
+                Contato do profissional
+              </label>
+              <input
+                id="profile-contact"
+                type="text"
+                name="contact"
+                value={formData.contact}
+                onChange={handleChange}
+                className="ds-input ds-input--lg"
+                placeholder="Preencha aqui..."
+              />
+            </div>
+
+            {error && (
+              <p className="profile-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <div className="profile-actions">
+              <button
+                type="button"
+                className="ds-btn ds-btn--primary ds-btn--lg profile-save"
+                onClick={handleSave}
+                disabled={loading}
+              >
+                {loading ? "Salvando..." : "Salvar perfil"}
+              </button>
+            </div>
+          </form>
+        </section>
       </main>
     </div>
   );

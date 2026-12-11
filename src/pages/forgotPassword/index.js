@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios'; 
 
 import Input from '../../components/ui/InputWhite/Input';
+import logo from '../../assets/images/logo.png';
 
 function ForgotPasswordPage() {
     const navigate = useNavigate();
@@ -68,85 +69,81 @@ function ForgotPasswordPage() {
     };
 
     const renderLockIcon = () => (
-        <div className="lock-icon-wrapper">
-            <div className="lock-icon">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="5" y="11" width="14" height="10" rx="1" stroke="black" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M7 8C7 5.23858 9.23858 3 12 3V3C14.7614 3 17 5.23858 17 8V11H7V8Z" stroke="black" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-            </div> 
+        <div className="auth-lock">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="5" y="11" width="14" height="10" rx="1" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M7 8C7 5.23858 9.23858 3 12 3V3C14.7614 3 17 5.23858 17 8V11H7V8Z" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
         </div>
     );
 
     const renderStep1 = () => (
         <>
-            {renderLockIcon()}
-            
-            <h1 className="forgot-title">Problemas para logar?</h1>
-            
-            <p className="forgot-info">
-                Insira o seu email e enviaremos um link para você voltar a acessar a sua conta.
-            </p>
-            
-            <Input
-                label="Email:"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={isLoading} 
-            />
+            <header className="auth-header">
+                {renderLockIcon()}
+                <h1 id="forgot-title" className="auth-title">Problemas para logar?</h1>
+                <p className="auth-subtitle forgot-info">
+                    Insira o seu email e enviaremos um link para você voltar a acessar a sua conta.
+                </p>
+            </header>
 
-            <button 
-                className="custom-button-forgot" 
-                type="submit"
-                disabled={isLoading} 
-            >
-                {isLoading ? 'Enviando...' : 'Receber código'}
-            </button>
-            
-            <div className="separator-line"></div>
-            <Link to="/register" className="create-account-link">
-                Criar nova conta
-            </Link>
+            <form className="auth-form" onSubmit={handleSendCode}>
+                <Input
+                    label="Email:"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={isLoading}
+                />
+
+                <button
+                    className="ds-btn ds-btn--primary ds-btn--lg ds-btn--block auth-submit"
+                    type="submit"
+                    disabled={isLoading}
+                >
+                    {isLoading ? 'Enviando...' : 'Receber código'}
+                </button>
+            </form>
+
+            <div className="auth-footer">
+                <Link to="/register" className="auth-link">Criar nova conta</Link>
+            </div>
         </>
     );
 
     const renderStep2 = () => (
         <>
-            {renderLockIcon()}
-            
-            <h1 className="forgot-title">Insira o código recebido</h1>
-            
-            <Input
-                label="" 
-                type="text"
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="AED340G" 
-            />
+            <header className="auth-header">
+                {renderLockIcon()}
+                <h1 id="forgot-title" className="auth-title">Insira o código recebido</h1>
+            </header>
 
-            <button className="custom-button-forgot" type="submit">
-                Recuperar senha
-            </button>
+            <form className="auth-form" onSubmit={handlePasswordRecovery}>
+                <Input
+                    label=""
+                    type="text"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.toUpperCase())}
+                    placeholder="AED340G"
+                />
+
+                <button className="ds-btn ds-btn--primary ds-btn--lg ds-btn--block auth-submit" type="submit">
+                    Recuperar senha
+                </button>
+            </form>
         </>
     );
 
     return (
-        <div className="forgot-page-container">
-            <div className="form-side">
-                <div 
-                    className={`forgot-form-container ${step === 2 ? 'smaller-container' : ''}`}
-                >
-                    
-                    <form onSubmit={step === 1 ? handleSendCode : handlePasswordRecovery}>
-                        
-                        {step === 1 ? renderStep1() : renderStep2()}
-                        
-                    </form>
-                </div>
-            </div>
+        <div className={`auth-page forgot-page${step === 2 ? ' forgot-page--code' : ''}`}>
+            <main className="auth-shell">
+                <img src={logo} alt="Labirinto do Saber Logo" className="auth-logo" />
+                <section className="auth-panel" aria-labelledby="forgot-title">
+                    {step === 1 ? renderStep1() : renderStep2()}
+                </section>
+            </main>
         </div>
     );
 }
 
-export default ForgotPasswordPage; 
+export default ForgotPasswordPage;

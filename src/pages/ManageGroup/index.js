@@ -3,24 +3,29 @@ import "./style.css";
 import axios from "axios";
 import iconArrowLeft from "../../assets/images/seta_icon_esquerda.png";
 import iconDoubleCard from "../../assets/images/iconDoublecard.png";
-import iconSeta from "../../assets/images/seta_icon.png";
 import iconActivitie from "../../assets/images/iconActivitie.png";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/ui/NavBar/index.js";
 import SearchBar from "../../components/ui/SearchBar/Search"; // Importação do SearchBar
+import PageTurner from "../../components/ui/PageTurner";
 
 // --- Componente DeleteModal ---
 const DeleteModal = ({ isOpen, onClose, onConfirm, title, message }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay-confirm">
-      <div className="modal-content-confirm">
-        <h3>{title || "Excluir"}</h3>
-        <p>{message || "Tem certeza que deseja realizar esta ação?"}</p>
-        <div className="modal-actions-confirm">
-          <button className="modal-btn-confirm cancel" onClick={onClose}>Cancelar</button>
-          <button className="modal-btn-confirm confirm" onClick={onConfirm}>Excluir</button>
+    <div className="ds-modal-overlay mgrp-confirm-overlay">
+      <div className="ds-modal ds-modal--sm" role="dialog" aria-modal="true" aria-labelledby="mgrp-confirm-title">
+        <div className="ds-modal__header">
+          <h2 id="mgrp-confirm-title" className="ds-modal__title">{title || "Excluir"}</h2>
+          <button type="button" className="ds-modal__close" aria-label="Fechar" onClick={onClose}>&times;</button>
+        </div>
+        <div className="ds-modal__body">
+          <p className="mgrp-modal-text">{message || "Tem certeza que deseja realizar esta ação?"}</p>
+        </div>
+        <div className="ds-modal__footer">
+          <button type="button" className="ds-btn ds-btn--secondary" onClick={onClose}>Cancelar</button>
+          <button type="button" className="ds-btn ds-btn--danger" onClick={onConfirm}>Excluir</button>
         </div>
       </div>
     </div>
@@ -30,11 +35,11 @@ const DeleteModal = ({ isOpen, onClose, onConfirm, title, message }) => {
 // --- Ícone da Lixeira ---
 const TrashIcon = () => (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M5 6H19L18.1245 19.133C18.0544 20.1836 17.1818 21 16.1289 21H7.87111C6.81818 21 5.94558 20.1836 5.87554 19.133L5 6Z" stroke="black" strokeWidth="2"/>
-        <path d="M9 6V3H15V6" stroke="black" strokeWidth="2" strokeLinejoin="round"/>
-        <path d="M3 6H21" stroke="black" strokeWidth="2" strokeLinecap="round"/>
-        <path d="M10 10V17" stroke="black" strokeWidth="2" strokeLinecap="round"/>
-        <path d="M14 10V17" stroke="black" strokeWidth="2" strokeLinecap="round"/>
+        <path d="M5 6H19L18.1245 19.133C18.0544 20.1836 17.1818 21 16.1289 21H7.87111C6.81818 21 5.94558 20.1836 5.87554 19.133L5 6Z" stroke="currentColor" strokeWidth="2"/>
+        <path d="M9 6V3H15V6" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>
+        <path d="M3 6H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+        <path d="M10 10V17" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+        <path d="M14 10V17" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
     </svg>
 );
 
@@ -205,156 +210,144 @@ function ManageGroupPage() {
     const totalPages = Math.ceil(filteredGroups.length / itemsPerPage);
 
     return (
-        <div className="dashboard-container">
+        <div className="ds-page mgrp-page">
             <Navbar activePage="activities" />
 
-            {/* --- MODAL DE CONFIRMAÇÃO --- */}
-            <DeleteModal 
-                isOpen={isDeleteModalOpen} 
-                onClose={() => setIsDeleteModalOpen(false)} 
-                onConfirm={handleConfirmAction} 
-                title={deleteTarget.type === 'GROUP' ? "Excluir Grupo" : "Remover Atividade"}
-                message={deleteTarget.message}
-            />
-
-            <main className="manage-groups-main-content">
-                    <a href="/activitiesMain" className="back-arrow-link">
-                        <img src={iconArrowLeft} alt="Voltar" className="back-arrow-icon" />
-                    </a>
-                <div className="manage-groups-container">
-                    
-                    {/* --- HEADER: Título (Esq) e Ações (Dir) --- */}
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: "30px", flexWrap: "wrap", gap: "20px" }}>
-                        
-                        {/* Lado Esquerdo: Textos */}
-                        <div className="top-container-grup">
-                            <h1>Grupo de atividades</h1>
-                            <h2>Gerencie os grupos de atividades</h2>
-                        </div>
-                        
-                        {/* Lado Direito: SearchBar + Botão */}
-                        <div style={{ display: "flex", alignItems: "center", gap: "15px" }}>
-                            <SearchBar 
-                                searchTerm={searchTerm} 
-                                setSearchTerm={setSearchTerm} 
-                                placeholder="Pesquisar..."
-                                onFilterClick={() => console.log("Filtro clicado")}
-                            />
-
-                            <button
-                                className="create-patient-bnt"
-                                onClick={() => navigate('/GroupActivities')}
-                                style={{ height: "45px" }} // Ajuste opcional para igualar altura
-                            >
-                                Novo Grupo
-                            </button>
+            <main className="ds-container ds-container--narrow mgrp-container">
+                <header className="ds-page-header mgrp-header">
+                    <div className="ds-page-header__text mgrp-topbar">
+                        <a href="/activitiesMain" className="ds-btn ds-btn--secondary ds-btn--icon mgrp-back" aria-label="Voltar">
+                            <img src={iconArrowLeft} alt="" />
+                        </a>
+                        <div className="mgrp-titles">
+                            <h1 className="ds-page-header__title">Grupo de atividades</h1>
+                            <p className="ds-page-header__subtitle">Gerencie os grupos de atividades</p>
                         </div>
                     </div>
 
-                    <div className="group-card-list">
-                        {loading ? (
-                            <p>Carregando grupos...</p>
-                        ) : filteredGroups.length === 0 ? (
-                            <p>Nenhum grupo encontrado.</p>
-                        ) : (
-                            currentGroups.map((group) => (
-                                <div className="group-row-wrapper" key={group.id}>
-                                    <div
-                                        className="group-list-item-card"
+                    <div className="ds-page-header__actions mgrp-actions">
+                        <SearchBar
+                            searchTerm={searchTerm}
+                            setSearchTerm={setSearchTerm}
+                            placeholder="Pesquisar..."
+                            onFilterClick={() => console.log("Filtro clicado")}
+                        />
+
+                        <button
+                            type="button"
+                            className="ds-btn ds-btn--primary"
+                            onClick={() => navigate('/GroupActivities')}
+                        >
+                            Novo Grupo
+                        </button>
+                    </div>
+                </header>
+
+                <section className="ds-card mgrp-list-card">
+                    {loading ? (
+                        <p className="mgrp-status">Carregando grupos...</p>
+                    ) : filteredGroups.length === 0 ? (
+                        <p className="mgrp-status">Nenhum grupo encontrado.</p>
+                    ) : (
+                        <div className="mgrp-list">
+                            {currentGroups.map((group) => (
+                                <div className="mgrp-row" key={group.id}>
+                                    <button
+                                        type="button"
+                                        className="mgrp-row-main"
                                         onClick={() => handleGroupClick(group)}
-                                        style={{ cursor: "pointer" }}
                                     >
-                                        <img src={iconDoubleCard} alt="Icone Grupo" className="group-card-icon" />
-                                        <div className="group-card-info">
-                                            <h3>{group.name}</h3>
-                                            <button className="group-bnt-details">
+                                        <span className="mgrp-row-icon"><img src={iconDoubleCard} alt="" /></span>
+                                        <span className="mgrp-row-text">
+                                            <span className="mgrp-row-title">{group.name}</span>
+                                            <span className="ds-badge mgrp-row-badge">
                                                 {categoryMap[group.category] || group.category}
-                                            </button>
-                                        </div>
-                                        <span className="back-arrow">
-                                            <img src={iconSeta} alt="seta" className="seta" />
+                                            </span>
                                         </span>
-                                    </div>
+                                        <span className="mgrp-row-chevron" aria-hidden="true">›</span>
+                                    </button>
 
                                     <button
-                                        className="remove-group-btn"
+                                        type="button"
+                                        className="ds-btn ds-btn--ghost ds-btn--icon mgrp-row-delete"
                                         onClick={(e) => requestDeleteGroup(e, group.id)}
                                         title="Remover Grupo"
+                                        aria-label="Remover Grupo"
                                     >
                                         <TrashIcon />
                                     </button>
                                 </div>
-                            ))
-                        )}
-                    </div>
-
-                    {totalPages > 1 && (
-                        <div className="pagination-controls">
-                            <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>&lt;</button>
-                            {Array.from({ length: totalPages }, (_, i) => (
-                                <button 
-                                    key={i} 
-                                    onClick={() => setCurrentPage(i + 1)}
-                                    className={currentPage === i + 1 ? 'active' : ''}
-                                    style={{ fontWeight: currentPage === i + 1 ? 'bold' : 'normal' }}
-                                >
-                                    {i + 1}
-                                </button>
                             ))}
-                            <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>&gt;</button>
                         </div>
                     )}
+                </section>
+
+                <div className="mgrp-pager">
+                    <PageTurner currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
                 </div>
             </main>
 
             {/* --- MODAL DE DETALHES DO GRUPO --- */}
             {isGroupModalOpen && selectedGroup && (
-                <div className="modal-overlay" onClick={closeGroupModal}>
-                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                        <div className="modal-header">
-                            <h2 className="modal-title">{selectedGroup.name}</h2>
-                            <button className="modal-close-btn" onClick={closeGroupModal}>&times;</button>
+                <div className="ds-modal-overlay" onClick={closeGroupModal}>
+                    <div
+                        className="ds-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="mgrp-group-modal-title"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="ds-modal__header">
+                            <h2 id="mgrp-group-modal-title" className="ds-modal__title">{selectedGroup.name}</h2>
+                            <button type="button" className="ds-modal__close" aria-label="Fechar" onClick={closeGroupModal}>&times;</button>
                         </div>
 
-                        <div className="modal-body">
-                            <p style={{ color: "#666", marginBottom: "15px" }}>
+                        <div className="ds-modal__body">
+                            <p className="mgrp-modal-category">
                                 Categoria: {categoryMap[selectedGroup.category] || selectedGroup.category}
                             </p>
 
-                            <div className="activity-card-list">
-                                {getResolvedTasksForGroup(selectedGroup).length > 0 ? (
-                                    getResolvedTasksForGroup(selectedGroup).map((task) => (
-                                        <div key={task.id} className="group-row-wrapper modal-activity-row">
-                                            <div
-                                                className="group-list-item-card modal-group-task-card"
-                                                onClick={handleEditActivityInModal}
-                                                style={{ cursor: "pointer" }}
-                                            >
-                                                <img src={iconActivitie} className="activity-card-icon" alt="activity" />
-                                                <div className="group-card-info">
-                                                    <h3>{task.prompt?.slice(0, 40) + "..."}</h3>
-                                                    <button className="group-bnt-details">
+                            {getResolvedTasksForGroup(selectedGroup).length > 0 ? (
+                                <div className="mgrp-list">
+                                    {getResolvedTasksForGroup(selectedGroup).map((task) => (
+                                        <div key={task.id} className="mgrp-row">
+                                            <div className="mgrp-task-tile" onClick={handleEditActivityInModal}>
+                                                <span className="mgrp-row-icon"><img src={iconActivitie} alt="" /></span>
+                                                <span className="mgrp-row-text">
+                                                    <span className="mgrp-row-title">{task.prompt?.slice(0, 40) + "..."}</span>
+                                                    <span className="ds-badge mgrp-row-badge">
                                                         {categoryMap[task.category] || task.category}
-                                                    </button>
-                                                </div>
+                                                    </span>
+                                                </span>
                                             </div>
 
-                                            <button 
-                                                className="remove-group-btn" 
+                                            <button
+                                                type="button"
+                                                className="ds-btn ds-btn--ghost ds-btn--icon mgrp-row-delete"
                                                 onClick={(e) => requestRemoveActivityFromGroup(e, task.id)}
+                                                aria-label="Remover atividade do grupo"
                                             >
                                                 <TrashIcon />
                                             </button>
                                         </div>
-                                    ))
-                                ) : (
-                                    <p>Este grupo não possui atividades.</p>
-                                )}
-                            </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="mgrp-status">Este grupo não possui atividades.</p>
+                            )}
                         </div>
                     </div>
                 </div>
             )}
+
+            {/* --- MODAL DE CONFIRMAÇÃO (renderizado por último para ficar acima do modal do grupo) --- */}
+            <DeleteModal
+                isOpen={isDeleteModalOpen}
+                onClose={() => setIsDeleteModalOpen(false)}
+                onConfirm={handleConfirmAction}
+                title={deleteTarget.type === 'GROUP' ? "Excluir Grupo" : "Remover Atividade"}
+                message={deleteTarget.message}
+            />
         </div>
     );
 }

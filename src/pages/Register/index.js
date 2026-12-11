@@ -3,8 +3,8 @@ import "./style.css";
 import { Link, useNavigate } from "react-router-dom"; // Importa o useNavigate
 import axios from "axios"; // Importa o axios
 
-import Button from "../../components/ui/ButtonYellow/Button";
 import Input from "../../components/ui/InputWhite/Input";
+import logo from "../../assets/images/logo.png";
 
 function RegisterPage() {
   const [nomeCompleto, setNomeCompleto] = useState("");
@@ -62,16 +62,18 @@ function RegisterPage() {
   };
 
   return (
-    <div className="register-page-container">
-      <div className="form-side">
-        <div className="register-form-container">
-          <form onSubmit={handleRegister}>
-            <h1 className="register-title">Criar Conta</h1>
-
-            <p className="sign-link">
-              Já possui uma conta? <Link to="/">Login</Link>
+    <div className="auth-page register-page">
+      <main className="auth-shell">
+        <img src={logo} alt="Labirinto do Saber Logo" className="auth-logo" />
+        <section className="auth-panel" aria-labelledby="register-title">
+          <header className="auth-header">
+            <h1 id="register-title" className="auth-title">Criar Conta</h1>
+            <p className="auth-subtitle">
+              Já possui uma conta? <Link to="/" className="auth-link">Login</Link>
             </p>
+          </header>
 
+          <form className="auth-form" onSubmit={handleRegister}>
             <Input
               label="Nome Completo:"
               type="text"
@@ -100,10 +102,12 @@ function RegisterPage() {
               onChange={(e) => setConfirmPassword(e.target.value)}
             />
 
-            <Button type="submit">Cadastrar-se</Button>
+            <button type="submit" className="ds-btn ds-btn--primary ds-btn--lg ds-btn--block auth-submit">
+              Cadastrar-se
+            </button>
           </form>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }

@@ -3,9 +3,6 @@ import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
-import iconBack from "../../assets/images/seta_icon_esquerda.png";
-import iconAdd from "../../assets/images/icon-add-teal.png";
-import iconSave from "../../assets/images/icon-salvar.png";
 import iconTrash from "../../assets/images/trash.png";
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
@@ -26,19 +23,19 @@ function newLocalId() {
 
 const GripHandle = () => (
   <svg
-    className="anamnese-grip-icon"
+    className="anamnese-form-grip-icon"
     width="10"
     height="2"
     viewBox="0 0 6 9"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
   >
-    <circle cx="1.5" cy="1.5" r="0.75" fill="#bbb" />
-    <circle cx="4.5" cy="1.5" r="0.75" fill="#bbb" />
-    <circle cx="1.5" cy="4.5" r="0.75" fill="#bbb" />
-    <circle cx="4.5" cy="4.5" r="0.75" fill="#bbb" />
-    <circle cx="1.5" cy="7.5" r="0.75" fill="#bbb" />
-    <circle cx="4.5" cy="7.5" r="0.75" fill="#bbb" />
+    <circle cx="1.5" cy="1.5" r="0.75" fill="currentColor" />
+    <circle cx="4.5" cy="1.5" r="0.75" fill="currentColor" />
+    <circle cx="1.5" cy="4.5" r="0.75" fill="currentColor" />
+    <circle cx="4.5" cy="4.5" r="0.75" fill="currentColor" />
+    <circle cx="1.5" cy="7.5" r="0.75" fill="currentColor" />
+    <circle cx="4.5" cy="7.5" r="0.75" fill="currentColor" />
   </svg>
 );
 
@@ -115,6 +112,17 @@ function AnamneseFormPage() {
     if (dragOverIndex !== index) setDragOverIndex(index);
   };
 
+  // Reordenação compartilhada pelo drag (desktop) e pelos botões subir/descer (touch)
+  const moveQuestion = (from, to) => {
+    setQuestions((prev) => {
+      if (to < 0 || to >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
+  };
+
   const handleDrop = (e, index) => {
     e.preventDefault();
     const from = dragIndex.current;
@@ -122,12 +130,7 @@ function AnamneseFormPage() {
       setDragOverIndex(null);
       return;
     }
-    setQuestions((prev) => {
-      const next = [...prev];
-      const [moved] = next.splice(from, 1);
-      next.splice(index, 0, moved);
-      return next;
-    });
+    moveQuestion(from, index);
     dragIndex.current = null;
     canDragRef.current = false;
     setDragOverIndex(null);
@@ -317,74 +320,80 @@ function AnamneseFormPage() {
 
   if (loading) {
     return (
-      <div className="anamnese-form-page">
+      <div className="ds-page anamnese-form-page">
         <Navbar activePage="anamnese" />
-        <div className="anamnese-form-content">
-          <p className="anamnese-form-loading">Carregando...</p>
-        </div>
+        <main className="ds-container ds-container--narrow">
+          <div className="ds-empty">
+            <p className="ds-empty__text">Carregando...</p>
+          </div>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="anamnese-form-page">
+    <div className="ds-page anamnese-form-page">
       <Navbar activePage="anamnese" />
 
-      <div className="anamnese-form-content">
-        {/* Page header */}
-        <div className="anamnese-form-topbar">
-          <div className="anamnese-form-topbar-left">
+      <main className="ds-container ds-container--narrow">
+        <header className="ds-page-header">
+          <div className="ds-page-header__text">
             <button
-              className="anamnese-form-back-btn"
+              type="button"
+              className="ds-page-header__back"
               onClick={() => navigate("/anamnese")}
             >
-              <img src={iconBack} alt="Voltar" />
+              ‹ Voltar
             </button>
-            <h1 className="anamnese-form-page-title">{pageTitle}</h1>
+            <h1 className="ds-page-header__title">{pageTitle}</h1>
           </div>
-          <div className="anamnese-form-topbar-right">
-            {isEditMode && (
+          {isEditMode && (
+            <div className="ds-page-header__actions">
               <button
-                className="anamnese-form-delete-btn"
+                className="ds-btn ds-btn--danger-soft"
                 onClick={handleDelete}
               >
-                <img src={iconTrash} alt="Excluir" />
+                <img
+                  src={iconTrash}
+                  alt=""
+                  className="anamnese-form-btn-img"
+                />
                 Excluir Modelo
               </button>
-            )}
-            <button
-              className="anamnese-form-save-btn"
-              onClick={handleSave}
-              disabled={saving}
-            >
-              <img src={iconSave} alt="Salvar" />
-              {saving ? "Salvando..." : "Salvar"}
-            </button>
-          </div>
-        </div>
+            </div>
+          )}
+        </header>
 
-        {errorMsg && <div className="anamnese-form-error">{errorMsg}</div>}
+        {errorMsg && (
+          <div className="anamnese-form-error" role="alert">
+            {errorMsg}
+          </div>
+        )}
 
         {/* Template info section */}
-        <div className="anamnese-form-section">
+        <section className="ds-card anamnese-form-info">
           <h2 className="anamnese-form-section-title">Informações do Modelo</h2>
-          <div className="anamnese-form-field">
-            <label className="anamnese-form-label">
+          <div className="ds-field">
+            <label className="ds-label" htmlFor="anamnese-form-title">
               Título do Formulário *
             </label>
             <input
+              id="anamnese-form-title"
               type="text"
-              className="anamnese-form-input"
+              className="ds-input"
               placeholder="Ex: Anamnese Autismo Infantil"
               value={title}
               maxLength={200}
               onChange={(e) => setTitle(e.target.value)}
             />
           </div>
-          <div className="anamnese-form-field">
-            <label className="anamnese-form-label">Descrição (opcional)</label>
+          <div className="ds-field">
+            <label className="ds-label" htmlFor="anamnese-form-description">
+              Descrição (opcional)
+            </label>
             <textarea
-              className="anamnese-form-textarea"
+              id="anamnese-form-description"
+              className="ds-textarea"
               placeholder="Descreva o objetivo deste formulário..."
               value={description}
               maxLength={1000}
@@ -392,37 +401,39 @@ function AnamneseFormPage() {
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
-        </div>
+        </section>
 
         {/* Questions section */}
-        <div className="anamnese-form-section">
-          <div className="anamnese-questions-header">
+        <section className="anamnese-form-questions">
+          <div className="anamnese-form-questions-header">
             <h2 className="anamnese-form-section-title">
               Perguntas ({questions.length})
             </h2>
-            <button className="anamnese-add-question-btn" onClick={addQuestion}>
-              <img src={iconAdd} alt="Adicionar" />
-              Adicionar Pergunta
+            <button
+              className="ds-btn ds-btn--secondary anamnese-form-add-question"
+              onClick={addQuestion}
+            >
+              + Adicionar Pergunta
             </button>
           </div>
 
           {questions.length === 0 ? (
-            <div className="anamnese-questions-empty">
+            <div className="anamnese-form-questions-empty">
               <p>Nenhuma pergunta adicionada</p>
               <span>Clique em "Adicionar Pergunta" para começar</span>
             </div>
           ) : (
-            <div className="anamnese-questions-list">
+            <div className="anamnese-form-questions-list">
               {questions.map((q, index) => (
                 <div
                   key={q._localId}
                   className={[
-                    "anamnese-question-card",
+                    "ds-card anamnese-form-q",
                     dragOverIndex === index && dragIndex.current !== index
-                      ? "anamnese-question-card--drag-over"
+                      ? "anamnese-form-q--drag-over"
                       : "",
                     dragIndex.current === index
-                      ? "anamnese-question-card--dragging"
+                      ? "anamnese-form-q--dragging"
                       : "",
                   ]
                     .filter(Boolean)
@@ -433,10 +444,10 @@ function AnamneseFormPage() {
                   onDrop={(e) => handleDrop(e, index)}
                   onDragEnd={handleDragEnd}
                 >
-                  <div className="anamnese-question-top">
+                  <div className="anamnese-form-q-top">
                     {/* Grip handle — ativa o drag apenas quando arrastado daqui */}
                     <span
-                      className="anamnese-grip-handle"
+                      className="anamnese-form-grip-handle"
                       onMouseDown={() => {
                         canDragRef.current = true;
                       }}
@@ -446,35 +457,71 @@ function AnamneseFormPage() {
                     >
                       <GripHandle />
                     </span>
-                    <span className="anamnese-question-label">
+                    <span className="anamnese-form-q-label">
                       Pergunta {index + 1}
                     </span>
+                    <div className="anamnese-form-q-move">
+                      <button
+                        type="button"
+                        className="ds-btn ds-btn--secondary ds-btn--icon anamnese-form-icon-btn"
+                        onClick={() => moveQuestion(index, index - 1)}
+                        disabled={index === 0}
+                        title="Mover pergunta para cima"
+                        aria-label="Mover pergunta para cima"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <polyline points="6 15 12 9 18 15" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        className="ds-btn ds-btn--secondary ds-btn--icon anamnese-form-icon-btn"
+                        onClick={() => moveQuestion(index, index + 1)}
+                        disabled={index === questions.length - 1}
+                        title="Mover pergunta para baixo"
+                        aria-label="Mover pergunta para baixo"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                      </button>
+                    </div>
                     <button
-                      className="anamnese-remove-question-btn"
+                      className="ds-btn ds-btn--danger-soft ds-btn--icon anamnese-form-icon-btn"
                       onClick={() => removeQuestion(q._localId)}
                       title="Remover pergunta"
+                      aria-label="Remover pergunta"
                     >
-                      <img src={iconTrash} alt="Remover" />
+                      <img
+                        src={iconTrash}
+                        alt=""
+                        className="anamnese-form-btn-img"
+                      />
                     </button>
                   </div>
 
                   <input
                     type="text"
-                    className="anamnese-form-input"
+                    className="ds-input"
                     placeholder="Digite a pergunta..."
+                    aria-label={`Texto da pergunta ${index + 1}`}
                     value={q.text}
                     onChange={(e) =>
                       updateQuestion(q._localId, "text", e.target.value)
                     }
                   />
 
-                  <div className="anamnese-question-controls">
-                    <div className="anamnese-question-type-wrap">
-                      <label className="anamnese-form-label">
+                  <div className="anamnese-form-q-controls">
+                    <div className="ds-field anamnese-form-q-type">
+                      <label
+                        className="ds-label"
+                        htmlFor={`anamnese-form-type-${q._localId}`}
+                      >
                         Tipo de Resposta
                       </label>
                       <select
-                        className="anamnese-form-select"
+                        id={`anamnese-form-type-${q._localId}`}
+                        className="ds-select"
                         value={q.type}
                         onChange={(e) =>
                           updateQuestion(q._localId, "type", e.target.value)
@@ -487,7 +534,7 @@ function AnamneseFormPage() {
                         ))}
                       </select>
                     </div>
-                    <label className="anamnese-required-label">
+                    <label className="anamnese-form-required">
                       <input
                         type="checkbox"
                         checked={q.required}
@@ -505,33 +552,35 @@ function AnamneseFormPage() {
 
                   {q.type === "Descriptive" && (
                     <textarea
-                      className="anamnese-form-textarea anamnese-preview-textarea"
+                      className="ds-textarea anamnese-form-preview"
                       placeholder="O profissional preencherá este campo com texto livre..."
+                      aria-label="Pré-visualização do campo descritivo"
                       disabled
                       rows={2}
                     />
                   )}
 
                   {OPTION_TYPES.includes(q.type) && (
-                    <div className="anamnese-options-section">
-                      <label className="anamnese-form-label">
+                    <div className="anamnese-form-options">
+                      <span className="ds-label">
                         {q.type === "MultipleChoice"
                           ? "Opções de Seleção"
                           : "Opções de Marcação"}
-                      </label>
-                      <div className="anamnese-options-list">
+                      </span>
+                      <div className="anamnese-form-options-list">
                         {q.options.map((opt, optIdx) => (
                           <div
                             key={opt._localId}
-                            className="anamnese-option-row"
+                            className="anamnese-form-option-row"
                           >
-                            <span className="anamnese-option-num">
+                            <span className="anamnese-form-option-num">
                               {optIdx + 1}.
                             </span>
                             <input
                               type="text"
-                              className="anamnese-form-input anamnese-option-input"
+                              className="ds-input anamnese-form-option-input"
                               placeholder={`Opção ${optIdx + 1}`}
+                              aria-label={`Opção ${optIdx + 1}`}
                               value={opt.text}
                               onChange={(e) =>
                                 updateOption(
@@ -542,19 +591,24 @@ function AnamneseFormPage() {
                               }
                             />
                             <button
-                              className="anamnese-remove-option-btn"
+                              className="ds-btn ds-btn--danger-soft ds-btn--icon anamnese-form-icon-btn"
                               onClick={() =>
                                 removeOption(q._localId, opt._localId)
                               }
                               title="Remover opção"
+                              aria-label="Remover opção"
                             >
-                              <img src={iconTrash} alt="Remover" />
+                              <img
+                                src={iconTrash}
+                                alt=""
+                                className="anamnese-form-btn-img"
+                              />
                             </button>
                           </div>
                         ))}
                       </div>
                       <button
-                        className="anamnese-add-option-btn"
+                        className="ds-btn ds-btn--ghost anamnese-form-add-option"
                         onClick={() => addOption(q._localId)}
                       >
                         + Adicionar Opção
@@ -565,8 +619,18 @@ function AnamneseFormPage() {
               ))}
             </div>
           )}
+        </section>
+
+        <div className="ds-action-bar">
+          <button
+            className="ds-btn ds-btn--primary"
+            onClick={handleSave}
+            disabled={saving}
+          >
+            {saving ? "Salvando..." : "Salvar"}
+          </button>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

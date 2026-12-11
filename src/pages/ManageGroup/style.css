@@ -1,532 +1,201 @@
-.manage-groups-main-content {
-    flex: 1;
-    display: flex;
-    justify-content: center; 
-    padding: 2.5rem;
-    background-color: #fcfcff; 
+.mgrp-topbar {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-.manage-groups-container {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
+.mgrp-back {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  border-radius: var(--radius-circle);
+  flex-shrink: 0;
 }
 
-.manage-groups-container h1 {
-    font-family: 'Nunito', sans-serif;
-    font-size: 2.25rem;
-    margin-top: 0;
-    margin-bottom: 0.5rem;
-    color: #111;
+.mgrp-back img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
 }
 
-.manage-groups-container .subtitle {
-    color: #777;
-    font-size: 1.1rem;
-    margin-top: 0;
-    margin-bottom: 2.5rem;
+.mgrp-titles {
+  min-width: 0;
 }
 
-
-.group-card-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem; 
-    margin-left: 0;
-    padding: 0 15px;
+.mgrp-titles .ds-page-header__title {
+  overflow-wrap: anywhere;
 }
 
-
-.group-list-item-card {
-    padding: 0.8rem 1.5rem; 
-    align-items: center; 
-    background-color: #fff;
-    border-radius: 24px; 
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); 
-    display: flex;
-    position: relative;
-    overflow: hidden;
-    height: 100px;
-    transition: all 0.2s ease-in-out;
+.mgrp-topbar {
+  flex-basis: 240px;
 }
 
-.group-list-item-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+.mgrp-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-3);
 }
 
-.group-card-info {
-    flex: 1; 
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    margin-right: 10px; 
+.mgrp-actions .ds-search {
+  flex: 0 1 280px;
+  min-width: 0;
 }
 
-.group-card-info h3 {
-    margin: 0 0 4px 0; 
-    font-size: 1.25rem; 
-    font-weight: 600;
-    color: #333;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
+.mgrp-actions > .ds-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
-.group-card-info p {
-    margin: 0;
-    font-size: 0.9rem; 
-    color: #666;
-    line-height: 1.2;
+.mgrp-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
-
-.edit-profile-btn {
-    background-color: #FFF6D8;
-    color: #5c5c5c; 
-    padding: 0.75rem 1.5rem;
-    border-radius: 20px;
-    border: none;
-    font-size: 0.9rem;
-    font-weight: 600;
-    font-family: 'Nunito', sans-serif;
-    box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
-    cursor: pointer;
-    transition: all 0.2s;
-    margin-left: auto; 
+.mgrp-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
-.edit-profile-btn:hover {
-    background-color: #f7e9b0;
-    box-shadow: 0px 6px 8px rgba(0, 0, 0, 0.12);
-    transform: translateY(-2px);
+.mgrp-row-main,
+.mgrp-task-tile {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-muted);
+  border: 1.5px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  font: inherit;
+  color: inherit;
 }
 
-
-.pagination-controls {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-top: 3rem; 
-    gap: 0.5rem;
+.mgrp-row-main {
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.page-arrow,
-.page-number {
-    text-decoration: none;
-    font-family: 'Nunito', sans-serif;
-    font-weight: 600;
-    font-size: 1.1rem;
-    color: #999;
-    padding: 0.5rem 0.75rem;
-    border-radius: 8px;
-    transition: all 0.2s;
+.mgrp-row-main:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-brand-100);
 }
 
-.page-arrow {
-    font-size: 1.3rem;
-    color: #aaa;
+.mgrp-row-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-circle);
+  background: var(--color-brand-50);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.page-number:hover {
-    background-color: #f0f0f0;
-    color: #555;
+.mgrp-row-icon img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
 }
 
-.page-number.active {
-    background-color: #D8F5F3; 
-    color: #008D85; 
+.mgrp-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
 }
 
-
-
-
-body {
-    margin: 0;
-    font-family: -apple-system, 'Nunito', sans-serif;
-    background-color: #fcfcff; 
-    color: #333;
+.mgrp-row-title {
+  font-weight: 700;
+  color: var(--color-text-body);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-.dashboard-container {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
+.mgrp-row-badge {
+  align-self: flex-start;
 }
 
-.header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1rem 2.5rem;
-    background-color: #fff;
-    border-bottom: 1px solid #eaeaea;
+.mgrp-row-chevron {
+  color: var(--color-text-subtle);
+  font-size: 1.3rem;
+  flex-shrink: 0;
 }
 
-.logo {
-    width: 150px;
-    height: 70px;
-    object-fit: contain;
+.mgrp-row-delete {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  flex-shrink: 0;
+  color: var(--color-text-muted);
 }
 
-.navbar {
-    display: flex;
-    gap: 2rem;
-    margin-left: -10%; 
+.mgrp-row-delete:hover {
+  color: var(--color-danger-strong);
+  background: var(--color-danger-bg);
 }
 
-.nav-link {
-    text-decoration: none;
-    color: #555;
-    font-weight: 600;
-    font-size: 20px;
-    padding-bottom: 4px;
-    margin-left: 10%;
+.mgrp-status {
+  margin: 0;
+  padding: var(--space-6) 0;
+  text-align: center;
+  color: var(--color-text-muted);
 }
 
-.nav-link.active {
-    color: #63E9E2; 
-    border-bottom: 3px solid #63E9E2;
+.mgrp-pager {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-6);
 }
 
-.user-controls {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
+/* Modais */
+.mgrp-modal-text {
+  margin: 0;
+  color: var(--color-text-muted);
 }
 
-.icon {
-    height: 41px;
-    width: 48px;
-    cursor: pointer;
-    object-fit: contain;
+.mgrp-modal-category {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
 }
 
-.profile-icon {
-    border-radius: 50%;
-    background-color: #333; 
-    height: 59px;
-    width: 59px;
+.mgrp-confirm-overlay {
+  z-index: calc(var(--z-modal) + 10);
 }
 
-.create-caderno{
-    padding: 0.8rem 1.5rem;
-    border: none;
-    border-radius: 25px;
-    font-weight: 1;
-    cursor: pointer;
+@media (max-width: 768px) {
+  .mgrp-actions {
+    flex-wrap: wrap;
+  }
 
-    transition: background-color 0.2s;
-    background-color: #D8F5F3;
-    font-family: Nunito;
-    box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.25); 
-    width: 200px; 
-    margin-right: 20px;
+  .mgrp-actions .ds-search {
+    flex: 1 1 100%;
+  }
 
-    display: flex;
-    justify-content: space-between; 
-    align-items: center;
+  .mgrp-actions > .ds-btn {
+    flex: 1 1 100%;
+  }
 }
 
-.create-caderno span {
-    font-size: 22px; 
-    line-height: 1;
-    color: #333; 
+@media (max-width: 480px) {
+  .mgrp-row-main,
+  .mgrp-task-tile {
+    padding: var(--space-3);
+  }
+
+  .mgrp-row-icon {
+    width: 36px;
+    height: 36px;
+  }
 }
-
-.top-container-grup{
-    display: flex;
-    align-items: start;     
-    margin-bottom: 10px; 
-    flex-direction: column;
-}
-
-.seta{
-    margin-top: 20px;
-}
-
-.group-bnt-details{
-    padding: 1px 5px;
-    border: none;
-    border-radius: 20px;
-    font-weight: 900;
-    cursor: pointer;
-    font-size: 0.82rem; 
-    transition: background-color 0.2s;
-    background-color: #D8F5F3;
-    font-family: Nunito;
-    box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.1); 
-    width: 260px;
-    height: auto;
-    white-space: normal;
-    text-align: center;
-    margin-right: 0;
-    margin-top: 3px; 
-    align-self: flex-start;
-    color: #000;
-}
-
-.group-card-icon {
-    margin-right: 20px; 
-    width: 45px; 
-    min-width: 50px;
-    height: 50px;
-}
-
-.dropdown-button-container {
-    position: relative;
-    display: inline-block;
-    width: 200px; 
-    margin-right: 100px; 
-}
-
-/* O botão base (Criar/Gerenciar) */
-.create-caderno.dropdown-toggle {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-/* Menu Dropdown - Estilo da Caixa */
-.dropdown-menu {
-    position: absolute;
-    top: 100%; 
-    left: 0;
-    z-index: 10; 
-    background-color: #fff;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    min-width: 250px; 
-    display: flex;
-    flex-direction: column;
-    margin-top: 5px; 
-}
-
-/* Links dentro do Dropdown */
-.dropdown-menu a {
-    padding: 10px 15px;
-    text-decoration: none;
-    color: #333;
-    font-size: 0.95rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color 0.15s;
-    border-bottom: 1px solid #eee; 
-}
-
-.dropdown-menu a:last-child {
-    border-bottom: none; 
-}
-
-.dropdown-subtitle {
-    font-size: 0.75rem; 
-    color: #666; 
-    margin: 5px 0 0 10px; 
-    width: 200px; 
-    line-height: 1.2;
-    font-family: Nunito;
-}
-
-.dropdown-menu a:hover {
-    background-color: #f0f8ff; 
-    color: #008D85;
-}
-
-.dropdown-arrow {
-    width: 32px; 
-    height: 12px;
-}
-
-.button-and-subtitle-wrapper {
-    display: flex;
-    flex-direction: column; 
-    align-items: flex-start; 
-}
-
-.bnts-top {
-    display: flex;
-    gap: 20px; 
-    align-items: flex-start; 
-}
-
-.seta {
-    margin-left: auto;
-    align-self: center;
-    width: 20px;
-    height: 20px;
-}
-
-.group-row-wrapper {
-    display: flex; /* Permite que o card e a lixeira fiquem na mesma linha */
-    align-items: center; /* Alinha verticalmente */
-    gap: 15px; /* Espaço entre o card e a lixeira */
-    width: 100%; /* Ocupa a largura total do activity-card-list */
-}
-
-/* Estilo do Botão de Remover */
-.remove-group-btn {
-    /* Estilos existentes */
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    padding: 8px; 
-    transition: color 0.2s;
-    line-height: 1; 
-    
-    /* Posição Final: Apenas alinha ao centro e não precisa de margem extra */
-    margin-left: 0; /* Remova qualquer margin-left: 10px; */
-    align-self: center;
-    flex-shrink: 0; /* Garante que o botão não encolha */
-}
-
-.remove-group-btn:hover {
-    color: #cc0000; /* Cor vermelha ao passar o mouse */
-    background-color: #ffebeb;
-    border-radius: 50%;
-}
-
-.remove-group-btn svg {
-    width: 20px;
-    height: 20px;
-    display: block;
-}
-
-/* Ajuste Fino nos Itens Finais do Card */
-.group-list-item-card {
-    flex: 1;
-    /* ... (seus estilos existentes) ... */
-    
-    /* Garante que a lixeira e a seta fiquem em linha */
-    justify-content: space-between; /* Certifique-se que está usando space-between ou similar */
-}
-
-/* Reduzir a margem da seta (que antes era 'auto') para permitir espaço para a lixeira */
-.seta {
-    /* Remova margin-left: auto; */ 
-    margin-left: 10px; /* Margem da seta para o conteúdo */
-    align-self: center;
-    width: 20px; 
-    height: 20px;
-}
-
-.modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.4); 
-    /* Efeito de desfoque para simular o visual da imagem */
-    backdrop-filter: blur(5px); 
-    z-index: 1000;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.modal-content {
-    background-color: #F3FBFB; 
-    border-radius: 20px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-    width: 900px;
-    padding: 30px;
-    position: relative;
-    max-height: 90vh; 
-    overflow-y: auto; 
-}
-
-.modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-bottom: 20px;
-    border-bottom: 1px solid #eaeaea;
-    margin-bottom: 20px;
-}
-
-.modal-title {
-    font-size: 1.8rem;
-    font-weight: 700;
-    margin: 0;
-}
-
-.modal-close-btn {
-    background: none;
-    border: none;
-    font-size: 2.5rem;
-    cursor: pointer;
-    color: #333;
-    line-height: 1;
-    padding: 0;
-    opacity: 0.5;
-}
-
-.modal-close-btn:hover {
-    opacity: 1;
-}
-
-.modal-body {
-    /* Garante que o conteúdo (lista) esteja contido */
-    padding: 0 10px; 
-}
-
-/* Ajustes para os cards DENTRO do modal (se precisar de estilo diferente do principal) */
-.modal-activity-row {
-    margin-bottom: 2px; 
-}
-
-.modal-card-item {
-    /* Pode reverter alguns estilos de sombra ou arredondamento se necessário */
-    box-shadow: none;
-}
-
-.modal-group-task-card {
-    height: 45px;
-    border-radius: 50px;
-}
-
-
-.modal-overlay-confirm {
-                    position: fixed;
-                    top: 0;
-                    left: 0;
-                    right: 0;
-                    bottom: 0;
-                    background-color: rgba(0, 0, 0, 0.5);
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    z-index: 2000;
-                }
-                .modal-content-confirm {
-                    background: white;
-                    padding: 2rem;
-                    border-radius: 8px;
-                    width: 90%;
-                    max-width: 400px;
-                    text-align: center;
-                    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-                }
-                .modal-actions-confirm {
-                    display: flex;
-                    justify-content: center;
-                    gap: 1rem;
-                    margin-top: 1.5rem;
-                }
-                .modal-btn-confirm {
-                    padding: 0.5rem 1.5rem;
-                    border: none;
-                    border-radius: 4px;
-                    cursor: pointer;
-                    font-weight: bold;
-                }
-                .modal-btn-confirm.cancel {
-                    background-color: #e0e0e0;
-                    color: #333;
-                }
-                .modal-btn-confirm.confirm {
-                    background-color: #008D85;
-                    color: white;
-                }

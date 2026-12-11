@@ -16,14 +16,14 @@ const PlusIcon = () => (
   >
     <path
       d="M12 5V19"
-      stroke="black"
+      stroke="currentColor"
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
     />
     <path
       d="M5 12H19"
-      stroke="black"
+      stroke="currentColor"
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -42,7 +42,7 @@ const CheckIcon = () => (
   >
     <path
       d="M20 6L9 17L4 12"
-      stroke="#AEE2E0"
+      stroke="currentColor"
       strokeWidth="3"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -157,157 +157,76 @@ function GroupSelectPage() {
   const isAlreadyInNotebook = (id) => currentGroupIds.includes(id);
 
   return (
-    <div className="dashboard-container">
+    <div className="ds-page gsel-page">
       <Navbar activePage="activities" />
 
-      <main className="manage-group-select-main-content">
-        <div className="manage-group-select-container">
-          <div className="top-container">
-            <h1>Adicionar Atividades</h1>
-            <h2>Selecione os grupos para adicionar ao caderno</h2>
+      <main className="ds-container ds-container--narrow gsel-container">
+        <header className="ds-page-header gsel-header">
+          <div className="ds-page-header__text">
+            <h1 className="ds-page-header__title">Adicionar Atividades</h1>
+            <p className="ds-page-header__subtitle">
+              Selecione os grupos para adicionar ao caderno
+            </p>
           </div>
+        </header>
 
-          <div className="group-select-card-list">
-            {loading ? (
-              <p>Carregando grupos...</p>
-            ) : (
-              availableGroups.map((group) => {
+        <section className="ds-card gsel-list-card">
+          {loading ? (
+            <p className="gsel-status">Carregando grupos...</p>
+          ) : (
+            <div className="gsel-list">
+              {availableGroups.map((group) => {
                 const isSelected = selectedIds.includes(group.id);
                 const isOwned = isAlreadyInNotebook(group.id);
 
                 return (
-                  <div
-                    className="group-select-row-wrapper"
+                  <button
+                    type="button"
                     key={group.id}
+                    className={`gsel-row ${isSelected ? "is-selected" : ""} ${
+                      isOwned ? "is-owned" : ""
+                    }`}
                     onClick={() => !isOwned && toggleSelection(group.id)}
-                    style={{
-                      opacity: isOwned ? 0.6 : 1,
-                      cursor: isOwned ? "default" : "pointer",
-                    }}
+                    disabled={isOwned}
+                    aria-pressed={isSelected}
+                    title={isOwned ? "Já no caderno" : "Adicionar este grupo"}
                   >
-                    <div
-                      className="group-select-list-item-card"
-                      style={{
-                        border: isSelected
-                          ? "2px solid #AEE2E0"
-                          : "1px solid #ddd",
-                        backgroundColor: isSelected ? "#F3FBFB" : "#fff",
-                      }}
-                    >
-                      <img
-                        src={iconDoubleCard}
-                        alt="Icone"
-                        className="group-select-card-icon"
-                      />
-
-                      <div className="group-select-card-info">
-                        <h3>{group.name || "Sem Nome"}</h3>
-                        <button className="group-select-bnt-details">
+                    <span className="gsel-row-icon">
+                      <img src={iconDoubleCard} alt="" />
+                    </span>
+                    <span className="gsel-row-text">
+                      <span className="gsel-row-title">
+                        {group.name || "Sem Nome"}
+                      </span>
+                      <span className="gsel-row-meta">
+                        <span className="ds-badge">
                           {categoryMap[group.category] || group.category}
-                        </button>
+                        </span>
                         {isOwned && (
-                          <span
-                            style={{
-                              fontSize: "12px",
-                              color: "gray",
-                              marginLeft: "10px",
-                            }}
-                          >
+                          <span className="ds-badge ds-badge--neutral">
                             (Já adicionado)
                           </span>
                         )}
-                      </div>
-
-                      {/* Opcional: manter a seta se quiser ver detalhes, ou remover se for só seleção */}
-                      {/* <span className="back-arrow"><img src={iconSeta} alt="seta" className="seta" /></span> */}
-                    </div>
-
-                    {/* BOTÃO DE MAIS (+) OU CHECK */}
-                    <button
-                      className="remove-group-select-btn"
-                      style={{
-                        backgroundColor: isSelected ? "#e8f5e9" : "#f0f0f0",
-                        border: "none",
-                      }}
-                      title={isOwned ? "Já no caderno" : "Adicionar este grupo"}
-                      disabled={isOwned}
-                    >
+                      </span>
+                    </span>
+                    <span className="gsel-row-indicator" aria-hidden="true">
                       {isOwned || isSelected ? <CheckIcon /> : <PlusIcon />}
-                    </button>
-                  </div>
+                    </span>
+                  </button>
                 );
-              })
-            )}
-          </div>
-
-          {/* Controles de Paginação (Frontend ou API se tiver paginação no backend) */}
-          {/* Mantido estático por enquanto conforme seu design original */}
-          {!loading && availableGroups.length > 0 && (
-            <div className="pagination-controls">
-              <button
-                type="button"
-                className="page-arrow"
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                &lt;
-              </button>
-              <button
-                type="button"
-                className="page-number active"
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                1
-              </button>
-              <button
-                type="button"
-                className="page-arrow"
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                &gt;
-              </button>
+              })}
             </div>
           )}
+        </section>
 
-          {/* BOTÃO FLUTUANTE DE SALVAR */}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              marginTop: "20px",
-              marginBottom: "40px",
-            }}
+        <div className="ds-action-bar gsel-action-bar">
+          <button
+            type="button"
+            className="ds-btn ds-btn--primary ds-btn--lg gsel-save"
+            onClick={handleSaveToNotebook}
           >
-            <button
-              onClick={handleSaveToNotebook}
-              style={{
-                padding: "12px 24px",
-                backgroundColor: "#AEE2E0",
-                color: "#000",
-                border: "none",
-                borderRadius: "30px",
-                fontSize: "16px",
-                cursor: "pointer",
-                width: "100%",
-                maxWidth: "300px",
-                fontFamily: "Nunito",
-                fontWeight: "bold",
-              }}
-            >
-              Adicionar Grupos Selecionados
-            </button>
-          </div>
+            Adicionar Grupos Selecionados
+          </button>
         </div>
       </main>
     </div>

@@ -3,8 +3,6 @@ import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
-import iconBack from "../../assets/images/seta_icon_esquerda.png";
-import iconSave from "../../assets/images/icon-salvar.png";
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
@@ -50,7 +48,7 @@ function FileUploadField({ questionId, value, onUploaded }) {
           onChange={handleFileChange}
           disabled={uploading}
         />
-        <span className="ar-file-btn">
+        <span className="ds-btn ds-btn--secondary ar-file-btn">
           {uploading ? "Enviando..." : "Selecionar arquivo"}
         </span>
       </label>
@@ -59,12 +57,12 @@ function FileUploadField({ questionId, value, onUploaded }) {
           href={value}
           target="_blank"
           rel="noopener noreferrer"
-          className="ar-file-uploaded-link"
+          className="ds-link ar-file-uploaded-link"
         >
           Arquivo enviado — ver
         </a>
       )}
-      {uploadError && <span className="ar-file-error">{uploadError}</span>}
+      {uploadError && <span className="ar-file-error" role="alert">{uploadError}</span>}
     </div>
   );
 }
@@ -214,22 +212,26 @@ function AnamneseResponder() {
 
   if (loading) {
     return (
-      <div className="ar-page">
+      <div className="ds-page ar-page">
         <Navbar activePage="students" />
-        <div className="ar-content">
-          <p className="ar-loading">Carregando formulário...</p>
-        </div>
+        <main className="ds-container ds-container--narrow">
+          <div className="ds-card ar-state">
+            <p className="ar-loading">Carregando formulário...</p>
+          </div>
+        </main>
       </div>
     );
   }
 
   if (!template) {
     return (
-      <div className="ar-page">
+      <div className="ds-page ar-page">
         <Navbar activePage="students" />
-        <div className="ar-content">
-          <p className="ar-loading">Formulário não encontrado.</p>
-        </div>
+        <main className="ds-container ds-container--narrow">
+          <div className="ds-card ar-state">
+            <p className="ar-loading">Formulário não encontrado.</p>
+          </div>
+        </main>
       </div>
     );
   }
@@ -237,32 +239,35 @@ function AnamneseResponder() {
   const sortedQuestions = [...(template.questions || [])].sort((a, b) => a.order - b.order);
 
   return (
-    <div className="ar-page">
+    <div className="ds-page ar-page">
       <Navbar activePage="students" />
 
-      <div className="ar-content">
-        <div className="ar-topbar">
-          <div className="ar-topbar-left">
-            <button className="ar-back-btn" onClick={() => navigate(-1)}>
-              <img src={iconBack} alt="Voltar" />
+      <main className="ds-container ds-container--narrow">
+        <header className="ds-page-header">
+          <div className="ds-page-header__text">
+            <button
+              type="button"
+              className="ds-page-header__back"
+              onClick={() => navigate(-1)}
+            >
+              ‹ Voltar
             </button>
-            <h1 className="ar-page-title">Anamnese</h1>
+            <h1 className="ds-page-header__title">Anamnese</h1>
+            {template.title && (
+              <p className="ds-page-header__subtitle">{template.title}</p>
+            )}
           </div>
-          <button className="ar-save-btn" onClick={handleSave} disabled={saving}>
-            <img src={iconSave} alt="Salvar" />
-            {saving ? "Salvando..." : "Salvar"}
-          </button>
-        </div>
+        </header>
 
-        {template.title && (
-          <p className="ar-template-title">{template.title}</p>
+        {errorMsg && (
+          <div className="ar-error" role="alert">
+            {errorMsg}
+          </div>
         )}
-
-        {errorMsg && <div className="ar-error">{errorMsg}</div>}
 
         <div className="ar-questions-list">
           {sortedQuestions.map((q) => (
-            <div key={q.id} className="ar-question">
+            <div key={q.id} className="ds-card ar-question">
               <p className="ar-question-text">
                 {q.text}
                 {q.required && <span className="ar-required"> *</span>}
@@ -270,8 +275,9 @@ function AnamneseResponder() {
 
               {q.type === "Descriptive" && (
                 <textarea
-                  className="ar-textarea"
+                  className="ds-textarea ar-textarea"
                   placeholder="Descrição..."
+                  aria-label={q.text}
                   rows={3}
                   value={formValues[q.id] || ""}
                   onChange={(e) => setFormValue(q.id, e.target.value)}
@@ -320,7 +326,22 @@ function AnamneseResponder() {
             </div>
           ))}
         </div>
-      </div>
+
+        <div className="ds-action-bar ar-action-bar">
+          {errorMsg && (
+            <p className="ar-action-error" aria-hidden="true">
+              {errorMsg}
+            </p>
+          )}
+          <button
+            className="ds-btn ds-btn--primary ds-btn--lg ar-save-btn"
+            onClick={handleSave}
+            disabled={saving}
+          >
+            {saving ? "Salvando..." : "Salvar"}
+          </button>
+        </div>
+      </main>
     </div>
   );
 }

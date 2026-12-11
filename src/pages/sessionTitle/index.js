@@ -1,22 +1,21 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "./style.css";
-import iconArrowLeft from "../../assets/images/seta_icon_esquerda.png";
 import Navbar from "../../components/ui/NavBar/index.js";
+import SessionFlowHeader from "../session/SessionFlowHeader";
 
-// SVG da caneta (PenIcon)
+// SVG da caneta (PenIcon) - decorativo
 const PenIcon = () => (
   <svg
-    width="34"
-    height="26"
+    className="stitle-input-icon"
+    width="20"
+    height="20"
     viewBox="0 0 34 26"
     fill="none"
-    xmlns="http://www.w3.org/2000/svg"
+    stroke="currentColor"
+    aria-hidden="true"
   >
-    <path
-      d="M5.12634 17C5.04271 17.6571 5 18.325 5 19V21M5.12634 17C6.03384 9.86861 11.7594 4 20 4L19 8H16L17 10L15 12H11L13 14L12 16H8L5.12634 17Z"
-      stroke="black"
-    />
+    <path d="M5.12634 17C5.04271 17.6571 5 18.325 5 19V21M5.12634 17C6.03384 9.86861 11.7594 4 20 4L19 8H16L17 10L15 12H11L13 14L12 16H8L5.12634 17Z" />
   </svg>
 );
 
@@ -75,42 +74,49 @@ function SessionTitlePage() {
   };
 
   return (
-    <div className="dashboard-container">
+    <div className="ds-page sflow-page stitle-page">
       <Navbar activePage="activities" />
 
-      <main className="start-session-main-content">
-        <div className="start-session-container">
-          <button
-            onClick={handleBack}
-            className="back-arrow-button"
-            style={{ background: "none", border: "none", cursor: "pointer" }}
-          >
-            <img src={iconArrowLeft} alt="Voltar" className="back-arrow-icon" />
-          </button>
-          <div className="start-session-header-top">
-            <h1>Sessão de atendimento</h1>
-          </div>
+      <main className="ds-container ds-container--narrow sflow-main">
+        <SessionFlowHeader
+          step={2}
+          title="Sessão de atendimento"
+          back={{ onClick: handleBack }}
+        />
 
-          <div className="session-name-card">
-            <p className="card-instruction">
-              Dê um nome à sessão <span className="required-asterisk">*</span>
-            </p>
-
-            <div className="input-with-icon">
-              <PenIcon />
-              <input
-                type="text"
-                placeholder="Preencha aqui..."
-                value={sessionName}
-                onChange={(e) => setSessionName(e.target.value)}
-                className="session-name-input"
-              />
+        <div className="sflow-body">
+          <div className="ds-card stitle-card">
+            <div className="ds-field">
+              <label className="ds-label" htmlFor="stitle-name">
+                Dê um nome à sessão{" "}
+                <span className="stitle-required" aria-hidden="true">
+                  *
+                </span>
+              </label>
+              <div className="stitle-input-wrap">
+                <PenIcon />
+                <input
+                  id="stitle-name"
+                  className="ds-input ds-input--lg stitle-input"
+                  type="text"
+                  placeholder="Preencha aqui..."
+                  value={sessionName}
+                  onChange={(e) => setSessionName(e.target.value)}
+                  aria-required="true"
+                />
+              </div>
             </div>
-
-            <button className="next-button" onClick={handleNext}>
-              Próximo
-            </button>
           </div>
+        </div>
+
+        <div className="ds-action-bar sflow-action-bar">
+          <button
+            type="button"
+            className="ds-btn ds-btn--primary ds-btn--lg"
+            onClick={handleNext}
+          >
+            Próximo
+          </button>
         </div>
       </main>
     </div>

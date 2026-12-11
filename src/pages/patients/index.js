@@ -44,43 +44,43 @@ function StudentCard({ aluno, onVerPerfil, progressMap }) {
   const loading = progress?.loading;
 
   return (
-    <div className="student-list-item-card" ref={cardRef}>
-      <div className="student-card-top">
+    <div className="alunos-card" ref={cardRef}>
+      <div className="alunos-card-top">
         <img
           src={aluno.photoUrl || iconRandom}
           alt={aluno.name || "Avatar"}
-          className="student-card-avatar"
+          className="alunos-card-avatar"
           onError={(e) => { e.currentTarget.src = iconRandom; }}
         />
-        <div className="student-card-info">
-          <h3>{aluno.name}</h3>
-          <p className="student-card-meta">
+        <div className="alunos-card-info">
+          <h3 className="alunos-card-name">{aluno.name}</h3>
+          <p className="alunos-card-meta">
             {aluno.age} anos{genderLabel ? ` • ${genderLabel}` : ''}
           </p>
-          <p className="student-card-level">
+          <p className="alunos-card-level">
             {aluno.learningTopics && aluno.learningTopics.length > 0
               ? aluno.learningTopics[0]
               : 'Sem nível definido'}
           </p>
         </div>
         <button
-          className="ver-perfil-btn"
+          className="alunos-ver-perfil"
           onClick={() => onVerPerfil(aluno.id, 'click')}
         >
           Ver Perfil
         </button>
       </div>
 
-      <div className="student-card-progress-section">
-        <div className="progress-info-row">
-          <span className="progress-label">Progresso Geral</span>
-          <span className="progress-pct">
+      <div className="alunos-progress">
+        <div className="alunos-progress-row">
+          <span className="alunos-progress-label">Progresso Geral</span>
+          <span className="alunos-progress-pct">
             {loading ? '...' : pct != null ? `${pct}%` : '—'}
           </span>
         </div>
-        <div className="card-progress-bar">
+        <div className="alunos-progress-bar">
           <div
-            className="card-progress-fill"
+            className="alunos-progress-fill"
             style={{ width: loading || pct == null ? '0%' : `${pct}%` }}
           />
         </div>
@@ -170,68 +170,66 @@ function AlunosPage() {
   const totalPages = Math.ceil(filteredAlunos.length / itemsPerPage);
 
   return (
-    <div className="dashboard-container">
+    <div className="ds-page alunos-page">
       <Navbar activePage="students" />
 
-      <main className="alunos-main-content">
-        <div className="alunos-container">
-
-          <div className="top-container">
-            <div>
-              <h1>Alunos</h1>
-              <p className="subtitle">Visualize e gerencie informações e progresso de cada aluno.</p>
-            </div>
-            
+      <main className="ds-container ds-container--narrow alunos-main">
+        <header className="ds-page-header">
+          <div className="ds-page-header__text">
+            <h1 className="ds-page-header__title">Alunos</h1>
+            <p className="ds-page-header__subtitle">Visualize e gerencie informações e progresso de cada aluno.</p>
+          </div>
+          <div className="ds-page-header__actions">
             <button
-              className="create-patient-bnt"
+              type="button"
+              className="ds-btn ds-btn--primary create-patient-bnt"
               onClick={() => setIsCreateModalOpen(true)}
             >
-              <img src={addIcon} alt="+" className="add-icon" />
+              <img src={addIcon} alt="" className="alunos-add-icon" />
               Cadastrar Aluno
             </button>
           </div>
+        </header>
 
-          <div className="search-bar-wrapper">
-            <input
-              type="text"
-              className="alunos-search-input"
-              placeholder="Buscar aluno por nome..."
-              value={searchQuery}
-              onChange={e => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-            />
+        <div className="alunos-search">
+          <svg className="alunos-search-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="text"
+            className="alunos-search-input"
+            placeholder="Buscar aluno por nome..."
+            aria-label="Buscar aluno por nome..."
+            value={searchQuery}
+            onChange={e => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+          />
+        </div>
+
+        {!loading && (
+          <p className="alunos-count-label">
+            Alunos organizados em ordem alfabética ({filteredAlunos.length} aluno{filteredAlunos.length !== 1 ? 's' : ''})
+          </p>
+        )}
+
+        {loading ? (
+          <p className="alunos-state">Carregando alunos...</p>
+        ) : filteredAlunos.length === 0 ? (
+          <p className="alunos-state">Nenhum aluno encontrado.</p>
+        ) : (
+          <div className="alunos-grid">
+            {currentAlunos.map(aluno => (
+              <StudentCard
+                key={aluno.id}
+                aluno={aluno}
+                onVerPerfil={handleAction}
+                progressMap={progressMap}
+              />
+            ))}
           </div>
+        )}
 
-          {!loading && (
-            <p className="alunos-count-label">
-              Alunos organizados em ordem alfabética ({filteredAlunos.length} aluno{filteredAlunos.length !== 1 ? 's' : ''})
-            </p>
-          )}
-
-          <div className="student-card-list">
-            {loading ? (
-              <p>Carregando alunos...</p>
-            ) : filteredAlunos.length === 0 ? (
-              <p style={{ textAlign: 'center', padding: '20px' }}>Nenhum aluno encontrado.</p>
-            ) : (
-              currentAlunos.reduce((rows, aluno, i) => {
-                if (i % 2 === 0) rows.push([]);
-                rows[rows.length - 1].push(aluno);
-                return rows;
-              }, []).map((pair, rowIdx) => (
-                <div key={rowIdx} className="student-row">
-                  {pair.map(aluno => (
-                    <StudentCard
-                      key={aluno.id}
-                      aluno={aluno}
-                      onVerPerfil={handleAction}
-                      progressMap={progressMap}
-                    />
-                  ))}
-                </div>
-              ))
-            )}
-          </div>
-
+        <div className="alunos-pager">
           <PageTurner
             currentPage={currentPage}
             totalPages={totalPages}

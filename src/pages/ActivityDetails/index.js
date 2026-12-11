@@ -25,8 +25,8 @@ function mediaUrl(value) {
 function AudioPlayer({ src }) {
   if (!src) return null;
   return (
-    <div className="activity-details-audio-wrap">
-      <audio src={src} controls className="activity-details-audio" />
+    <div className="actd-audio-wrap">
+      <audio src={src} controls className="actd-audio" />
     </div>
   );
 }
@@ -86,124 +86,124 @@ function ActivityDetailsPage() {
   }
 
   return (
-    <div className="dashboard-container">
+    <div className="ds-page actd-page">
       <Navbar activePage="activities" />
 
-      <main className="activity-details-main-content">
-        <button
-          type="button"
-          onClick={() => navigate("/activitiesMain")}
-          className="activity-details-back-arrow"
-          style={{ background: "none", border: "none", cursor: "pointer" }}
-        >
-          <img
-            src={iconArrowLeft}
-            alt="Voltar"
-            className="activity-details-back-icon"
-          />
-        </button>
-
-        <div className="activity-details-container">
-          {loading ? (
-            <p className="activity-details-loading">Carregando...</p>
-          ) : error ? (
-            <div className="activity-details-error">
-              <p>{error}</p>
-              <button
-                type="button"
-                className="activity-details-back-btn"
-                onClick={() => navigate("/activitiesMain")}
-              >
-                Voltar para Atividades
-              </button>
+      <main className="ds-container ds-container--narrow actd-container">
+        <header className="ds-page-header actd-header">
+          <div className="ds-page-header__text actd-topbar">
+            <button
+              type="button"
+              onClick={() => navigate("/activitiesMain")}
+              className="ds-btn ds-btn--secondary ds-btn--icon actd-back"
+              aria-label="Voltar"
+            >
+              <img src={iconArrowLeft} alt="" />
+            </button>
+            <div className="actd-titles">
+              <h1 className="ds-page-header__title">Detalhes da Atividade</h1>
             </div>
-          ) : activity ? (
-            <>
-              <h1 className="activity-details-title">Detalhes da Atividade</h1>
-              <div className="activity-details-card">
-                <img
-                  src={iconActivitie}
-                  alt="Atividade"
-                  className="activity-details-icon"
-                />
-                <div className="activity-details-info">
-                  <h2 className="activity-details-prompt">{activity.prompt}</h2>
-                  <span className="activity-details-category">
-                    {categoryMap[activity.category] || activity.category}
-                  </span>
-                </div>
+          </div>
+        </header>
+
+        {loading ? (
+          <section className="ds-card">
+            <div className="ds-empty">
+              <p className="ds-empty__title">Carregando...</p>
+            </div>
+          </section>
+        ) : error ? (
+          <section className="ds-card">
+            <div className="ds-empty">
+              <p className="ds-empty__title">{error}</p>
+              <div className="ds-empty__actions">
+                <button
+                  type="button"
+                  className="ds-btn ds-btn--primary"
+                  onClick={() => navigate("/activitiesMain")}
+                >
+                  Voltar para Atividades
+                </button>
               </div>
+            </div>
+          </section>
+        ) : activity ? (
+          <div className="actd-stack">
+            <section className="ds-card actd-summary">
+              <span className="actd-summary-icon">
+                <img src={iconActivitie} alt="Atividade" />
+              </span>
+              <div className="actd-summary-info">
+                <h2 className="actd-prompt">{activity.prompt}</h2>
+                <span className="ds-badge actd-category">
+                  {categoryMap[activity.category] || activity.category}
+                </span>
+              </div>
+            </section>
 
-              <section className="activity-details-section">
-                <h3 className="activity-details-section-title">Enunciado</h3>
-                <p className="activity-details-enunciado">
-                  {activity.prompt || "—"}
-                </p>
-              </section>
+            <section className="ds-card">
+              <h3 className="actd-section-title">Enunciado</h3>
+              <p className="actd-enunciado">{activity.prompt || "—"}</p>
+            </section>
 
-              {(activity.alternatives?.length > 0 ||
-                activity.options?.length > 0) && (
-                <section className="activity-details-section">
-                  <h3 className="activity-details-section-title">
-                    Alternativas
-                  </h3>
-                  <ul className="activity-details-alternativas">
-                    {(activity.alternatives || activity.options || []).map(
-                      (opt, idx) => {
-                        const text =
-                          typeof opt === "string"
-                            ? opt
-                            : opt?.text ?? opt?.texto ?? "";
-                        const isCorrect =
-                          typeof opt === "object" &&
-                          (opt?.isCorrect === true || opt?.correta === true);
-                        return (
-                          <li
-                            key={idx}
-                            className={`activity-details-alt-item ${
-                              isCorrect ? "activity-details-alt-correct" : ""
-                            }`}
-                          >
-                            <span className="activity-details-alt-text">
-                              {text || "—"}
+            {(activity.alternatives?.length > 0 ||
+              activity.options?.length > 0) && (
+              <section className="ds-card">
+                <h3 className="actd-section-title">Alternativas</h3>
+                <ul className="actd-alternativas">
+                  {(activity.alternatives || activity.options || []).map(
+                    (opt, idx) => {
+                      const text =
+                        typeof opt === "string"
+                          ? opt
+                          : opt?.text ?? opt?.texto ?? "";
+                      const isCorrect =
+                        typeof opt === "object" &&
+                        (opt?.isCorrect === true || opt?.correta === true);
+                      return (
+                        <li
+                          key={idx}
+                          className={`actd-alt-item ${
+                            isCorrect ? "actd-alt-correct" : ""
+                          }`}
+                        >
+                          <span className="actd-alt-text">{text || "—"}</span>
+                          {isCorrect && (
+                            <span className="ds-badge actd-alt-badge">
+                              Correta
                             </span>
-                            {isCorrect && (
-                              <span className="activity-details-alt-badge">
-                                Correta
-                              </span>
-                            )}
-                          </li>
-                        );
-                      }
-                    )}
-                  </ul>
-                </section>
-              )}
+                          )}
+                        </li>
+                      );
+                    }
+                  )}
+                </ul>
+              </section>
+            )}
 
-              {(activity.imageFile || activity.imageUrl) && (
-                <section className="activity-details-section">
-                  <h3 className="activity-details-section-title">Imagem</h3>
-                  <div className="activity-details-media-wrap">
-                    <img
-                      src={mediaUrl(activity.imageFile || activity.imageUrl)}
-                      alt="Atividade"
-                      className="activity-details-image"
-                    />
-                  </div>
-                </section>
-              )}
-
-              {(activity.audioFile || activity.audioUrl) && (
-                <section className="activity-details-section">
-                  <h3 className="activity-details-section-title">Áudio</h3>
-                  <AudioPlayer
-                    src={mediaUrl(activity.audioFile || activity.audioUrl)}
+            {(activity.imageFile || activity.imageUrl) && (
+              <section className="ds-card">
+                <h3 className="actd-section-title">Imagem</h3>
+                <div className="actd-media-wrap">
+                  <img
+                    src={mediaUrl(activity.imageFile || activity.imageUrl)}
+                    alt="Atividade"
+                    className="actd-image"
                   />
-                </section>
-              )}
-            </>
-          ) : null}
-        </div>
+                </div>
+              </section>
+            )}
+
+            {(activity.audioFile || activity.audioUrl) && (
+              <section className="ds-card">
+                <h3 className="actd-section-title">Áudio</h3>
+                <AudioPlayer
+                  src={mediaUrl(activity.audioFile || activity.audioUrl)}
+                />
+              </section>
+            )}
+          </div>
+        ) : null}
       </main>
     </div>
   );

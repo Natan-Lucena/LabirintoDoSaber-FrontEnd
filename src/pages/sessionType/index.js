@@ -1,21 +1,35 @@
 import React, { useEffect } from "react";
 import "./style.css";
-import iconArrowLeft from "../../assets/images/seta_icon_esquerda.png";
-import iconSeta from "../../assets/images/seta_icon.png";
 import iconCaderno from "../../assets/images/iconDoublecard.png";
 import iconCard from "../../assets/images/caderneta.png";
 import iconActivity from "../../assets/images/iconActivitie.png";
 import { useNavigate, useLocation } from "react-router-dom"; // Importe useLocation
 import Navbar from "../../components/ui/NavBar/index.js";
-// Componente reútil para os botões de opção dentro do card
-const OptionButton = ({ label, iconSrc, onClick }) => (
-  <button className="session-option-button" onClick={onClick}>
-    <div className="option-icon-text">
-      <img src={iconSrc} alt="Ícone Opção" className="option-icon" />
-      <span>{label}</span>
-    </div>
-    <img src={iconSeta} alt="Avançar" className="seta-next" />
-  </button>
+import SessionFlowHeader from "../session/SessionFlowHeader";
+// Linha de opção navegável (botão único, sem botões aninhados)
+const OptionRow = ({ label, iconSrc, onClick }) => (
+  <li>
+    <button type="button" className="sflow-option" onClick={onClick}>
+      <span className="sflow-option__media">
+        <img src={iconSrc} alt="" />
+      </span>
+      <span className="sflow-option__body">
+        <span className="sflow-option__title">{label}</span>
+      </span>
+      <svg
+        className="sflow-option__chevron"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <polyline points="9 18 15 12 9 6" />
+      </svg>
+    </button>
+  </li>
 );
 
 function SessionTypePage() {
@@ -67,41 +81,35 @@ function SessionTypePage() {
   };
 
   return (
-    <div className="dashboard-container">
+    <div className="ds-page sflow-page stype-page">
       <Navbar activePage="activities" />
 
-      <main className="session-options-main-content">
-        <div className="session-options-container">
-          <button onClick={handleBack} className="back-arrow-button">
-            <img src={iconArrowLeft} alt="Voltar" className="back-arrow-icon" />
-          </button>
-          <div className="session-options-header-top">
-            <h1>Sessão de atendimento</h1>
-          </div>
+      <main className="ds-container ds-container--narrow sflow-main">
+        <SessionFlowHeader
+          step={3}
+          title="Sessão de atendimento"
+          back={{ onClick: handleBack }}
+        />
 
-          <div className="selection-card">
-            <h2 className="card-title-instruction">
-              Como gostaria de começar?
-            </h2>
-
-            <div className="options-list">
-              <OptionButton
-                label="Selecionar Cadernos"
-                iconSrc={iconCard}
-                onClick={handleSelectNotebooks}
-              />
-              <OptionButton
-                label="Selecionar Grupo de Atividades"
-                iconSrc={iconCaderno}
-                onClick={handleSelectGroups}
-              />
-              <OptionButton
-                label="Selecionar Atividades"
-                iconSrc={iconActivity}
-                onClick={handleSelectActivities}
-              />
-            </div>
-          </div>
+        <div className="sflow-body">
+          <h2 className="sflow-section-title">Como gostaria de começar?</h2>
+          <ul className="sflow-list">
+            <OptionRow
+              label="Selecionar Cadernos"
+              iconSrc={iconCard}
+              onClick={handleSelectNotebooks}
+            />
+            <OptionRow
+              label="Selecionar Grupo de Atividades"
+              iconSrc={iconCaderno}
+              onClick={handleSelectGroups}
+            />
+            <OptionRow
+              label="Selecionar Atividades"
+              iconSrc={iconActivity}
+              onClick={handleSelectActivities}
+            />
+          </ul>
         </div>
       </main>
     </div>
