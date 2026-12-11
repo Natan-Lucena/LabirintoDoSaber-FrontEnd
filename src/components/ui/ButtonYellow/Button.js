@@ -1,10 +1,10 @@
 import React from 'react';
-import './Button.css'; 
+import './Button.css';
 
 
 function Button({ onClick, children }) {
   return (
-    <button className="custom-button" onClick={onClick}>
+    <button className="custom-button ds-button-legacy" onClick={onClick}>
       {children}
     </button>
   );

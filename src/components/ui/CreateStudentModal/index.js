@@ -108,15 +108,27 @@ function CreateStudentModal({ isOpen, onClose, onSaveSuccess }) {
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-wrapper" onClick={(e) => e.stopPropagation()}>
-        
+    <div className="modal-overlay ds-student-modal" onClick={onClose}>
+      <div
+        className="modal-wrapper ds-student-modal__dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-student-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-figma-header">
           <div className="modal-step-indicator">
             <span className="step-number">1</span>
-            <h3>Dados Obrigatórios</h3>
+            <h3 id="create-student-title">Dados Obrigatórios</h3>
           </div>
-          <button className="modal-close-x" onClick={onClose}>&times;</button>
+          <button
+            type="button"
+            className="modal-close-x"
+            aria-label="Fechar"
+            onClick={onClose}
+          >
+            &times;
+          </button>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -229,7 +241,7 @@ function CreateStudentModal({ isOpen, onClose, onSaveSuccess }) {
               </div>
 
               <div className="alunos-form-row">
-                <div className="alunos-form-group" style={{ flex: 3 }}>
+                <div className="alunos-form-group alunos-form-group--wide">
                   <label htmlFor="rua">Rua</label>
                   <div className="alunos-input-with-icon">
                     <img src={iconPencil} alt="" className="alunos-input-icon" />
@@ -243,7 +255,7 @@ function CreateStudentModal({ isOpen, onClose, onSaveSuccess }) {
                   </div>
                 </div>
 
-                <div className="alunos-form-group" style={{ flex: 1 }}>
+                <div className="alunos-form-group alunos-form-group--narrow">
                   <label htmlFor="numero">Número</label>
                   <input
                     type="text"

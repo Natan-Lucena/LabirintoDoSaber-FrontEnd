@@ -1,222 +1,449 @@
-.modal-overlay {
+/* Todas as regras estao escopadas em .ds-student-modal para nao sofrer
+   (nem causar) vazamento com os .modal-overlay / .modal-wrapper de paginas. */
+
+/* ds-sheet-up keyframes live in src/styles/global.css */
+
+@keyframes ds-modal-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.ds-student-modal.modal-overlay {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.4); 
+  z-index: var(--z-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 2000; 
+  padding: var(--space-6);
+  background: var(--color-overlay);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
 }
 
-.modal-wrapper {
-  background-color: #fff;
-  border-radius: 28px; 
-  padding: 2.5rem 3.5rem;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.07);
-  width: 100%;
-  max-width: 1000px;
+.ds-student-modal .modal-wrapper {
+  box-sizing: border-box;
+  width: min(100%, 960px);
+  max-width: 960px;
   max-height: 90vh;
-  overflow-y: auto; 
+  max-height: min(90dvh, 900px);
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-sans);
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: var(--glass-backdrop-strong);
+  backdrop-filter: var(--glass-backdrop-strong);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--glass-shadow-lg);
+  animation: ds-modal-in var(--duration-base) var(--ease-out);
 }
 
-.modal-figma-header {
+/* Header (sticky no topo da area rolavel) */
+.ds-student-modal .modal-figma-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-10) var(--space-4);
+  background: var(--glass-fill-fallback);
 }
 
-.modal-step-indicator {
+.ds-student-modal .modal-step-indicator {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-.step-number {
-  background-color: #63E9E2; 
-  color: white;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+.ds-student-modal .step-number {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  font-size: 18px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-circle);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: var(--font-extrabold);
+  font-size: var(--text-lg);
 }
 
-.modal-figma-header h3 {
-  font-family: 'Nunito', sans-serif;
-  font-size: 24px;
-  font-weight: 700;
+.ds-student-modal .modal-figma-header h3 {
   margin: 0;
-  color: #1A1A1A;
+  font-family: var(--font-sans);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-extrabold);
+  color: var(--color-text);
 }
 
-.modal-close-x {
-  background: none;
-  border: none;
-  font-size: 32px;
-  cursor: pointer;
-  color: #333;
-  line-height: 1;
-}
-
-.alunos-profile-pic-section {
-  display: flex;
-  align-items: center;
-  gap: 2rem;
-  border-bottom: 1px solid #f0f0f0;
-  padding-bottom: 2rem;
-  margin-bottom: 2.5rem;
-}
-
-.alunos-avatar {
-  width: 120px; 
-  height: 120px;
-  border-radius: 50%;
-  border: 3px solid #f0f0f0;
-}
-
-.alunos-file-uploader {
-  flex: 1;
-}
-
-.alunos-file-uploader input[type="file"] {
-  display: none; 
-}
-
-.alunos-file-upload-label {
+.ds-student-modal .modal-close-x {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  background-color: #fff;
-  border: 1px solid #ddd;
-  border-radius: 10px;
-  padding: 0.75rem 1rem;
+  justify-content: center;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 28px;
+  line-height: 1;
   cursor: pointer;
-  font-weight: 600;
-  font-size: 0.9rem;
-  color: #333;
-  transition: background-color 0.2s;
+  transition: background var(--duration-fast) var(--ease-standard);
 }
 
-.alunos-file-upload-label:hover {
-  background-color: #f9f9f9;
+.ds-student-modal .modal-close-x:hover {
+  background: var(--color-surface-muted);
 }
 
-.alunos-file-name {
-  margin-left: 1rem;
-  color: #888;
+.ds-student-modal .modal-close-x:focus-visible,
+.ds-student-modal .alunos-save-button:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .ds-student-modal .modal-close-x {
+    width: var(--touch-target);
+    height: var(--touch-target);
+  }
+}
+
+/* Formulario */
+.ds-student-modal form {
+  padding: 0 var(--space-10);
+}
+
+/* Foto */
+.ds-student-modal .alunos-profile-pic-section {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding-bottom: var(--space-6);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.ds-student-modal .alunos-avatar {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: var(--radius-circle);
+  border: 3px solid var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.ds-student-modal .alunos-file-uploader {
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-student-modal .alunos-file-uploader input[type="file"] {
+  display: none;
+}
+
+.ds-student-modal .alunos-file-upload-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-h-md);
+  box-sizing: border-box;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-body);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    background var(--duration-fast) var(--ease-standard);
+}
+
+.ds-student-modal .alunos-file-upload-label:hover {
+  border-color: var(--color-brand-400);
+  background: var(--color-brand-50);
+}
+
+.ds-student-modal .alunos-file-name {
+  margin-left: var(--space-3);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-sm);
   font-style: italic;
-  font-size: 0.9rem;
+  overflow-wrap: anywhere;
 }
 
-.alunos-file-hint {
-  font-size: 0.8rem;
-  color: #aaa;
-  margin: 0.5rem 0 0 0;
+.ds-student-modal .alunos-file-hint {
+  margin: var(--space-2) 0 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
 }
 
-.alunos-form-grid {
+/* Grid */
+.ds-student-modal .alunos-form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr; 
-  gap: 1.5rem 3rem; 
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6) var(--space-8);
 }
 
-.alunos-form-column {
+.ds-student-modal .alunos-form-column {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem; 
+  gap: var(--space-6);
+  min-width: 0;
 }
 
-.alunos-form-group {
+.ds-student-modal .alunos-form-group {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.alunos-form-group label {
-  font-weight: 600;
-  color: #2b2b2b;
-  font-size: 20px; 
-  margin-left: 0.25rem;
+.ds-student-modal .alunos-form-group label {
+  margin-left: var(--space-1);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-body);
 }
 
-.alunos-form-group input[type="text"],
-.alunos-form-group select,
-.alunos-form-group input[type="number"] {
+.ds-student-modal .alunos-form-group input[type="text"],
+.ds-student-modal .alunos-form-group select,
+.ds-student-modal .alunos-form-group input[type="number"] {
   width: 100%;
-  padding: 0.9rem 1rem;
-  border: 1px solid #000000;
-  border-radius: 12px;
-  font-size: 0.95rem;
-  background-color: #fff;
-  color: #333;
-  font-family: 'Nunito', sans-serif;
-  box-sizing: border-box; 
+  height: var(--control-h-lg);
+  box-sizing: border-box;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-.alunos-form-group input[type="text"]::placeholder,
-.alunos-form-group input[type="number"]::placeholder {
-  color: #aaa;
+.ds-student-modal .alunos-form-group input[type="text"]:hover,
+.ds-student-modal .alunos-form-group select:hover,
+.ds-student-modal .alunos-form-group input[type="number"]:hover {
+  border-color: var(--color-border-strong);
 }
 
-.alunos-input-with-icon {
+.ds-student-modal .alunos-form-group input[type="text"]:focus,
+.ds-student-modal .alunos-form-group select:focus,
+.ds-student-modal .alunos-form-group input[type="number"]:focus {
+  outline: none;
+  border-color: var(--color-brand-600);
+  box-shadow: 0 0 0 3px var(--color-brand-100);
+}
+
+.ds-student-modal .alunos-form-group input[type="text"]::placeholder,
+.ds-student-modal .alunos-form-group input[type="number"]::placeholder {
+  color: var(--color-text-subtle);
+}
+
+.ds-student-modal .alunos-input-with-icon {
   position: relative;
 }
 
-.alunos-input-with-icon .alunos-input-icon {
+.ds-student-modal .alunos-input-with-icon .alunos-input-icon {
   position: absolute;
-  left: 1rem;
+  left: var(--space-4);
   top: 50%;
   transform: translateY(-50%);
   width: 16px;
   height: 16px;
   opacity: 0.4;
+  pointer-events: none;
 }
 
-.alunos-input-with-icon input {
-  padding-left: 2.75rem !important; 
+.ds-student-modal .alunos-input-with-icon input {
+  padding-left: 2.75rem !important;
 }
 
-.alunos-form-row {
+.ds-student-modal .alunos-form-row {
   display: flex;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
-.alunos-form-row .alunos-form-group {
-  flex: 1; 
+.ds-student-modal .alunos-form-row .alunos-form-group {
+  flex: 1 1 120px;
+  min-width: 0;
 }
 
-.alunos-form-footer {
-  text-align: right; 
-  margin-top: 2.5rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid #f0f0f0;
+.ds-student-modal .alunos-form-row .alunos-form-group--wide {
+  flex: 3 1 160px;
 }
 
-.alunos-save-button {
-  background-color: #FFF6D8;
-  color: #5c5c5c; 
-  padding: 0.75rem 1.5rem;
-  border-radius: 50px;
+.ds-student-modal .alunos-form-row .alunos-form-group--narrow {
+  flex: 1 1 90px;
+}
+
+/* Rodape (sticky no fim da area rolavel) */
+.ds-student-modal .alunos-form-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  margin: var(--space-6) calc(-1 * var(--space-10)) 0;
+  padding: var(--space-4) var(--space-10) var(--space-8);
+  border-top: 1px solid var(--color-border-subtle);
+  background: var(--glass-fill-fallback);
+}
+
+.ds-student-modal .alunos-save-button {
+  min-width: 200px;
+  height: var(--control-h-lg);
+  padding: 0 var(--space-8);
   border: none;
-  font-size: 20px;
-  font-weight: 400;
-  font-family: 'Nunito', sans-serif;
-  box-shadow: 0px 4px 4px rgba(0, 0, 0, 0.1);
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--font-extrabold);
+  box-shadow: var(--shadow-brand);
   cursor: pointer;
-  transition: all 0.2s;
-  width: 250px;
-  height: 50px;
+  transition: background var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
 }
 
-.alunos-save-button:hover {
-  background-color: #f7e9b0;
-  box-shadow: 0px 6px 8px rgba(0, 0, 0, 0.12);
-  transform: translateY(-2px);
+.ds-student-modal .alunos-save-button:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  transform: translateY(-1px);
+}
+
+.ds-student-modal .alunos-save-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .ds-student-modal .modal-figma-header {
+    padding: var(--space-6) var(--space-8) var(--space-4);
+  }
+
+  .ds-student-modal form {
+    padding: 0 var(--space-8);
+  }
+
+  .ds-student-modal .alunos-form-footer {
+    margin-left: calc(-1 * var(--space-8));
+    margin-right: calc(-1 * var(--space-8));
+    padding: var(--space-4) var(--space-8) var(--space-6);
+  }
+}
+
+/* Mobile: bottom sheet */
+@media (max-width: 768px) {
+  .ds-student-modal.modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .ds-student-modal .modal-wrapper {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - var(--safe-top) - 24px);
+    border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+    animation: ds-sheet-up var(--duration-slow) var(--ease-out);
+  }
+
+  .ds-student-modal .modal-wrapper::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: var(--space-3) auto 0;
+    border-radius: var(--radius-pill);
+    background: var(--color-border);
+  }
+
+  .ds-student-modal .modal-figma-header {
+    padding: var(--space-3) var(--space-4) var(--space-3);
+  }
+
+  .ds-student-modal form {
+    padding: 0 var(--space-4);
+  }
+
+  .ds-student-modal .alunos-form-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-5);
+  }
+
+  .ds-student-modal .alunos-form-column {
+    gap: var(--space-5);
+  }
+
+  .ds-student-modal .alunos-form-footer {
+    margin: var(--space-5) calc(-1 * var(--space-4)) 0;
+    padding: var(--space-4) var(--space-4) calc(var(--space-4) + var(--safe-bottom));
+  }
+
+  .ds-student-modal .alunos-save-button {
+    width: 100%;
+  }
+}
+
+/* Small phones */
+@media (max-width: 480px) {
+  .ds-student-modal .modal-figma-header h3 {
+    font-size: var(--text-xl);
+  }
+
+  .ds-student-modal .alunos-profile-pic-section {
+    flex-direction: column;
+    text-align: center;
+    gap: var(--space-3);
+  }
+
+  .ds-student-modal .alunos-avatar {
+    width: 72px;
+    height: 72px;
+  }
+
+  .ds-student-modal .alunos-file-uploader {
+    flex: none;
+    width: 100%;
+  }
+
+  .ds-student-modal .alunos-file-name {
+    display: block;
+    margin: var(--space-2) 0 0 0;
+  }
+
+  .ds-student-modal .alunos-form-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-student-modal .modal-wrapper {
+    animation: none;
+  }
+
+  .ds-student-modal .alunos-save-button:hover:not(:disabled) {
+    transform: none;
+  }
 }

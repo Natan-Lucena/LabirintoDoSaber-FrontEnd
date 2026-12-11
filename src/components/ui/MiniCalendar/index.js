@@ -68,15 +68,25 @@ function MiniCalendar({ selectedDate, onSelectDate, markedDates }) {
   };
 
   return (
-    <div className="mini-cal">
+    <div className="mini-cal ds-mini-cal">
       <div className="mini-cal-header">
-        <button type="button" className="mini-cal-nav" onClick={goPrevMonth}>
+        <button
+          type="button"
+          className="mini-cal-nav"
+          aria-label="Mês anterior"
+          onClick={goPrevMonth}
+        >
           &#8249;
         </button>
         <span className="mini-cal-month">
           {MONTHS[viewMonth]} {viewYear}
         </span>
-        <button type="button" className="mini-cal-nav" onClick={goNextMonth}>
+        <button
+          type="button"
+          className="mini-cal-nav"
+          aria-label="Próximo mês"
+          onClick={goNextMonth}
+        >
           &#8250;
         </button>
       </div>
@@ -102,6 +112,8 @@ function MiniCalendar({ selectedDate, onSelectDate, markedDates }) {
               key={i}
               type="button"
               className={classNames.join(" ")}
+              aria-pressed={selectedKey === key}
+              aria-label={`${cell.date.getDate()} de ${MONTHS[cell.date.getMonth()]} de ${cell.date.getFullYear()}`}
               onClick={() => onSelectDate && onSelectDate(cell.date)}
             >
               {cell.day}

@@ -1,0 +1,263 @@
+/* =====================================================================
+   Labirinto do Saber - Design tokens
+   ---------------------------------------------------------------------
+   Single source of truth for colour, spacing, radius, shadow, type,
+   motion, glass and layout. Imported once from src/index.js, before
+   src/styles/global.css. Pages and components consume these with
+   var(--token). Do not hard-code hex values in new CSS.
+
+   BREAKPOINTS (custom properties cannot be used inside @media, so these
+   literal values are the contract - always use max-width queries):
+     @media (max-width: 1024px)  -> tablet
+     @media (max-width: 768px)   -> mobile  (bottom tab bar appears here)
+     @media (max-width: 480px)   -> small phone
+   Design and test every screen at 375px wide.
+   ===================================================================== */
+
+:root {
+  /* ---------- Brand (turquoise / teal - one hue family) ---------- */
+  --color-brand-50: #f3fbfb;   /* faintest tint: hover rows, tinted sections */
+  --color-brand-100: #d8f5f3;  /* soft tint: selected/today, chips, badges */
+  --color-brand-200: #c0eeeb;  /* tint border, dividers on tinted surfaces */
+  --color-brand-400: #63e9e2;  /* PRIMARY turquoise - fills, accents, active bars */
+  --color-brand-500: #44d9d2;  /* primary hover */
+  --color-brand-600: #2cc9c1;  /* stronger accent, icons, focus ring */
+  --color-brand-700: #00a89f;  /* accent text on white at large sizes only */
+  --color-brand-800: #008d85;  /* deep teal: links / emphasis (4.1:1 on white - >=18px or bold 14px+) */
+  --color-brand-900: #00756f;  /* teal ink: small teal text, AA on white (5.6:1) and on brand-100 (4.9:1) */
+  --color-brand-950: #053b37;  /* text ON turquoise/mint fills (>= 7:1) */
+
+  --color-mint: #7dd4c7;       /* secondary brand fill (filters, chips, mint buttons) */
+  --color-mint-hover: #5bbfb1;
+
+  /* Semantic brand aliases - prefer these in page CSS */
+  --color-primary: var(--color-brand-400);
+  --color-primary-hover: var(--color-brand-500);
+  --color-primary-strong: var(--color-brand-600);
+  --color-on-primary: var(--color-brand-950);
+  --color-link: var(--color-brand-900);
+  --color-link-hover: var(--color-brand-800);
+  --color-accent-text: var(--color-brand-900);
+
+  /* ---------- Text (on white / near-white) ---------- */
+  --color-text-strong: #111111;    /* page titles, key numbers */
+  --color-text: #1a1a1a;           /* headings, primary text */
+  --color-text-body: #333333;      /* body copy */
+  --color-text-muted: #555555;     /* secondary text (7.4:1) */
+  --color-text-tertiary: #737373;  /* meta text, captions (4.7:1) - lowest grey for meaningful text */
+  --color-text-subtle: #999999;    /* placeholders, disabled, decorative only (2.8:1 - not for content) */
+  --color-text-inverse: #ffffff;
+
+  /* ---------- Surfaces ---------- */
+  --color-bg: #fcfcff;             /* app background base (under the aurora) */
+  --color-bg-alt: #f5f6fa;         /* alternative page / well background */
+  --color-surface: #ffffff;        /* cards, panels, inputs */
+  --color-surface-muted: #fafafa;  /* nested panels, table header rows */
+  --color-surface-tint: var(--color-brand-50);
+  --color-surface-tint-strong: var(--color-brand-100);
+  --color-overlay: rgba(10, 30, 29, 0.42); /* modal scrim */
+
+  /* ---------- Borders ---------- */
+  --color-border: #e0e0e0;         /* inputs, card outlines */
+  --color-border-subtle: #ececec;  /* dividers inside cards */
+  --color-border-strong: #cccccc;  /* hovered inputs */
+  --color-border-brand: var(--color-brand-200);
+
+  /* ---------- Feedback ---------- */
+  --color-danger: #c0392b;         /* danger text + danger button fill (white text 5.4:1) */
+  --color-danger-strong: #e74c3c;  /* icons, hover accents (not for small text) */
+  --color-danger-bg: #fdf2f1;
+  --color-danger-border: #f0c0bc;
+  --color-warning: #e8a020;        /* icon / bar fill only */
+  --color-warning-text: #8a5a00;   /* warning text on --color-warning-bg */
+  --color-warning-bg: #fff1d6;
+  --color-success: var(--color-brand-900);   /* success uses the brand teal */
+  --color-success-bg: var(--color-brand-100);
+  --color-info: var(--color-brand-900);
+  --color-info-bg: var(--color-brand-50);
+
+  /* Legacy pale-yellow (auth screens / ButtonYellow). Do not use on new UI. */
+  --color-legacy-yellow: #fffbd8;
+  --color-legacy-yellow-hover: #f0eccc;
+
+  /* ---------- Spacing (4px grid; name = multiple of 4) ---------- */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;    /* minimum gap between glass controls */
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---------- Radius ---------- */
+  --radius-xs: 6px;
+  --radius-sm: 8px;      /* inputs, small buttons */
+  --radius-md: 12px;     /* list items, small cards */
+  --radius-lg: 14px;     /* sections, panels */
+  --radius-xl: 18px;     /* dashboard cards */
+  --radius-2xl: 24px;    /* modals, sheets */
+  --radius-pill: 999px;  /* buttons, chips, segmented controls, nav pills */
+  --radius-circle: 50%;
+
+  /* ---------- Shadows (soft, low contrast) ---------- */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 15px rgba(0, 0, 0, 0.08);      /* default card */
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.1);      /* raised / hover card */
+  --shadow-xl: 0 24px 60px rgba(0, 0, 0, 0.18);     /* modal */
+  --shadow-brand: 0 6px 18px rgba(99, 233, 226, 0.4);   /* turquoise glow for primary CTAs */
+  --shadow-mint: 0 3px 8px rgba(125, 212, 199, 0.4);
+
+  /* ---------- Typography ---------- */
+  --font-sans: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono: source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
+
+  --font-regular: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+  --font-extrabold: 800;  /* page titles, key numbers */
+
+  --text-xs: 0.75rem;     /* 12px - badges, captions */
+  --text-sm: 0.875rem;    /* 14px - meta, labels, table cells */
+  --text-base: 1rem;      /* 16px - body, inputs, buttons */
+  --text-lg: 1.125rem;    /* 18px - card titles */
+  --text-xl: 1.25rem;     /* 20px - section titles (fixed) */
+  --text-2xl: 1.5rem;     /* 24px - modal titles */
+  --text-title: clamp(1.5rem, 1.1rem + 1.8vw, 2.25rem);     /* page title: 24px @375 -> 36px desktop */
+  --text-section: clamp(1.125rem, 1rem + 0.6vw, 1.5rem);    /* section heading: 18px -> 24px */
+  --text-display: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem);   /* hero numbers */
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-normal: 1.5;
+
+  /* ---------- Controls ---------- */
+  --control-h-sm: 32px;   /* dense inline controls only - never the only tap target on touch */
+  --control-h-md: 40px;   /* default control row */
+  --control-h-lg: 48px;   /* primary actions, mobile forms */
+  --touch-target: 44px;   /* minimum on coarse pointers */
+  --control-gap: var(--space-2); /* min spacing between adjacent glass controls */
+
+  /* ---------- Z-index ----------
+     Nav sits LOW (60) on purpose: existing page modals use z-index 100-2000
+     and must cover the bottom tab bar. Never put page content above 59
+     unless it is an overlay. */
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 30;
+  --z-sticky: 40;         /* page-level sticky headers / action bars */
+  --z-nav: 60;            /* NavBar top bar + bottom tab bar */
+  --z-overlay: 1000;      /* modal scrims */
+  --z-modal: 1010;
+  --z-popover: 1100;
+  --z-toast: 1200;
+
+  /* ---------- Motion ---------- */
+  --duration-instant: 80ms;
+  --duration-fast: 140ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  /* ---------- Liquid glass (chrome & controls only - see DESIGN_SYSTEM.md) ---------- */
+  --glass-fill: rgba(255, 255, 255, 0.62);
+  --glass-fill-strong: rgba(255, 255, 255, 0.82);         /* modals, sheets, menus over busy content */
+  --glass-fill-tint: rgba(216, 245, 243, 0.58);           /* brand-tinted glass (active pills, highlights) */
+  --glass-fill-fallback: rgba(252, 252, 255, 0.97);       /* used when backdrop-filter / transparency is unavailable */
+  --glass-fill-tint-fallback: #e6f8f6;
+  --glass-border: rgba(255, 255, 255, 0.72);              /* inner light rim */
+  --glass-edge: rgba(15, 70, 66, 0.09);                   /* outer hairline so glass reads on near-white */
+  --glass-blur: 18px;
+  --glass-blur-strong: 28px;
+  --glass-saturate: 180%;
+  --glass-backdrop: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  --glass-backdrop-strong: blur(var(--glass-blur-strong)) saturate(var(--glass-saturate));
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 8px 24px rgba(16, 64, 61, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --glass-shadow-lg: 0 18px 48px rgba(16, 64, 61, 0.14), 0 2px 6px rgba(0, 0, 0, 0.05);
+
+  /* App background aurora (very subtle turquoise / mint wash) */
+  --aurora:
+    radial-gradient(60vmax 45vmax at 0% 0%, rgba(99, 233, 226, 0.16), transparent 60%),
+    radial-gradient(50vmax 40vmax at 100% 10%, rgba(125, 212, 199, 0.14), transparent 62%),
+    radial-gradient(55vmax 45vmax at 80% 100%, rgba(192, 238, 235, 0.22), transparent 60%),
+    radial-gradient(45vmax 35vmax at 10% 90%, rgba(216, 245, 243, 0.35), transparent 60%);
+
+  /* ---------- Layout ---------- */
+  --layout-max: 1240px;          /* content max width (matches Home) */
+  --layout-max-narrow: 880px;    /* forms, detail pages */
+  --page-gutter: 2.5rem;         /* 40px desktop -> 24px tablet -> 16px mobile */
+  --page-pad-top: 2rem;
+  --page-pad-bottom: 3rem;
+  --section-gap: 1.75rem;        /* vertical rhythm between page sections */
+  --card-pad: 1.5rem;            /* 24px -> 16px on mobile */
+
+  --navbar-h: 72px;              /* desktop top bar height (56px on mobile) */
+  --bottom-bar-h: 64px;          /* mobile bottom tab bar height, excluding safe area */
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+
+  /* Space reserved at the bottom of the viewport by the mobile tab bar.
+     0 everywhere except <=768px on pages that render <NavBar/>
+     (set in global.css). Use for anything position: fixed/sticky at bottom:
+       bottom: calc(var(--bottom-nav-offset) + var(--space-4)); */
+  --bottom-nav-offset: 0px;
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --page-gutter: 1.5rem;
+    --navbar-h: 64px;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --page-gutter: 1rem;
+    --page-pad-top: 1.25rem;
+    --page-pad-bottom: 2rem;
+    --section-gap: 1.25rem;
+    --card-pad: 1rem;
+    --navbar-h: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0ms;
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-fill: var(--glass-fill-fallback);
+    --glass-fill-strong: var(--glass-fill-fallback);
+    --glass-fill-tint: var(--glass-fill-tint-fallback);
+    --glass-backdrop: none;
+    --glass-backdrop-strong: none;
+  }
+}
+
+/* Browsers without backdrop-filter get opaque glass automatically */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-fill: var(--glass-fill-fallback);
+    --glass-fill-strong: var(--glass-fill-fallback);
+    --glass-fill-tint: var(--glass-fill-tint-fallback);
+  }
+}
