@@ -219,10 +219,10 @@
   outline: none;
 }
 
+/* The title is focused programmatically on step changes (for screen readers);
+   it is not interactive, so it shows no ring. */
 .auth-title:focus-visible {
-  outline: 2px solid var(--color-brand-600);
-  outline-offset: 4px;
-  border-radius: var(--radius-xs);
+  outline: none;
 }
 
 .auth-info {
