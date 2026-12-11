@@ -83,9 +83,9 @@ const TYPE_ICONS = {
 };
 
 const SearchIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="10.5" cy="10.5" r="6.5" stroke="#999" strokeWidth="1.8" />
-    <path d="M15.5 15.5L20 20" stroke="#999" strokeWidth="1.8" strokeLinecap="round" />
+  <svg className="atv-search-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" strokeWidth="1.8" />
+    <path d="M15.5 15.5L20 20" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
   </svg>
 );
 
@@ -215,43 +215,56 @@ function ActivitiesMainPage() {
   };
 
   return (
-    <div className="atv-page">
+    <div className="ds-page atv-page">
       <Navbar activePage="activities" />
 
-      <main className="atv-content">
+      <main className="ds-container atv-content">
         {/* Header */}
-        <div className="atv-header">
-          <div>
-            <h1 className="atv-title">Atividades</h1>
-            <p className="atv-subtitle">Gerencie cadernos, grupos e atividades</p>
+        <header className="ds-page-header atv-header">
+          <div className="ds-page-header__text atv-header-text">
+            <h1 className="ds-page-header__title">Atividades</h1>
+            <p className="ds-page-header__subtitle">Gerencie cadernos, grupos e atividades</p>
           </div>
 
-          <div className="atv-create-wrapper" ref={createRef}>
-            <button
-              className="atv-create-btn"
-              onClick={() => setIsCreateOpen(!isCreateOpen)}
-            >
-              <span className="atv-create-plus">+</span>
-              Criar novo conteúdo
-              <svg width="12" height="8" viewBox="0 0 13 8" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M0.5 0.5L6.5 6.5L12.5 0.5" stroke="currentColor" strokeLinecap="round" />
-              </svg>
-            </button>
-            {isCreateOpen && (
-              <div className="atv-create-menu">
-                <button onClick={() => handleCreateNavigate("/addNotebook")}>
-                  Criar Caderno
-                </button>
-                <button onClick={() => handleCreateNavigate("/GroupActivities")}>
-                  Criar Grupo de Atividades
-                </button>
-                <button onClick={() => handleCreateNavigate("/CreateNewActivitie")}>
-                  Criar Atividade
-                </button>
-              </div>
-            )}
+          <div className="ds-page-header__actions atv-header-actions">
+            <div className="atv-create-wrapper" ref={createRef}>
+              <button
+                type="button"
+                className={`ds-btn ds-btn--primary atv-create-btn ${isCreateOpen ? "is-open" : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={isCreateOpen}
+                onClick={() => setIsCreateOpen(!isCreateOpen)}
+              >
+                <span className="atv-create-plus" aria-hidden="true">+</span>
+                Criar novo conteúdo
+                <svg
+                  className="atv-create-chevron"
+                  width="12"
+                  height="8"
+                  viewBox="0 0 13 8"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                >
+                  <path d="M0.5 0.5L6.5 6.5L12.5 0.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              </button>
+              {isCreateOpen && (
+                <div className="atv-create-menu" role="menu">
+                  <button type="button" role="menuitem" onClick={() => handleCreateNavigate("/addNotebook")}>
+                    Criar Caderno
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => handleCreateNavigate("/GroupActivities")}>
+                    Criar Grupo de Atividades
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => handleCreateNavigate("/CreateNewActivitie")}>
+                    Criar Atividade
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        </header>
 
         {/* Busca */}
         <div className="atv-search-box">
@@ -260,17 +273,21 @@ function ActivitiesMainPage() {
             type="text"
             className="atv-search-input"
             placeholder="Buscar caderno, grupo ou atividade..."
+            aria-label="Buscar caderno, grupo ou atividade..."
             value={searchTerm}
             onChange={(e) => changeSearch(e.target.value)}
           />
         </div>
 
-        {/* Chips de filtro */}
-        <div className="atv-filters">
+        {/* Filtros */}
+        <div className="ds-segmented atv-filters" role="tablist" aria-label="Filtrar por tipo">
           {FILTERS.map((filter) => (
             <button
               key={filter.key}
-              className={`atv-filter-chip ${activeFilter === filter.key ? "active" : ""}`}
+              type="button"
+              role="tab"
+              aria-selected={activeFilter === filter.key}
+              className={`ds-segmented__item ${activeFilter === filter.key ? "is-active" : ""}`}
               onClick={() => changeFilter(filter.key)}
             >
               {filter.label}
@@ -280,25 +297,30 @@ function ActivitiesMainPage() {
 
         {/* Grid de cards */}
         {loading ? (
-          <div className="atv-grid">
+          <div className="atv-grid" aria-busy="true">
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <div className="atv-card atv-card-skeleton" key={i}>
-                <div className="atv-skeleton atv-skeleton-header" />
+                <div className="atv-card-header atv-skeleton-header">
+                  <span className="ds-skeleton atv-skeleton-icon" />
+                </div>
                 <div className="atv-card-body">
-                  <div className="atv-skeleton atv-skeleton-text" style={{ width: "60%" }} />
-                  <div className="atv-skeleton atv-skeleton-text" style={{ width: "85%" }} />
+                  <span className="ds-skeleton ds-skeleton--text" style={{ width: "60%" }} />
+                  <span className="ds-skeleton ds-skeleton--text" style={{ width: "85%" }} />
                 </div>
               </div>
             ))}
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="atv-empty">
-            <p>Nenhum conteúdo encontrado</p>
-            <span>
+          <div className="ds-empty">
+            <div className="ds-empty__icon">
+              <TaskIcon />
+            </div>
+            <h3 className="ds-empty__title">Nenhum conteúdo encontrado</h3>
+            <p className="ds-empty__text">
               {items.length === 0
                 ? 'Clique em "Criar novo conteúdo" para começar'
                 : "Tente ajustar a busca ou os filtros"}
-            </span>
+            </p>
           </div>
         ) : (
           <div className="atv-grid">
@@ -313,16 +335,20 @@ function ActivitiesMainPage() {
                 <div className="atv-card-body">
                   <h3 className="atv-card-title">{item.title}</h3>
                   <p className="atv-card-desc">{item.subtitle}</p>
-                  <div className="atv-card-tags">
-                    {item.categories.map((cat) => (
-                      <span className="atv-card-tag" key={cat}>
-                        {categoryMap[cat] || cat}
-                      </span>
-                    ))}
-                  </div>
                   <div className="atv-card-footer">
-                    <span className="atv-card-type">{TYPE_LABELS[item.type]}</span>
-                    <button className="atv-card-details-btn" onClick={() => handleDetails(item)}>
+                    <div className="atv-card-meta">
+                      {item.categories.map((cat) => (
+                        <span className="ds-badge ds-badge--neutral" key={cat}>
+                          {categoryMap[cat] || cat}
+                        </span>
+                      ))}
+                      <span className="atv-card-type">{TYPE_LABELS[item.type]}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="ds-btn ds-btn--sm atv-card-details-btn"
+                      onClick={() => handleDetails(item)}
+                    >
                       Ver Detalhes
                     </button>
                   </div>

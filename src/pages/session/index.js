@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios"; // Importando axios igual na Home
 import "./style.css";
-import iconArrowLeft from "../../assets/images/seta_icon_esquerda.png";
 import patientAvatar from "../../assets/images/icon_random.png";
-import iconSeta from "../../assets/images/seta_icon.png";
 import SearchBar from "../../components/ui/SearchBar/Search";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/ui/NavBar/index.js";
+import PageTurner from "../../components/ui/PageTurner";
+import SessionFlowHeader from "./SessionFlowHeader";
 function SessionPage() {
   const navigate = useNavigate();
 
@@ -98,149 +98,85 @@ function SessionPage() {
   );
   const totalPages = Math.ceil(filteredPatients.length / itemsPerPage);
 
-  // Controles
-  const goToNextPage = (e) => {
-    e.preventDefault();
-    if (currentPage < totalPages) setCurrentPage(currentPage + 1);
-  };
-
-  const goToPrevPage = (e) => {
-    e.preventDefault();
-    if (currentPage > 1) setCurrentPage(currentPage - 1);
-  };
-
-  const paginate = (e, pageNumber) => {
-    e.preventDefault();
-    setCurrentPage(pageNumber);
-  };
-
   return (
-    <div className="dashboard-container">
+    <div className="ds-page sflow-page sess-page">
       <Navbar activePage="activities" />
 
-      <main className="session-main-content">
-        <div className="session-container">
-          <a href="/Home" className="back-arrow-link">
-            <img src={iconArrowLeft} alt="Voltar" className="back-arrow-icon" />
-          </a>
+      <main className="ds-container ds-container--narrow sflow-main">
+        <SessionFlowHeader
+          step={1}
+          title="Sessão de atendimento"
+          subtitle="Selecione o paciente que realizará a sessão"
+          back={{ href: "/Home" }}
+        >
+          <SearchBar
+            searchTerm={searchTerm}
+            setSearchTerm={(value) => {
+              setSearchTerm(value);
+              setCurrentPage(1);
+            }}
+            placeholder="Selecione o paciente..."
+            onFilterClick={handleFilterAction}
+          />
+        </SessionFlowHeader>
 
-          <div className="session-header-top">
-            <h1>Sessão de atendimento</h1>
-
-            <div className="search-filter-group">
-              <SearchBar
-                searchTerm={searchTerm}
-                setSearchTerm={(value) => {
-                  setSearchTerm(value);
-                  setCurrentPage(1);
-                }}
-                placeholder="Selecione o paciente..."
-                onFilterClick={handleFilterAction}
-              />
-            </div>
-          </div>
-
-          <div className="select-patient">
-            <h2 className="session-subtitle-session">
-              Selecione o paciente que realizará a sessão
-            </h2>
-
-            {loading ? (
-              <p style={{ textAlign: "center", color: "#666" }}>
-                Carregando alunos...
-              </p>
-            ) : (
-              <div className="patient-card-list">
-                {currentItems.length > 0 ? (
-                  currentItems.map((patient) => (
-                    <div
-                      key={patient.id}
-                      className="patient-list-item-card"
-                      onClick={() => handlePatientClick(patient.id)}
-                      style={{ cursor: "pointer" }}
-                    >
+        <div className="sflow-body">
+          {loading ? (
+            <p className="sflow-status">Carregando alunos...</p>
+          ) : currentItems.length > 0 ? (
+            <ul className="sflow-list">
+              {currentItems.map((patient) => (
+                <li key={patient.id}>
+                  <button
+                    type="button"
+                    className="sflow-option"
+                    onClick={() => handlePatientClick(patient.id)}
+                  >
+                    <span className="sflow-option__media sflow-option__media--avatar">
                       <img
                         src={patient.photoUrl || patientAvatar}
-                        alt={`Avatar de ${patient.name}`}
-                        className="patient-avatar"
+                        alt=""
                         onError={(e) => {
                           e.currentTarget.src = patientAvatar;
                         }}
                       />
-                      <div className="patient-card-info">
-                        <h3>{patient.name}</h3>
-                        <p>{patient.age} anos</p>
-                        <p className="patient-status">{patient.status}</p>
-                      </div>
-
-                      <div className="patient-card-action">
-                        <img src={iconSeta} alt="Avançar" className="seta" />
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p style={{ textAlign: "center", marginTop: "20px" }}>
-                    {searchTerm
-                      ? "Nenhum aluno encontrado com esse nome."
-                      : "Nenhum aluno cadastrado."}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Paginação */}
-          {!loading && filteredPatients.length > 0 && (
-            <div className="pagination-controls">
-              <button
-                type="button"
-                className={`page-arrow ${currentPage === 1 ? "disabled" : ""}`}
-                onClick={goToPrevPage}
-                style={{
-                  pointerEvents: currentPage === 1 ? "none" : "auto",
-                  opacity: currentPage === 1 ? 0.5 : 1,
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                &lt;
-              </button>
-
-              {Array.from({ length: totalPages }, (_, index) => (
-                <button
-                  key={index + 1}
-                  type="button"
-                  className={`page-number ${
-                    currentPage === index + 1 ? "active" : ""
-                  }`}
-                  onClick={(e) => paginate(e, index + 1)}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                  }}
-                >
-                  {index + 1}
-                </button>
+                    </span>
+                    <span className="sflow-option__body">
+                      <span className="sflow-option__title">{patient.name}</span>
+                      <span className="sflow-option__meta">{patient.age} anos</span>
+                      <span className="ds-badge">{patient.status}</span>
+                    </span>
+                    <svg
+                      className="sflow-option__chevron"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </button>
+                </li>
               ))}
+            </ul>
+          ) : (
+            <p className="sflow-status">
+              {searchTerm
+                ? "Nenhum aluno encontrado com esse nome."
+                : "Nenhum aluno cadastrado."}
+            </p>
+          )}
 
-              <button
-                type="button"
-                className={`page-arrow ${
-                  currentPage === totalPages ? "disabled" : ""
-                }`}
-                onClick={goToNextPage}
-                style={{
-                  pointerEvents: currentPage === totalPages ? "none" : "auto",
-                  opacity: currentPage === totalPages ? 0.5 : 1,
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                &gt;
-              </button>
+          {!loading && filteredPatients.length > 0 && (
+            <div className="sflow-pager">
+              <PageTurner
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
             </div>
           )}
         </div>

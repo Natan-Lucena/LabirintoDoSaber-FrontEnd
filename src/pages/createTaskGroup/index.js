@@ -1,11 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
 import AiAssistantModal from "./AiAssistantModal.js";
 import iconBack from "../../assets/images/seta_icon_esquerda.png";
-import iconSave from "../../assets/images/icon-salvar.png";
 import iconTrash from "../../assets/images/trash.png";
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
@@ -45,9 +44,9 @@ const SparkleIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path
       d="M12 3L13.8 8.2L19 10L13.8 11.8L12 17L10.2 11.8L5 10L10.2 8.2L12 3Z"
-      fill="#008D85"
+      fill="currentColor"
     />
-    <path d="M19 15L19.9 17.1L22 18L19.9 18.9L19 21L18.1 18.9L16 18L18.1 17.1L19 15Z" fill="#008D85" />
+    <path d="M19 15L19.9 17.1L22 18L19.9 18.9L19 21L18.1 18.9L16 18L18.1 17.1L19 15Z" fill="currentColor" />
   </svg>
 );
 
@@ -60,6 +59,14 @@ function CreateTaskGroupPage() {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const errorRef = useRef(null);
+
+  // Garante que o aviso de erro fique visível quando o usuário salva no rodapé.
+  useEffect(() => {
+    if (errorMsg && errorRef.current) {
+      errorRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [errorMsg]);
 
   // ── Mutações de atividades / alternativas ──────────────────────────────────
 
@@ -275,41 +282,50 @@ function CreateTaskGroupPage() {
   };
 
   return (
-    <div className="tg-page">
+    <div className="ds-page tg-page">
       <Navbar activePage="activities" />
 
-      <div className="tg-content">
-        {/* Topbar */}
-        <div className="tg-topbar">
-          <div className="tg-topbar-left">
-            <button className="tg-back-btn" onClick={() => navigate("/activitiesMain")}>
-              <img src={iconBack} alt="Voltar" />
+      <main className="ds-container ds-container--narrow tg-content">
+        <header className="ds-page-header tg-header">
+          <div className="ds-page-header__text tg-header-text">
+            <button
+              type="button"
+              className="tg-back-btn"
+              aria-label="Voltar"
+              onClick={() => navigate("/activitiesMain")}
+            >
+              <img src={iconBack} alt="" />
             </button>
-            <h1 className="tg-page-title">Criar Grupo de Atividades</h1>
+            <div className="tg-header-copy">
+              <h1 className="ds-page-header__title">Criar Grupo de Atividades</h1>
+            </div>
           </div>
-          <button className="tg-save-btn" onClick={handleSave} disabled={saving}>
-            <img src={iconSave} alt="Salvar" />
-            {saving ? "Salvando..." : "Salvar"}
-          </button>
-        </div>
+        </header>
 
-        {errorMsg && <div className="tg-form-error">{errorMsg}</div>}
+        {errorMsg && (
+          <div className="tg-form-error" role="alert" ref={errorRef}>
+            {errorMsg}
+          </div>
+        )}
 
         {/* Informações do grupo */}
-        <div className="tg-section">
+        <section className="ds-card tg-section">
           <h2 className="tg-section-title">Informações do Grupo</h2>
           <div className="tg-field">
-            <label className="tg-label">Nome do grupo de atividades *</label>
+            <label className="ds-label tg-label" htmlFor="tg-group-name">
+              Nome do grupo de atividades *
+            </label>
             <input
+              id="tg-group-name"
               type="text"
-              className="tg-form-input"
+              className="ds-input tg-form-input"
               placeholder="Ex: Fonemas Funcionais"
               value={name}
               maxLength={200}
               onChange={(e) => setName(e.target.value)}
             />
           </div>
-        </div>
+        </section>
 
         {/* Categorias */}
         <div className="tg-categories">
@@ -319,33 +335,49 @@ function CreateTaskGroupPage() {
               className={`tg-category-tile ${selectedCategory === cat.value ? "selected" : ""}`}
               style={{ backgroundColor: cat.color }}
               onClick={() => setSelectedCategory(cat.value)}
+              aria-pressed={selectedCategory === cat.value}
               type="button"
             >
-              <span className="tg-category-icon">{cat.icon}</span>
+              <span className="tg-category-icon" aria-hidden="true">
+                {cat.icon}
+              </span>
               <span className="tg-category-label">{cat.label}</span>
             </button>
           ))}
         </div>
 
         {/* Perguntas */}
-        <div className="tg-section">
+        <section className="ds-card tg-section">
           <div className="tg-questions-header">
             <h2 className="tg-section-title">Perguntas ({includedTasks.length})</h2>
             <div className="tg-questions-actions">
-              <button className="tg-ai-btn" onClick={() => setIsAiModalOpen(true)}>
+              <button
+                type="button"
+                className="ds-btn ds-btn--secondary tg-ai-btn"
+                onClick={() => setIsAiModalOpen(true)}
+              >
                 <SparkleIcon />
                 Gerar com IA
               </button>
-              <button className="tg-add-task-btn" onClick={addManualTask}>
+              <button
+                type="button"
+                className="ds-btn ds-btn--mint tg-add-task-btn"
+                onClick={addManualTask}
+              >
                 + Adicionar Atividade
               </button>
             </div>
           </div>
 
           {tasks.length === 0 ? (
-            <div className="tg-questions-empty">
-              <p>Nenhuma pergunta adicionada</p>
-              <span>Clique em "Adicionar Atividade" ou gere com IA para começar</span>
+            <div className="ds-empty tg-questions-empty">
+              <div className="ds-empty__icon" aria-hidden="true">
+                <SparkleIcon />
+              </div>
+              <p className="ds-empty__title">Nenhuma pergunta adicionada</p>
+              <span className="ds-empty__text">
+                Clique em "Adicionar Atividade" ou gere com IA para começar
+              </span>
             </div>
           ) : (
             <div className="tg-questions-list">
@@ -356,7 +388,9 @@ function CreateTaskGroupPage() {
                 >
                   <div className="tg-question-top">
                     <span className="tg-question-label">Pergunta {index + 1}</span>
-                    {task.source === "ai" && <span className="tg-ai-badge">✦ Gerada por IA</span>}
+                    {task.source === "ai" && (
+                      <span className="ds-badge tg-ai-badge">✦ Gerada por IA</span>
+                    )}
                     <div className="tg-question-top-actions">
                       {task.source === "ai" && (
                         <label className="tg-include-label">
@@ -371,43 +405,47 @@ function CreateTaskGroupPage() {
                         </label>
                       )}
                       <button
+                        type="button"
                         className="tg-remove-task-btn"
                         onClick={() => removeTask(task._localId)}
                         title="Remover pergunta"
+                        aria-label="Remover pergunta"
                       >
-                        <img src={iconTrash} alt="Remover" />
+                        <img src={iconTrash} alt="" />
                       </button>
                     </div>
                   </div>
 
                   <input
                     type="text"
-                    className="tg-form-input"
+                    className="ds-input tg-form-input"
                     placeholder="Digite o enunciado da atividade..."
+                    aria-label={`Enunciado da pergunta ${index + 1}`}
                     value={task.prompt}
                     onChange={(e) => updateTask(task._localId, "prompt", e.target.value)}
                   />
 
                   <div className="tg-alternatives-section">
-                    <label className="tg-label">
-                      Alternativas (marque a correta) *
-                    </label>
+                    <span className="ds-label tg-label">Alternativas (marque a correta) *</span>
                     <div className="tg-alternatives-list">
                       {task.alternatives.map((alt, altIdx) => (
                         <div key={alt._localId} className="tg-alternative-row">
-                          <input
-                            type="radio"
-                            name={`correct-${task._localId}`}
-                            checked={alt.isCorrect}
-                            onChange={() =>
-                              markCorrectAlternative(task._localId, alt._localId)
-                            }
-                            title="Alternativa correta"
-                          />
+                          <label className="tg-alternative-radio">
+                            <input
+                              type="radio"
+                              name={`correct-${task._localId}`}
+                              checked={alt.isCorrect}
+                              onChange={() =>
+                                markCorrectAlternative(task._localId, alt._localId)
+                              }
+                              aria-label={`Alternativa ${altIdx + 1} correta`}
+                            />
+                          </label>
                           <input
                             type="text"
-                            className="tg-form-input tg-alternative-input"
+                            className="ds-input tg-form-input tg-alternative-input"
                             placeholder={`Alternativa ${altIdx + 1}`}
+                            aria-label={`Texto da alternativa ${altIdx + 1}`}
                             value={alt.text}
                             onChange={(e) =>
                               updateAlternativeText(
@@ -418,17 +456,20 @@ function CreateTaskGroupPage() {
                             }
                           />
                           <button
+                            type="button"
                             className="tg-remove-alt-btn"
                             onClick={() => removeAlternative(task._localId, alt._localId)}
                             title="Remover alternativa"
+                            aria-label="Remover alternativa"
                           >
-                            <img src={iconTrash} alt="Remover" />
+                            <img src={iconTrash} alt="" />
                           </button>
                         </div>
                       ))}
                     </div>
                     <button
-                      className="tg-add-alt-btn"
+                      type="button"
+                      className="ds-btn ds-btn--ghost ds-btn--sm tg-add-alt-btn"
                       onClick={() => addTaskAlternative(task._localId)}
                     >
                       + Adicionar Alternativa
@@ -436,14 +477,17 @@ function CreateTaskGroupPage() {
                   </div>
 
                   <div className="tg-media-section">
-                    <label className="tg-label">Mídia (opcional)</label>
+                    <span className="ds-label tg-label">Mídia (opcional)</span>
                     <div className="tg-media-controls">
                       {task.imageFile ? (
                         <span className="tg-media-badge">
-                          🖼️ Imagem anexada
+                          <span className="tg-media-badge-text">🖼️ Imagem anexada</span>
                           <button
+                            type="button"
+                            className="tg-media-remove"
                             onClick={() => removeMedia(task._localId, "image")}
                             title="Remover imagem"
+                            aria-label="Remover imagem"
                           >
                             ×
                           </button>
@@ -467,10 +511,13 @@ function CreateTaskGroupPage() {
                       )}
                       {task.audioFile ? (
                         <span className="tg-media-badge">
-                          🎵 Áudio anexado
+                          <span className="tg-media-badge-text">🎵 Áudio anexado</span>
                           <button
+                            type="button"
+                            className="tg-media-remove"
                             onClick={() => removeMedia(task._localId, "audio")}
                             title="Remover áudio"
+                            aria-label="Remover áudio"
                           >
                             ×
                           </button>
@@ -496,10 +543,26 @@ function CreateTaskGroupPage() {
                   </div>
                 </div>
               ))}
+
+              <button type="button" className="tg-add-more-btn" onClick={addManualTask}>
+                + Adicionar Atividade
+              </button>
             </div>
           )}
+        </section>
+
+        <div className="ds-action-bar tg-action-bar">
+          <button
+            type="button"
+            className="ds-btn ds-btn--primary ds-btn--lg"
+            onClick={handleSave}
+            disabled={saving}
+            aria-busy={saving}
+          >
+            {saving ? "Salvando..." : "Salvar"}
+          </button>
         </div>
-      </div>
+      </main>
 
       <AiAssistantModal
         isOpen={isAiModalOpen}

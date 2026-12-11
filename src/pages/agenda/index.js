@@ -131,71 +131,88 @@ function AppointmentModal({ mode, appointment, students, defaultDate, onClose, o
   };
 
   return (
-    <div className="agenda-modal-overlay" onClick={onClose}>
-      <div className="agenda-modal-box" onClick={(e) => e.stopPropagation()}>
-        <h2 className="agenda-modal-title">{titles[mode]}</h2>
+    <div className="ds-modal-overlay" onClick={onClose}>
+      <div
+        className="ds-modal agenda-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="agenda-modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="ds-modal__header">
+          <h2 id="agenda-modal-title" className="ds-modal__title">{titles[mode]}</h2>
+          <button type="button" className="ds-modal__close" aria-label="Fechar" onClick={onClose}>
+            ×
+          </button>
+        </div>
 
-        <form onSubmit={handleSubmit}>
-          {!isReschedule && (
-            <div className="agenda-field">
-              <label className="agenda-field-label">Aluno</label>
-              <select
-                className="agenda-field-input"
-                value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
-                disabled={isEdit}
-              >
-                <option value="">Selecione o aluno...</option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+        <form className="agenda-modal-form" onSubmit={handleSubmit}>
+          <div className="ds-modal__body">
+            {!isReschedule && (
+              <div className="ds-field">
+                <label className="ds-label" htmlFor="agenda-field-student">Aluno</label>
+                <select
+                  id="agenda-field-student"
+                  className="ds-select"
+                  value={studentId}
+                  onChange={(e) => setStudentId(e.target.value)}
+                  disabled={isEdit}
+                >
+                  <option value="">Selecione o aluno...</option>
+                  {students.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
-          <div className="agenda-field-row">
-            <div className="agenda-field">
-              <label className="agenda-field-label">Data</label>
-              <input
-                type="date"
-                className="agenda-field-input"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
+            <div className="agenda-modal-row">
+              <div className="ds-field">
+                <label className="ds-label" htmlFor="agenda-field-date">Data</label>
+                <input
+                  id="agenda-field-date"
+                  type="date"
+                  className="ds-input"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </div>
+              <div className="ds-field">
+                <label className="ds-label" htmlFor="agenda-field-time">Horário</label>
+                <input
+                  id="agenda-field-time"
+                  type="time"
+                  className="ds-input"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                />
+              </div>
             </div>
-            <div className="agenda-field">
-              <label className="agenda-field-label">Horário</label>
-              <input
-                type="time"
-                className="agenda-field-input"
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-              />
-            </div>
+
+            {!isReschedule && (
+              <div className="ds-field">
+                <label className="ds-label" htmlFor="agenda-field-obs">Observação (opcional)</label>
+                <textarea
+                  id="agenda-field-obs"
+                  className="ds-textarea"
+                  placeholder="Ex: Trazer caderno de exercícios"
+                  value={observation}
+                  onChange={(e) => setObservation(e.target.value)}
+                  rows={3}
+                />
+              </div>
+            )}
+
+            {error && <p className="ds-field__error agenda-modal-error" role="alert">{error}</p>}
           </div>
 
-          {!isReschedule && (
-            <div className="agenda-field">
-              <label className="agenda-field-label">Observação (opcional)</label>
-              <textarea
-                className="agenda-field-input agenda-field-textarea"
-                placeholder="Ex: Trazer caderno de exercícios"
-                value={observation}
-                onChange={(e) => setObservation(e.target.value)}
-                rows={3}
-              />
-            </div>
-          )}
-
-          {error && <p className="agenda-modal-error">{error}</p>}
-
-          <div className="agenda-modal-actions">
-            <button type="button" className="agenda-modal-cancel" onClick={onClose}>
+          <div className="ds-modal__footer">
+            <button type="button" className="ds-btn ds-btn--secondary" onClick={onClose}>
               Cancelar
             </button>
-            <button type="submit" className="agenda-modal-save" disabled={saving}>
+            <button type="submit" className="ds-btn ds-btn--primary" disabled={saving}>
               {saving ? "Salvando..." : "Salvar"}
             </button>
           </div>
@@ -208,18 +225,31 @@ function AppointmentModal({ mode, appointment, students, defaultDate, onClose, o
 function DeleteModal({ target, onClose, onConfirm }) {
   if (!target) return null;
   return (
-    <div className="agenda-modal-overlay" onClick={onClose}>
-      <div className="agenda-modal-box" onClick={(e) => e.stopPropagation()}>
-        <h2 className="agenda-modal-title">Excluir Agendamento</h2>
-        <p className="agenda-modal-desc">
-          Tem certeza que deseja excluir o agendamento de "{target.studentName}"?
-          Esta ação não pode ser desfeita.
-        </p>
-        <div className="agenda-modal-actions">
-          <button className="agenda-modal-cancel" onClick={onClose}>
+    <div className="ds-modal-overlay" onClick={onClose}>
+      <div
+        className="ds-modal ds-modal--sm agenda-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="agenda-delete-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="ds-modal__header">
+          <h2 id="agenda-delete-title" className="ds-modal__title">Excluir Agendamento</h2>
+          <button type="button" className="ds-modal__close" aria-label="Fechar" onClick={onClose}>
+            ×
+          </button>
+        </div>
+        <div className="ds-modal__body">
+          <p className="agenda-modal-desc">
+            Tem certeza que deseja excluir o agendamento de "{target.studentName}"?
+            Esta ação não pode ser desfeita.
+          </p>
+        </div>
+        <div className="ds-modal__footer">
+          <button type="button" className="ds-btn ds-btn--secondary" onClick={onClose}>
             Cancelar
           </button>
-          <button className="agenda-modal-delete" onClick={onConfirm}>
+          <button type="button" className="ds-btn ds-btn--danger" onClick={onConfirm}>
             Excluir
           </button>
         </div>
@@ -316,60 +346,45 @@ function AgendaPage() {
   };
 
   return (
-    <div className="agenda-page">
+    <div className="ds-page agenda-page">
       <Navbar activePage="dashboard" />
 
-      <div className="agenda-content">
-        <div className="agenda-title-row">
-          <button className="agenda-back-btn" onClick={() => navigate("/home")}>
-            <img src={backIcon} alt="Voltar" />
-          </button>
-          <h1 className="agenda-title">Agenda de Atendimentos</h1>
-        </div>
-
-        <div className="agenda-layout">
-          {/* Coluna esquerda */}
-          <aside className="agenda-sidebar">
-            <div className="agenda-card agenda-calendar-card">
-              <MiniCalendar
-                selectedDate={selectedDate}
-                onSelectDate={setSelectedDate}
-                markedDates={markedDates}
-              />
-            </div>
-
+      <main className="ds-container agenda-content">
+        <header className="ds-page-header">
+          <div className="ds-page-header__text">
             <button
-              className="agenda-new-btn"
+              type="button"
+              className="ds-page-header__back agenda-back-btn"
+              onClick={() => navigate("/home")}
+            >
+              <img src={backIcon} alt="" />
+              Voltar
+            </button>
+            <h1 className="ds-page-header__title">Agenda de Atendimentos</h1>
+          </div>
+          <div className="ds-page-header__actions">
+            <button
+              type="button"
+              className="ds-btn ds-btn--primary"
               onClick={() => setModal({ mode: "create" })}
             >
               + Novo Agendamento
             </button>
+          </div>
+        </header>
 
-            <div className="agenda-card agenda-summary-card">
-              <p className="agenda-summary-title">📊 Resumo do Dia</p>
-              <div className="agenda-summary-row">
-                <span>Total de Sessões</span>
-                <strong className="agenda-summary-total">{dayAppointments.length}</strong>
-              </div>
-              {dayAppointments.length > 0 && (
-                <>
-                  <div className="agenda-summary-row">
-                    <span>Primeira Sessão</span>
-                    <strong>{formatTime(firstSession.scheduledAt)}</strong>
-                  </div>
-                  <div className="agenda-summary-row">
-                    <span>Última Sessão</span>
-                    <strong>{formatTime(lastSession.scheduledAt)}</strong>
-                  </div>
-                </>
-              )}
-            </div>
-          </aside>
+        <div className="agenda-layout">
+          <div className="agenda-card agenda-calendar-card">
+            <MiniCalendar
+              selectedDate={selectedDate}
+              onSelectDate={setSelectedDate}
+              markedDates={markedDates}
+            />
+          </div>
 
-          {/* Coluna direita */}
           <section className="agenda-main">
             <div className="agenda-card agenda-day-header">
-              <div>
+              <div className="agenda-day-text">
                 <h2 className="agenda-day-title">{headerTitle}</h2>
                 <p className="agenda-day-subtitle">{headerSubtitle}</p>
               </div>
@@ -380,25 +395,28 @@ function AgendaPage() {
             </div>
 
             {loading ? (
-              <div className="agenda-card agenda-empty-card">
+              <div className="agenda-card agenda-loading">
                 <p className="agenda-loading-text">Carregando agendamentos...</p>
               </div>
             ) : dayAppointments.length === 0 ? (
-              <div className="agenda-card agenda-empty-card">
-                <span className="agenda-empty-icon">
-                  <img src={scheduleIcon} alt="" />
+              <div className="agenda-card ds-empty">
+                <span className="ds-empty__icon">
+                  <img src={scheduleIcon} alt="" className="agenda-empty-img" />
                 </span>
-                <p className="agenda-empty-title">Nenhuma sessão agendada</p>
-                <p className="agenda-empty-sub">
+                <p className="ds-empty__title">Nenhuma sessão agendada</p>
+                <p className="ds-empty__text">
                   Você não tem sessões agendadas para{" "}
                   {selectedDate.toLocaleDateString("pt-BR")}
                 </p>
-                <button
-                  className="agenda-empty-create-btn"
-                  onClick={() => setModal({ mode: "create" })}
-                >
-                  Criar Agendamento
-                </button>
+                <div className="ds-empty__actions">
+                  <button
+                    type="button"
+                    className="ds-btn ds-btn--primary"
+                    onClick={() => setModal({ mode: "create" })}
+                  >
+                    Criar Agendamento
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="agenda-session-list">
@@ -428,25 +446,28 @@ function AgendaPage() {
                       </div>
 
                       {isCompleted ? (
-                        <span className="agenda-status-done">
+                        <span className="ds-badge agenda-status-done">
                           <CheckIcon /> Realizada
                         </span>
                       ) : (
                         <div className="agenda-session-actions">
                           <button
-                            className="agenda-action-btn agenda-action-edit"
+                            type="button"
+                            className="ds-btn ds-btn--sm agenda-action-btn agenda-action-edit"
                             onClick={() => setModal({ mode: "edit", appointment })}
                           >
                             <EditIcon /> Editar
                           </button>
                           <button
-                            className="agenda-action-btn agenda-action-reschedule"
+                            type="button"
+                            className="ds-btn ds-btn--sm agenda-action-btn agenda-action-reschedule"
                             onClick={() => setModal({ mode: "reschedule", appointment })}
                           >
                             <RescheduleIcon /> Remarcar
                           </button>
                           <button
-                            className="agenda-action-btn agenda-action-delete"
+                            type="button"
+                            className="ds-btn ds-btn--sm ds-btn--danger-soft agenda-action-btn"
                             onClick={() =>
                               setDeleteTarget({ id: appointment.id, studentName })
                             }
@@ -461,8 +482,30 @@ function AgendaPage() {
               </div>
             )}
           </section>
+
+          <div className="agenda-card agenda-summary-card">
+            <p className="agenda-summary-title">
+              <span aria-hidden="true">📊</span> Resumo do Dia
+            </p>
+            <div className="agenda-summary-row">
+              <span>Total de Sessões</span>
+              <strong className="agenda-summary-total">{dayAppointments.length}</strong>
+            </div>
+            {dayAppointments.length > 0 && (
+              <>
+                <div className="agenda-summary-row">
+                  <span>Primeira Sessão</span>
+                  <strong>{formatTime(firstSession.scheduledAt)}</strong>
+                </div>
+                <div className="agenda-summary-row">
+                  <span>Última Sessão</span>
+                  <strong>{formatTime(lastSession.scheduledAt)}</strong>
+                </div>
+              </>
+            )}
+          </div>
         </div>
-      </div>
+      </main>
 
       {modal && (
         <AppointmentModal

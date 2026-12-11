@@ -1,302 +1,113 @@
-/* ==========================================================================
-   ESTILOS GLOBAIS DE HEADER E NAV (IDÊNTICOS À HOME)
-   ========================================================================== */
+/* ReportSession (prefix rs-) */
 
-/* Mantendo exatamente o que você me mandou da Home para não ter diferença */
-.header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1rem 2.5rem;
-    background-color: #fff;
-    border-bottom: 1px solid #eaeaea;
+.rs-muted {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
-.logo {
-    width: 150px;
-    height: 70px;
-    object-fit: contain;
+.rs-loading {
+  text-align: center;
 }
 
-.navbar {
-    display: flex;
-    gap: 2rem;
-    /* margin-left: -10%; -> Removi margem negativa aqui p/ não quebrar layout centralizado, 
-       mas mantive o tamanho da fonte e gap iguais */
+/* Time tiles */
+.rs-times {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
 }
 
-.nav-link {
-    text-decoration: none;
-    color: #555;
-    font-weight: 600;
-    font-size: 20px; /* Tamanho GRANDE original */
-    padding-bottom: 4px;
+.rs-time {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
-.nav-link.active {
-    color: #63E9E2;
-    border-bottom: 3px solid #63E9E2;
+.rs-time__label {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
-.user-controls {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
+.rs-time__value {
+  font-size: var(--text-xl);
+  font-weight: var(--font-bold);
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
 }
 
-.icon {
-    height: 41px; /* Tamanho GRANDE original */
-    width: 48px;
-    cursor: pointer;
-    object-fit: contain;
+/* Rates */
+.rs-rates {
+  min-width: 0;
 }
 
-.profile-icon {
-    border-radius: 50%;
-    background-color: #333;
-    height: 59px; /* Tamanho GRANDE original */
-    width: 59px;
+.rs-rates .ds-card__title {
+  margin-bottom: var(--space-3);
 }
 
-/* ==========================================================================
-   ESTILOS ESPECÍFICOS DA TELA DE RELATÓRIO (SESSION)
-   ========================================================================== */
-
-/* --- CONTAINER E FUNDO --- */
-.session-main-content {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    padding: 2.5rem;
-    background-color: #fcfcff;
+.rs-rate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
-.session-container {
-    width: 100%;
-    max-width: 1200px;
-    display: flex;
-    flex-direction: column;
+.rs-rate:last-child {
+  border-bottom: 0;
 }
 
-/* Botão Voltar (Seta) */
-.top-nav-row {
-    margin-bottom: 1rem;
-    padding-left: 1rem;
+.rs-rate__label {
+  min-width: 0;
+  color: var(--color-text-body);
+  overflow-wrap: anywhere;
 }
 
-.back-arrow-link {
-    display: inline-block;
-    transition: transform 0.2s;
+.rs-rate__value {
+  flex: 0 0 auto;
+  font-weight: var(--font-bold);
+  color: var(--color-accent-text);
 }
 
-.back-arrow-link:hover {
-    transform: translateX(-5px);
+/* Observation */
+.rs-observation {
+  min-width: 0;
 }
 
-.back-arrow-icon {
-    width: 44px; /* Ajuste visual leve para a seta de voltar */
-    height: 44px;
+.rs-observation .ds-card__title {
+  margin-bottom: var(--space-3);
 }
 
-/* --- CARD AZUL PRINCIPAL --- */
-.session-report-card {
-    background-color: #F3FBFB;
-    border: 1px solid #E0F2F1;
-    border-radius: 40px;
-    padding: 2rem 3rem;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-    width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
+.rs-observation__text {
+  max-width: 70ch;
+  margin: 0;
+  line-height: var(--leading-normal);
+  color: var(--color-text-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-.session-page-title {
-    font-family: 'Nunito', sans-serif;
-    font-size: 1.8rem;
-    font-weight: 700;
-    color: #000;
-    margin-top: 0;
-    margin-bottom: 1.5rem;
-    padding-left: 10px;
+@media (max-width: 1024px) {
+  .rs-times {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-/* --- BOX BRANCO INTERNO --- */
-.metrics-white-box-large {
-    background-color: #fff;
-    border-radius: 35px;
-    padding: 2.5rem 4rem;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-}
+@media (max-width: 480px) {
+  .rs-times {
+    gap: var(--space-3);
+  }
 
-.box-subtitle {
-    font-family: 'Nunito', sans-serif;
-    font-size: 1.3rem;
-    font-weight: 400;
-    color: #666;
-    margin-top: 0;
-    margin-bottom: 3rem;
-}
+  .rs-time {
+    padding: var(--space-3);
+  }
 
-/* --- LAYOUT DIVIDIDO --- */
-.metrics-split-layout {
-    display: flex;
-    justify-content: space-between;
-    align-items: stretch;
-    gap: 2rem;
-}
-
-.metrics-column {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-}
-
-/* --- LADO ESQUERDO: TEMPOS --- */
-.left-column {
-    /* AQUI ESTÁ O AJUSTE DE ALINHAMENTO QUE VOCÊ PEDIU */
-    padding-top: 3.5rem; 
-    align-items: center;
-    gap: 2rem;
-}
-
-.metric-row {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-    width: 100%;
-}
-
-.metric-label-text {
-    font-family: 'Nunito', sans-serif;
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #AAA;
-}
-
-.metric-pill-large {
-    background-color: #F0F8F8;
-    color: #000;
-    font-weight: 700;
-    font-size: 1rem;
-    padding: 0.8rem 0;
-    width: 220px;
-    text-align: center;
-    border-radius: 50px;
-    box-shadow: 0 3px 6px rgba(0,0,0,0.1);
-    border: 1px solid #EAF6F6;
-}
-
-/* --- SEPARADOR VERTICAL --- */
-.vertical-separator {
-    width: 1px;
-    background-color: #ccc;
-    margin: 0 2rem;
-}
-
-/* --- LADO DIREITO: TAXAS --- */
-.right-column {
-    gap: 3rem;
-    align-items: center;
-}
-
-.rates-group {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-.group-title {
-    font-family: 'Nunito', sans-serif;
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #AAA;
-    margin-bottom: 1.5rem;
-    text-align: center;
-}
-
-.rates-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 2rem;
-    row-gap: 1.5rem;
-    width: 100%;
-    max-width: 500px;
-}
-
-.rate-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.rate-label {
-    font-family: 'Nunito', sans-serif;
-    font-size: 1rem;
-    color: #888;
-    font-weight: 400;
-}
-
-.metric-pill-medium {
-    background-color: #F0F8F8;
-    color: #000;
-    font-weight: 800;
-    font-size: 1.1rem;
-    padding: 0.6rem 0;
-    width: 100%;
-    min-width: 140px;
-    text-align: center;
-    border-radius: 50px;
-    box-shadow: 0 3px 6px rgba(0,0,0,0.1);
-    border: 1px solid #EAF6F6;
-}
-
-/* --- OBSERVAÇÕES --- */
-.report-observation-box {
-    background-color: #fff;
-    border-radius: 35px;
-    padding: 2rem 4rem;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-    margin-top: 1.5rem;
-}
-
-.report-observation-title {
-    font-family: 'Nunito', sans-serif;
-    font-size: 1.3rem;
-    font-weight: 700;
-    color: #333;
-    margin: 0 0 1rem 0;
-}
-
-.report-observation-text {
-    font-family: 'Nunito', sans-serif;
-    font-size: 1rem;
-    color: #555;
-    line-height: 1.7;
-    margin: 0;
-    white-space: pre-wrap;
-}
-
-/* --- RESPONSIVIDADE --- */
-@media (max-width: 968px) {
-    .metrics-split-layout {
-        flex-direction: column;
-    }
-
-    /* Remove o espaçamento de compensação no mobile */
-    .left-column {
-        padding-top: 0;
-    }
-
-    .vertical-separator {
-        width: 100%;
-        height: 1px;
-        margin: 2rem 0;
-    }
-
-    .metrics-white-box-large {
-        padding: 2rem;
-    }
+  .rs-time__value {
+    font-size: var(--text-lg);
+  }
 }

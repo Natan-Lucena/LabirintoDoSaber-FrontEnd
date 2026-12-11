@@ -1,200 +1,161 @@
-.dashboard-container {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-}
-
-.activity-details-main-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 2.5rem;
-  background-color: #fcfcff;
-}
-
-.activity-details-back-arrow {
-  align-self: flex-start;
-  margin-bottom: 1.5rem;
-}
-
-.activity-details-back-icon {
-  width: 32px;
-  height: 32px;
-  display: block;
-}
-
-.activity-details-container {
-  width: 100%;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.activity-details-loading,
-.activity-details-error p {
-  font-family: "Nunito", sans-serif;
-  color: #555;
-  font-size: 1.1rem;
-}
-
-.activity-details-error {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1rem;
-}
-
-.activity-details-back-btn {
-  padding: 0.6rem 1.2rem;
-  background-color: #008d85;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: "Nunito", sans-serif;
-}
-
-.activity-details-back-btn:hover {
-  opacity: 0.9;
-}
-
-.activity-details-title {
-  font-family: "Nunito", sans-serif;
-  font-size: 2rem;
-  margin: 0 0 1.5rem 0;
-  color: #111;
-}
-
-.activity-details-card {
+.actd-topbar {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
-  padding: 1.5rem 2rem;
-  background: #fff;
-  border-radius: 16px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  gap: var(--space-3);
 }
 
-.activity-details-icon {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
+.actd-back {
   flex-shrink: 0;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  min-width: var(--touch-target);
+  padding: 0;
+  border-radius: var(--radius-circle);
 }
 
-.activity-details-info {
-  flex: 1;
+.actd-back img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.actd-titles {
   min-width: 0;
 }
 
-.activity-details-prompt {
-  font-family: "Nunito", sans-serif;
-  font-size: 1.35rem;
-  font-weight: 600;
-  margin: 0 0 0.5rem 0;
-  color: #333;
-  word-wrap: break-word;
+.actd-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
 }
 
-.activity-details-category {
-  display: inline-block;
-  padding: 0.35rem 0.9rem;
-  background-color: #e8f5f4;
-  color: #008d85;
-  border-radius: 20px;
-  font-size: 0.95rem;
-  font-weight: 600;
+.actd-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
 }
 
-/* Seções: Enunciado, Alternativas, Mídia */
-.activity-details-section {
-  margin-top: 2rem;
-  padding: 1.25rem 1.5rem;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+.actd-summary-icon {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-circle);
+  background: var(--color-brand-50);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.activity-details-section-title {
-  font-family: "Nunito", sans-serif;
+.actd-summary-icon img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.actd-summary-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.actd-prompt {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--font-bold);
+  line-height: var(--leading-snug);
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.actd-section-title {
+  margin: 0 0 var(--space-4);
   font-size: 1.1rem;
   font-weight: 700;
-  color: #333;
-  margin: 0 0 0.75rem 0;
+  color: var(--color-text);
 }
 
-.activity-details-enunciado {
-  font-family: "Nunito", sans-serif;
-  font-size: 1rem;
-  color: #444;
-  line-height: 1.5;
+.actd-enunciado {
   margin: 0;
+  max-width: 68ch;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text-body);
+  overflow-wrap: anywhere;
 }
 
-.activity-details-alternativas {
+.actd-alternativas {
   list-style: none;
-  padding: 0;
   margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
-.activity-details-alt-item {
+.actd-alt-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  margin-bottom: 0.5rem;
-  background: #f8f9fa;
-  border-radius: 8px;
-  border-left: 3px solid transparent;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-muted);
+  border: 1.5px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
 }
 
-.activity-details-alt-item.activity-details-alt-correct {
-  background: #e8f5f4;
-  border-left-color: #008d85;
+.actd-alt-correct {
+  background: var(--color-brand-50);
+  border-color: var(--color-brand-200);
 }
 
-.activity-details-alt-text {
+.actd-alt-text {
   flex: 1;
-  font-family: "Nunito", sans-serif;
-  font-size: 1rem;
-  color: #333;
+  min-width: 0;
+  color: var(--color-text-body);
+  overflow-wrap: anywhere;
 }
 
-.activity-details-alt-badge {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #008d85;
-  background: rgba(0, 141, 133, 0.15);
-  padding: 0.25rem 0.6rem;
-  border-radius: 6px;
+.actd-alt-badge {
+  flex-shrink: 0;
 }
 
-.activity-details-media-wrap {
-  margin-top: 0.5rem;
+.actd-media-wrap {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-md);
 }
 
-.activity-details-image {
-  max-width: 100%;
-  height: auto;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.activity-details-media-label {
+.actd-image {
   display: block;
-  font-family: "Nunito", sans-serif;
-  font-size: 0.9rem;
-  color: #666;
-  margin-bottom: 0.5rem;
+  max-width: 100%;
+  max-height: min(60vh, 480px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--radius-md);
 }
 
-.activity-details-audio-wrap {
-  margin-top: 0.5rem;
-}
-
-.activity-details-audio {
+.actd-audio-wrap {
   width: 100%;
-  max-width: 400px;
-  height: 40px;
+}
+
+.actd-audio {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+
+@media (max-width: 480px) {
+  .actd-summary {
+    gap: var(--space-3);
+  }
+
+  .actd-media-wrap {
+    padding: var(--space-2);
+  }
 }

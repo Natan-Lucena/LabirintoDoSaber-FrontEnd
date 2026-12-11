@@ -1,10 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import "./style.css";
+import Navbar from "../../components/ui/NavBar/index.js";
 import { useLocation, useNavigate } from "react-router-dom";
-import logo from "../../assets/images/logo.png";
-import iconNotification from "../../assets/images/icon_notification.png";
-import iconProfile from "../../assets/images/icon_profile.png";
 import iconBack from "../../assets/images/seta_icon_esquerda.png";
 import avatarPlaceholder from "../../assets/images/icon_random.png";
 import iconUpload from "../../assets/images/iconUpload.png";
@@ -231,146 +229,138 @@ function EditStudentPage() {
 
   if (isLoading) {
     return (
-      <div className="edit-student-dashboard-container">
-        <h2 style={{ textAlign: "center", marginTop: 40 }}>Carregando...</h2>
+      <div className="ds-page es-page">
+        <Navbar activePage="students" />
+        <main className="ds-container ds-container--narrow es-main">
+          <p className="es-loading">Carregando...</p>
+        </main>
       </div>
     );
   }
 
+  const section = (n, title, id) => (
+    <div className="es-section__head">
+      <span className="es-step" aria-hidden="true">{n}</span>
+      <h2 className="es-section__title" id={id}>{title}</h2>
+    </div>
+  );
+
   return (
-    <div className="edit-student-dashboard-container">
-      <header className="edit-student-header">
-        <img src={logo} alt="Labirinto do Saber" className="edit-student-logo" />
-        <nav className="edit-student-navbar">
-          <a href="/home" className="edit-student-nav-link">Dashboard</a>
-          <a href="/activitiesMain" className="edit-student-nav-link">Atividades</a>
-          <a href="/alunos" className="edit-student-nav-link active">Alunos</a>
-          <a href="/MainReport" className="edit-student-nav-link">Relatórios</a>
-        </nav>
-        <div className="edit-student-user-controls">
-          <img src={iconNotification} alt="Notificações" className="edit-student-icon" />
-          <img src={iconProfile} alt="Perfil" className="edit-student-icon edit-student-profile-icon" />
-        </div>
-      </header>
-
-      <main className="edit-student-main-content">
-        <button className="edit-student-back-button" onClick={() => navigate(-1)}>
-          <img src={iconBack} alt="seta" className="edit-student-seta" />
-        </button>
-
-        <div className="edit-student-profile-card">
-          <div className="edit-title-container">
-            <h2>Editar Perfil do Aluno</h2>
-            <p>Atualize as informações cadastradas.</p>
+    <div className="ds-page es-page">
+      <Navbar activePage="students" />
+      <main className="ds-container ds-container--narrow es-main">
+        <header className="ds-page-header es-header">
+          <button type="button" className="es-back" aria-label="Voltar" onClick={() => navigate(-1)}>
+            <img src={iconBack} alt="" className="es-back__icon" />
+          </button>
+          <div className="ds-page-header__text">
+            <h1 className="ds-page-header__title">Editar Perfil do Aluno</h1>
+            <p className="ds-page-header__subtitle">Atualize as informações cadastradas.</p>
           </div>
+        </header>
 
-          <form onSubmit={handleSubmit}>
-            <div className="edit-student-profile-pic-section">
-              <div className="avatar-wrapper">
-                <img
-                  src={studentPhotoUrl || avatarPlaceholder}
-                  alt="Foto de perfil"
-                  className="edit-student-avatar"
-                  onError={(e) => { e.currentTarget.src = avatarPlaceholder; }}
-                />
-                <label htmlFor="file-upload" className="inner-upload-badge">
-                  <img src={iconUpload} alt="" />
-                </label>
-              </div>
-              <div className="edit-student-file-uploader">
-                <p className="upload-instruction-text">Clique no ícone para alterar a foto</p>
-                <input
-                  id="file-upload"
-                  type="file"
-                  onChange={handleFileChange}
-                  accept="image/png, image/jpeg"
-                />
-              </div>
+        <form onSubmit={handleSubmit} className="es-form">
+          <section className="es-photo" aria-label="Foto do aluno">
+            <div className="es-photo__avatar-wrap">
+              <img
+                src={studentPhotoUrl || avatarPlaceholder}
+                alt="Foto de perfil"
+                className="es-photo__avatar"
+                onError={(e) => { e.currentTarget.src = avatarPlaceholder; }}
+              />
+              <input
+                id="file-upload"
+                className="ds-sr-only es-photo__input"
+                type="file"
+                onChange={handleFileChange}
+                accept="image/png, image/jpeg"
+              />
+              <label htmlFor="file-upload" className="es-photo__badge" title="Alterar foto">
+                <img src={iconUpload} alt="" />
+              </label>
             </div>
+            <p className="es-photo__hint">Clique no ícone para alterar a foto</p>
+          </section>
 
-            <div className="section-form-flow">
-              <div className="figma-section-title">
-                <span className="step-badge">1</span>
-                <h3>Informações Pessoais</h3>
-              </div>
-              <div className="edit-student-form-grid">
-                <div className="edit-student-form-group">
-                  <label htmlFor="nome">Nome Completo</label>
-                  <input type="text" id="nome" value={formData.nome} onChange={handleChange} required />
+          <div className="es-card">
+            <section className="es-section" aria-labelledby="es-sec-1">
+              {section(1, "Informações Pessoais", "es-sec-1")}
+              <div className="es-grid">
+                <div className="ds-field">
+                  <label className="ds-label" htmlFor="nome">Nome Completo</label>
+                  <input className="ds-input" type="text" id="nome" value={formData.nome} onChange={handleChange} required />
                 </div>
-                <div className="edit-student-form-group">
-                  <label htmlFor="idade">Idade</label>
-                  <input type="number" id="idade" value={formData.idade} onChange={handleChange} required />
+                <div className="ds-field">
+                  <label className="ds-label" htmlFor="idade">Idade</label>
+                  <input className="ds-input" type="number" id="idade" value={formData.idade} onChange={handleChange} required />
                 </div>
-                <div className="edit-student-form-group" style={{ gridColumn: "1 / -1" }}>
-                  <label htmlFor="genero">Gênero</label>
-                  <select id="genero" value={formData.genero} onChange={handleChange} required>
+                <div className="ds-field es-span-full">
+                  <label className="ds-label" htmlFor="genero">Gênero</label>
+                  <select className="ds-select" id="genero" value={formData.genero} onChange={handleChange} required>
                     <option value="male">Masculino</option>
                     <option value="female">Feminino</option>
                     <option value="other">Outro</option>
                   </select>
                 </div>
               </div>
+            </section>
 
-              <div className="figma-section-title">
-                <span className="step-badge">2</span>
-                <h3>Endereço</h3>
-              </div>
-              <div className="edit-student-form-grid">
-                <div className="edit-student-form-group">
-                  <label htmlFor="cep">CEP</label>
-                  <input type="text" id="cep" value={formData.cep} onChange={handleChange} required />
+            <section className="es-section" aria-labelledby="es-sec-2">
+              {section(2, "Endereço", "es-sec-2")}
+              <div className="es-grid">
+                <div className="ds-field">
+                  <label className="ds-label" htmlFor="cep">CEP</label>
+                  <input className="ds-input" type="text" id="cep" value={formData.cep} onChange={handleChange} required />
                 </div>
-                <div className="edit-student-form-row" style={{ gridColumn: "1 / -1" }}>
-                  <div className="edit-student-form-group" style={{ flex: 3 }}>
-                    <label htmlFor="rua">Rua</label>
-                    <input type="text" id="rua" value={formData.rua} onChange={handleChange} required />
+                <div className="es-street-row es-span-full">
+                  <div className="ds-field es-street">
+                    <label className="ds-label" htmlFor="rua">Rua</label>
+                    <input className="ds-input" type="text" id="rua" value={formData.rua} onChange={handleChange} required />
                   </div>
-                  <div className="edit-student-form-group" style={{ flex: 1 }}>
-                    <label htmlFor="numero">Número</label>
-                    <input type="text" id="numero" value={formData.numero} onChange={handleChange} required />
+                  <div className="ds-field es-number">
+                    <label className="ds-label" htmlFor="numero">Número</label>
+                    <input className="ds-input" type="text" id="numero" value={formData.numero} onChange={handleChange} required />
                   </div>
                 </div>
               </div>
+            </section>
 
-              <div className="figma-section-title">
-                <span className="step-badge">3</span>
-                <h3>Objetivo do Acompanhamento</h3>
+            <section className="es-section" aria-labelledby="es-sec-3">
+              {section(3, "Objetivo do Acompanhamento", "es-sec-3")}
+              <div className="ds-field">
+                <label className="ds-label" htmlFor="objetivo">Descrição dos Objetivos</label>
+                <textarea className="ds-textarea" id="objetivo" value={formData.objetivo} onChange={handleChange} required placeholder="Preencha os objetivos do acompanhamento..." />
               </div>
-              <div className="edit-student-form-group full-width-textarea">
-                <label htmlFor="objetivo">Descrição dos Objetivos</label>
-                <textarea id="objetivo" value={formData.objetivo} onChange={handleChange} required placeholder="Preencha os objetivos do acompanhamento..." />
-              </div>
+            </section>
 
-              <div className="figma-section-title">
-                <span className="step-badge">4</span>
-                <h3>Contato</h3>
-              </div>
-              <div className="edit-student-form-grid single-column-last">
-                <div className="edit-student-form-group">
-                  <label htmlFor="contato">Contato do Responsável</label>
-                  <input 
-                    type="text" 
-                    id="contato" 
-                    value={formData.contato} 
-                    onChange={handleChange} 
+            <section className="es-section" aria-labelledby="es-sec-4">
+              {section(4, "Contato", "es-sec-4")}
+              <div className="es-grid">
+                <div className="ds-field">
+                  <label className="ds-label" htmlFor="contato">Contato do Responsável</label>
+                  <input
+                    className="ds-input"
+                    type="text"
+                    id="contato"
+                    value={formData.contato}
+                    onChange={handleChange}
                     placeholder="(99) 9 9999-9999"
-                    required 
+                    required
                   />
                 </div>
               </div>
-            </div>
+            </section>
+          </div>
 
-            <div className="edit-form-footer-row">
-              <button type="button" className="btn-cancelar-figma" onClick={() => navigate(-1)}>
-                Cancelar
-              </button>
-              <button type="submit" className="btn-salvar-figma" disabled={isSaving}>
-                {isSaving ? "Salvando..." : "Salvar Alterações"}
-              </button>
-            </div>
-          </form>
-        </div>
+          <div className="ds-action-bar es-actions">
+            <button type="button" className="ds-btn ds-btn--secondary ds-btn--lg" onClick={() => navigate(-1)}>
+              Cancelar
+            </button>
+            <button type="submit" className="ds-btn ds-btn--primary ds-btn--lg" disabled={isSaving}>
+              {isSaving ? "Salvando..." : "Salvar Alterações"}
+            </button>
+          </div>
+        </form>
       </main>
     </div>
   );

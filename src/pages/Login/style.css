@@ -1,195 +1,248 @@
+/*
+ * Auth family: the `auth-*` rules below are SHARED by Login, Register,
+ * forgotPassword and resetPassword. Page-specific rules live in each page's
+ * own stylesheet (login-, register-, forgot-, reset- prefixes).
+ */
 
-.login-page-container {
-  display: flex;
-  width: 100vw;
-  height: 100vh;
-  overflow: hidden; 
-}
-
-.form-side {
-  flex: 1; 
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: #FFFFFF; 
-  padding: 20px;
-}
-
-.branding-side {
-  flex: 1; 
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-size: cover; 
-  background-position: left center; 
-  background-repeat: no-repeat;
-}
-
-.logo-image {
-  max-width: 80%;
-  height: auto;
-  position: relative;
-  top: 0px;   
-  left: -100px; 
-}
-
-
-
-.login-form-container {
-  background-color: #AEE2E0;
-  padding: 1px 40px 40px 40px ; 
-  border-radius: 20px;
+.auth-page {
   width: 100%;
-  max-width: 450px; 
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  min-width: 500px;
-  
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: max(var(--space-8), var(--safe-top)) var(--page-gutter)
+    max(var(--space-8), var(--safe-bottom));
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(255, 255, 255, 0.75) 0%, transparent 45%),
+    radial-gradient(ellipse at 88% 92%, var(--color-mint) 0%, transparent 50%),
+    radial-gradient(ellipse at 85% 10%, rgba(255, 255, 255, 0.35) 0%, transparent 40%),
+    linear-gradient(160deg, var(--color-brand-100) 0%, var(--color-brand-400) 55%, var(--color-mint) 100%);
 }
 
-.login-title {
-  font-family: 'Nunito', sans-serif;
-  font-size: 48px;
-  margin-bottom: 1px;
-  text-align: left;
-  font-weight: 500;
+.auth-shell {
+  margin: auto;
+  width: min(100%, 440px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
 }
 
-.signup-link {
-  margin-top: 0px;
-  margin-bottom: 30px;
-  text-align: left;
-  font-size: 20px;
-  font-weight: 200;
+.auth-logo {
+  width: clamp(160px, 42vw, 220px);
+  height: auto;
 }
 
-.signup-link a {
-  color: #0E54A3;
+.auth-panel {
+  width: 100%;
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: var(--glass-backdrop-strong);
+  backdrop-filter: var(--glass-backdrop-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), 0 0 0 1px var(--glass-edge), var(--glass-shadow-lg);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-10) var(--space-8);
+}
+
+.auth-header {
+  text-align: center;
+  margin-bottom: var(--space-6);
+}
+
+.auth-title {
+  font-size: var(--text-title);
+  font-weight: var(--font-extrabold);
+  color: var(--color-text-strong);
+  line-height: var(--leading-tight);
+  margin: 0;
+}
+
+.auth-subtitle {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-base);
+  color: var(--color-text-muted);
+  line-height: var(--leading-normal);
+}
+
+.auth-link {
+  color: var(--color-link);
+  font-weight: var(--font-bold);
   text-decoration: none;
-  font-weight: 200;
+  display: inline-block;
+  padding-block: var(--space-2);
 }
 
+.auth-link:hover {
+  color: var(--color-link-hover);
+  text-decoration: underline;
+}
 
+.auth-form {
+  display: flex;
+  flex-direction: column;
+}
 
-.options-row {
+.auth-submit {
+  margin-top: var(--space-2);
+  box-shadow: var(--shadow-brand);
+}
+
+.auth-lock {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-brand-100);
+  color: var(--color-brand-900);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto var(--space-4);
+}
+
+.auth-lock svg {
+  width: 32px;
+  height: 32px;
+}
+
+.auth-error {
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  margin: 0 0 var(--space-5);
+  text-align: left;
+}
+
+.auth-footer {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+  text-align: center;
+}
+
+/* ---------- Login-specific ---------- */
+
+.login-options {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: -10px;
-  margin-bottom: 25px;
-  font-size: 20px;
-  font-weight: 200;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: calc(-1 * var(--space-2)) 0 var(--space-5);
+  font-size: var(--text-sm);
 }
 
-.checkbox-group {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-}
-
-.checkbox-group input {
-  margin-right: 8px;
-}
-.checkbox-group input[type="checkbox"] {
-  opacity: 0;
-  position: absolute;
-  width: 0;
-  height: 0;
-}
-
-
-.checkbox-group label {
+.login-remember {
   position: relative;
-  padding-left: 40px; 
-  margin-left: 10px;
-  line-height: 33px; 
+  display: inline-flex;
 }
 
+.login-remember input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
 
-.checkbox-group label::before {
+.login-remember label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-left: 30px;
+  cursor: pointer;
+  color: var(--color-text-body);
+}
+
+.login-remember label::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 0;
-  width: 30px;  
-  height: 30px; 
-  background-color: #fff;
-  border: 1px solid #ccc;
-  border-radius: 8px; 
-  transition: all 0.2s ease;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
 }
 
-
-.checkbox-group input[type="checkbox"]:checked + label::before {
-  background-color: #FFFBD8; 
-  border-color: #f7c934;
+.login-remember input:checked + label::before {
+  background: var(--color-primary);
+  border-color: var(--color-primary-strong);
 }
 
-.checkbox-group input[type="checkbox"]:checked + label::after {
+.login-remember input:checked + label::after {
   content: '';
   position: absolute;
-  left: 10px;
-  top: 5px;
-  width: 8px;
-  height: 14px;
-  border: solid #333; 
-  border-width: 0 3px 3px 0; 
-  transform: rotate(45deg);
+  left: 7px;
+  top: 50%;
+  width: 5px;
+  height: 10px;
+  border: solid var(--color-on-primary);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-65%) rotate(45deg);
 }
 
-.forgot-password {
-  color: #0E54A3;
-  text-decoration: none;
-  font-weight: 200;
-  font-size: 20px;
+.login-remember input:focus-visible + label::before {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
 }
 
-
-
-.divider {
+.login-divider {
   display: flex;
   align-items: center;
-  text-align: center;
-  color: #000000;
-  margin: 25px 0;
-  font-size: 20px;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
 }
 
-.divider::before,
-.divider::after {
+.login-divider::before,
+.login-divider::after {
   content: '';
   flex: 1;
-  border-bottom: 1px solid #000000;
+  border-bottom: 1px solid var(--color-border);
 }
 
-.divider span {
-  padding: 0 10px;
-}
-
-
-.google-button {
+.login-google {
   width: 100%;
-  height: 55px; 
-  background-color: #FFFFFF;
-  border: none;
-  border-radius: 15px;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  height: var(--control-h-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
 }
 
-.google-button:hover {
-  background-color: #f7f7f7;
-  transform: translateY(-2px);
+.login-google:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-sm);
 }
 
-
-.google-logo {
-  height: 39px; 
-  width: 39px;
+.login-google__icon {
+  width: 24px;
+  height: 24px;
 }
 
-.login-form-container .google-button {
-  margin-top: auto; 
+@media (max-width: 480px) {
+  .auth-logo {
+    width: 150px;
+  }
+
+  .auth-panel {
+    padding: var(--space-6) var(--space-5);
+    border-radius: var(--radius-xl);
+  }
+
+  .login-options {
+    font-size: var(--text-base);
+  }
 }

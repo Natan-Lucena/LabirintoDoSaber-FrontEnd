@@ -5,7 +5,6 @@ import axios from "axios";
 
 import PageTurner from "../../components/ui/PageTurner/index.js";
 import patientAvatar from "../../assets/images/icon_random.png";
-import iconArrowLeft from "../../assets/images/seta_icon_esquerda.png";
 import iconSeta from "../../assets/images/seta_icon.png";
 import iconSession from "../../assets/images/icon_profile.png";
 import SearchBar from "../../components/ui/SearchBar/Search";
@@ -171,106 +170,114 @@ function ReportPacient() {
     };
 
     return (
-        <div className="dashboard-container">
+        <div className="ds-page rp-page">
             <Navbar activePage="reports" />
 
-            <main className="session-main-content">
-                <div className="session-container">
-                    <div className="top-nav-row">
-                        <button onClick={() => navigate(-1)} className="back-arrow-link-report" style={{background: 'none', border: 'none', cursor: 'pointer'}}>
-                            <img src={iconArrowLeft} alt="Voltar" className="back-arrow-icon" />
+            <main className="ds-container">
+                <header className="ds-page-header">
+                    <div className="ds-page-header__text">
+                        <button type="button" className="ds-page-header__back" onClick={() => navigate(-1)}>
+                            ‹ Voltar
                         </button>
-                    </div>
-
-                    <div className="student-report-card">
-                        <div className="student-header-info">
-                            <div className="student-profile-left">
-                                <img src={studentPhotoUrl || patientAvatar} alt={student.name} className="big-avatar" />
-                                <div className="student-text">
-                                    {loading ? (
-                                        <h2>Carregando...</h2>
-                                    ) : (
-                                        <>
-                                            <h2>{student.name}</h2>
-                                            <p>{student.age} anos</p>
-                                            <p className="student-level">{student.level}</p>
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-                            <div className="student-search-area">
-                                <SearchBar
-                                    searchTerm={searchTerm}
-                                    setSearchTerm={setSearchTerm}
-                                    placeholder="Pesquisar sessão (Data)..."
-                                />
+                        <div className="rp-student">
+                            <img src={studentPhotoUrl || patientAvatar} alt={student.name} className="rp-avatar" />
+                            <div className="rp-student__text">
+                                {loading ? (
+                                    <h1 className="ds-page-header__title">Carregando...</h1>
+                                ) : (
+                                    <>
+                                        <h1 className="ds-page-header__title">{student.name}</h1>
+                                        <p className="ds-page-header__subtitle rp-student__meta">
+                                            <span>{student.age} anos</span>
+                                            <span className="ds-badge">{student.level}</span>
+                                        </p>
+                                    </>
+                                )}
                             </div>
                         </div>
+                    </div>
+                    <div className="ds-page-header__actions">
+                        <SearchBar
+                            searchTerm={searchTerm}
+                            setSearchTerm={setSearchTerm}
+                            placeholder="Pesquisar sessão (Data)..."
+                        />
+                    </div>
+                </header>
 
-                        <div className="sessions-white-box">
-                            <h3 className="section-title">Sessões de atendimentos</h3>
-                            
-                            {loading ? (
-                                <p style={{textAlign: 'center', padding: '20px'}}>Carregando histórico...</p>
-                            ) : currentSessions.length > 0 ? (
-                                <div className="sessions-list">
-                                    {currentSessions.map((session, index) => (
-                                        <div 
-                                            key={session.sessionId || session.id || index} 
-                                            className="session-item"
-                                            onClick={() => handleSessionClick(session)} 
-                                            style={{ cursor: "pointer" }}
-                                        >
-                                            <div className="session-icon-box">
-                                                <img src={iconSession} alt="Icone Sessão" className="session-icon-img"/> 
-                                            </div>
-                                            <div className="session-info">
-                                                <h4>Sessão Realizada</h4>
-                                                <p>{formatDate(session.startedAt)} - {session.status === 'IN_PROGRESS' ? 'Em Andamento' : 'Finalizada'}</p>
-                                                <small style={{fontSize:'10px', color:'#ccc'}}>ID: {session.sessionId || session.id}</small>
-                                            </div>
-                                            <img src={iconSeta} alt="Ver detalhes" className="arrow-right" />
+                <div className="ds-split">
+                    <section className="ds-card rp-sessions">
+                        <div className="ds-card__header">
+                            <h2 className="ds-card__title">Sessões de atendimentos</h2>
+                        </div>
+
+                        {loading ? (
+                            <p className="rp-empty">Carregando histórico...</p>
+                        ) : currentSessions.length > 0 ? (
+                            <div className="rp-sessions__list">
+                                {currentSessions.map((session, index) => (
+                                    <div
+                                        key={session.sessionId || session.id || index}
+                                        className="rp-session"
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={() => handleSessionClick(session)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter" || e.key === " ") {
+                                                e.preventDefault();
+                                                handleSessionClick(session);
+                                            }
+                                        }}
+                                    >
+                                        <div className="rp-session__icon">
+                                            <img src={iconSession} alt="Icone Sessão" className="rp-session__icon-img"/>
                                         </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p style={{textAlign: 'center', padding: '20px', color: '#888'}}>Nenhuma sessão encontrada para este aluno.</p>
-                            )}
-
-                            {!loading && filteredSessions.length > 0 && (
-                                <PageTurner 
-                                    currentPage={currentPage}
-                                    totalPages={totalPages}
-                                    onPageChange={changePage}
-                                />
-                            )}
-                        </div>
-
-                        <div className="dashboard-metrics-section">
-                            <h3 className="section-title">Desempenho Geral</h3>
-                            <div className="metrics-grid">
-                                <div className="metric-item">
-                                    <span className="metric-label">Tempo Médio Sessão</span>
-                                    <div className="metric-pill">{formatSecondsToMinutes(metrics.avgSessionTime)}</div>
-                                    <span className="metric-sub">(Duração)</span>
-                                </div>
-                                <div className="vertical-divider"></div>
-                                <div className="metric-item">
-                                    <span className="metric-label">Porcentagem de acertos</span>
-                                    <div className="metric-pill" style={{backgroundColor: metrics.accuracy > 70 ? '#81C784' : '#FFCC80'}}>
-                                        {metrics.accuracy}%
+                                        <div className="rp-session__info">
+                                            <h3 className="rp-session__title">Sessão Realizada</h3>
+                                            <p className="rp-session__meta">{formatDate(session.startedAt)} - {session.status === 'IN_PROGRESS' ? 'Em Andamento' : 'Finalizada'}</p>
+                                            <small className="rp-session__id">ID: {session.sessionId || session.id}</small>
+                                        </div>
+                                        <img src={iconSeta} alt="Ver detalhes" className="rp-session__arrow" />
                                     </div>
-                                    <span className="metric-sub">(Precisão Geral)</span>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="rp-empty">Nenhuma sessão encontrada para este aluno.</p>
+                        )}
+
+                        {!loading && filteredSessions.length > 0 && (
+                            <PageTurner
+                                currentPage={currentPage}
+                                totalPages={totalPages}
+                                onPageChange={changePage}
+                            />
+                        )}
+                    </section>
+
+                    <aside className="ds-card rp-metrics">
+                        <div className="ds-card__header">
+                            <h2 className="ds-card__title">Desempenho Geral</h2>
+                        </div>
+                        <div className="rp-metrics__grid">
+                            <div className="rp-metric">
+                                <span className="rp-metric__label">Tempo Médio Sessão</span>
+                                <div className="rp-metric__value">{formatSecondsToMinutes(metrics.avgSessionTime)}</div>
+                                <span className="rp-metric__sub">(Duração)</span>
+                            </div>
+                            <div className="rp-metric">
+                                <span className="rp-metric__label">Porcentagem de acertos</span>
+                                <div className={`rp-metric__value ${metrics.accuracy > 70 ? 'rp-metric__value--good' : 'rp-metric__value--warn'}`}>
+                                    {metrics.accuracy}%
                                 </div>
-                                <div className="vertical-divider"></div>
-                                <div className="metric-item">
-                                    <span className="metric-label">Tempo por Resposta</span>
-                                    <div className="metric-pill">{Math.round(metrics.avgTimePerAnswer)} seg</div>
-                                    <span className="metric-sub">(Média de raciocínio)</span>
-                                </div>
+                                <span className="rp-metric__sub">(Precisão Geral)</span>
+                            </div>
+                            <div className="rp-metric">
+                                <span className="rp-metric__label">Tempo por Resposta</span>
+                                <div className="rp-metric__value">{Math.round(metrics.avgTimePerAnswer)} seg</div>
+                                <span className="rp-metric__sub">(Média de raciocínio)</span>
                             </div>
                         </div>
-                    </div>
+                    </aside>
                 </div>
             </main>
         </div>

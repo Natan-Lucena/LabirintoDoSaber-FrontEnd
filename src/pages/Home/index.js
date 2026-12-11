@@ -20,21 +20,6 @@ const WEEKDAYS = [
   "Quinta-feira", "Sexta-feira", "Sábado",
 ];
 
-const SCHEDULE_BORDER_COLORS = ["#FF8A65", "#BA68C8", "#4FC3F7", "#FFD54F"];
-
-const ACTIVITY_CARD_COLORS = [
-  { bg: "#D9F6F1", accent: "#2cc9c1" },
-  { bg: "#FBE2EC", accent: "#e0479e" },
-  { bg: "#FFF3D6", accent: "#e8a020" },
-];
-
-const SESSION_TAG_COLORS = [
-  { bg: "#DCEBFF", color: "#3B82F6" },
-  { bg: "#FBD3E5", color: "#E0479E" },
-  { bg: "#DFF7EC", color: "#2EB67D" },
-  { bg: "#EBDDFB", color: "#8B5CF6" },
-];
-
 const CATEGORY_MAP = {
   reading: "Leitura",
   writing: "Escrita",
@@ -247,21 +232,25 @@ function Home() {
   const goToAgenda = (state) => navigate("/agenda", { state });
 
   return (
-    <div className="home-page">
+    <div className="ds-page home-page">
       <Navbar activePage="dashboard" />
 
-      <main className="home-content">
-        <h1 className="home-title">Tela Inicial</h1>
-        <p className="home-subtitle">
-          {isLoading ? (
-            <span className="skeleton skeleton-text" style={{ width: 240, display: "inline-block" }} />
-          ) : (
-            `Bem vindo(a) de volta, ${firstName}!`
-          )}
-        </p>
+      <main className="ds-container home-content">
+        <header className="ds-page-header">
+          <div className="ds-page-header__text">
+            <h1 className="ds-page-header__title">Tela Inicial</h1>
+            <p className="ds-page-header__subtitle">
+              {isLoading ? (
+                <span className="ds-skeleton ds-skeleton--text home-subtitle-skeleton" />
+              ) : (
+                `Bem vindo(a) de volta, ${firstName}!`
+              )}
+            </p>
+          </div>
+        </header>
 
         {/* Linha 1: banner + sessões de hoje */}
-        <div className="home-row">
+        <div className="home-hero">
           <div className="home-banner">
             <div className="home-banner-text">
               <h2>Olá, {isLoading ? "..." : firstName}! 👋</h2>
@@ -290,12 +279,12 @@ function Home() {
                 {isLoading ? "-" : todayAppointments.length}
               </p>
             </div>
-            <span className="home-sessions-today-icon">📅</span>
+            <span className="home-sessions-today-icon" aria-hidden="true">📅</span>
           </div>
         </div>
 
         {/* Linha 2: agenda do dia + calendário */}
-        <div className="home-row">
+        <div className="home-agenda-row">
           <div className="home-card home-schedule-card">
             <div className="home-schedule-header">
               <div>
@@ -308,6 +297,7 @@ function Home() {
                 </p>
               </div>
               <button
+                type="button"
                 className="home-schedule-link"
                 onClick={() => goToAgenda()}
               >
@@ -319,10 +309,10 @@ function Home() {
               {isLoading ? (
                 [1, 2].map((i) => (
                   <div className="home-schedule-item" key={i}>
-                    <div className="skeleton skeleton-avatar" />
-                    <div style={{ flex: 1 }}>
-                      <div className="skeleton skeleton-text" style={{ width: "55%" }} />
-                      <div className="skeleton skeleton-text" style={{ width: "35%" }} />
+                    <div className="ds-skeleton ds-skeleton--circle home-skeleton-avatar" />
+                    <div className="home-schedule-info">
+                      <div className="ds-skeleton ds-skeleton--text home-skeleton-w55" />
+                      <div className="ds-skeleton ds-skeleton--text home-skeleton-w35" />
                     </div>
                   </div>
                 ))
@@ -334,15 +324,10 @@ function Home() {
                 todayAppointments.slice(0, 4).map((appointment, index) => {
                   const student = studentsById[appointment.studentId];
                   return (
-                    <div
-                      className="home-schedule-item"
+                    <button
+                      type="button"
+                      className={`home-schedule-item home-schedule-item--${index % 4}`}
                       key={appointment.id}
-                      style={{
-                        borderLeftColor:
-                          SCHEDULE_BORDER_COLORS[
-                            index % SCHEDULE_BORDER_COLORS.length
-                          ],
-                      }}
                       onClick={() => goToAgenda()}
                     >
                       <img
@@ -354,16 +339,18 @@ function Home() {
                         }}
                       />
                       <div className="home-schedule-info">
-                        <h4>{student?.name || "Aluno"}</h4>
-                        <span>
+                        <span className="home-schedule-name">{student?.name || "Aluno"}</span>
+                        <span className="home-schedule-meta">
                           <ClockIcon /> {formatTime(appointment.scheduledAt)}
                         </span>
-                        <span>
-                          <TagIcon />{" "}
-                          {appointment.observation || "Sessão agendada"}
+                        <span className="home-schedule-meta home-schedule-obs">
+                          <TagIcon />
+                          <span className="home-schedule-obs-text">
+                            {appointment.observation || "Sessão agendada"}
+                          </span>
                         </span>
                       </div>
-                    </div>
+                    </button>
                   );
                 })
               )}
@@ -374,7 +361,9 @@ function Home() {
             <div className="home-agenda-header">
               <h3>Agenda</h3>
               <button
+                type="button"
                 className="home-agenda-add-btn"
+                aria-label="Novo agendamento"
                 title="Novo agendamento"
                 onClick={() => goToAgenda({ openNew: true })}
               >
@@ -392,11 +381,12 @@ function Home() {
         </div>
 
         {/* Linha 3: atividades recentes + últimas sessões */}
-        <div className="home-row">
+        <div className="home-bottom-row">
           <div className="home-card home-activities-card">
             <div className="home-card-header">
               <h3>Atividades Recentes</h3>
               <button
+                type="button"
                 className="home-see-all"
                 onClick={() => navigate("/activitiesMain")}
               >
@@ -407,7 +397,7 @@ function Home() {
             <div className="home-activities-grid">
               {isLoading ? (
                 [1, 2, 3].map((i) => (
-                  <div className="skeleton home-activity-skeleton" key={i} />
+                  <div className="ds-skeleton ds-skeleton--card home-activity-skeleton" key={i} />
                 ))
               ) : recentItems.length === 0 ? (
                 <p className="home-empty-text">
@@ -416,29 +406,24 @@ function Home() {
                 </p>
               ) : (
                 recentItems.map((item, index) => {
-                  const colors =
-                    ACTIVITY_CARD_COLORS[index % ACTIVITY_CARD_COLORS.length];
                   return (
-                    <div
-                      className="home-activity-mini-card"
+                    <button
+                      type="button"
+                      className={`home-activity-mini-card home-activity-mini-card--${index % 3}`}
                       key={item.id}
-                      style={{ backgroundColor: colors.bg }}
                       onClick={item.onClick}
                     >
                       <span className="home-activity-icon-box">
                         <img src={iconCaderno} alt="" />
                       </span>
-                      <h4>{item.title}</h4>
-                      <p>{item.description}</p>
-                      <div className="home-activity-tags">
-                        <span
-                          className="home-activity-tag"
-                          style={{ color: colors.accent }}
-                        >
-                          {item.tag}
+                      <span className="home-activity-body">
+                        <span className="home-activity-title">{item.title}</span>
+                        <span className="home-activity-desc">{item.description}</span>
+                        <span className="home-activity-tags">
+                          <span className="home-activity-tag">{item.tag}</span>
                         </span>
-                      </div>
-                    </div>
+                      </span>
+                    </button>
                   );
                 })
               )}
@@ -449,6 +434,7 @@ function Home() {
             <div className="home-card-header">
               <h3>Últimas Sessões Realizadas</h3>
               <button
+                type="button"
                 className="home-see-all"
                 onClick={() => navigate("/MainReport")}
               >
@@ -460,10 +446,10 @@ function Home() {
               {isLoading ? (
                 [1, 2, 3].map((i) => (
                   <div className="home-last-session-item" key={i}>
-                    <div className="skeleton skeleton-avatar" />
-                    <div style={{ flex: 1 }}>
-                      <div className="skeleton skeleton-text" style={{ width: "55%" }} />
-                      <div className="skeleton skeleton-text" style={{ width: "70%" }} />
+                    <div className="ds-skeleton ds-skeleton--circle home-skeleton-avatar home-last-session-avatar" />
+                    <div className="home-last-session-info">
+                      <div className="ds-skeleton ds-skeleton--text home-skeleton-w55" />
+                      <div className="ds-skeleton ds-skeleton--text home-skeleton-w70" />
                     </div>
                   </div>
                 ))
@@ -473,11 +459,10 @@ function Home() {
                 </p>
               ) : (
                 recentSessions.map(
-                  ({ session, student, accuracy, durationMin }, index) => {
-                    const tagColors =
-                      SESSION_TAG_COLORS[index % SESSION_TAG_COLORS.length];
+                  ({ session, student, accuracy, durationMin }) => {
                     return (
-                      <div
+                      <button
+                        type="button"
                         className="home-last-session-item"
                         key={session.id || session.sessionId}
                         onClick={() =>
@@ -497,7 +482,7 @@ function Home() {
                           }}
                         />
                         <div className="home-last-session-info">
-                          <h4>{student.name}</h4>
+                          <span className="home-last-session-name">{student.name}</span>
                           <div className="home-last-session-meta">
                             <span>
                               <img src={scheduleIcon} alt="" />
@@ -510,18 +495,10 @@ function Home() {
                               {formatTime(session.startedAt)} • {durationMin}
                               min
                             </span>
-                            <span
-                              className="home-last-session-tag"
-                              style={{
-                                backgroundColor: tagColors.bg,
-                                color: tagColors.color,
-                              }}
-                            >
-                              {session.name ||
-                                session.sessionName ||
-                                "Sessão"}
-                            </span>
                           </div>
+                          <span className="ds-badge home-last-session-tag">
+                            {session.name || session.sessionName || "Sessão"}
+                          </span>
                         </div>
                         <div className="home-last-session-score">
                           <span className="home-score-label">
@@ -531,8 +508,8 @@ function Home() {
                             {accuracy !== null ? `${accuracy}%` : "—"}
                           </span>
                         </div>
-                        <span className="home-last-session-chevron">›</span>
-                      </div>
+                        <span className="home-last-session-chevron" aria-hidden="true">›</span>
+                      </button>
                     );
                   }
                 )

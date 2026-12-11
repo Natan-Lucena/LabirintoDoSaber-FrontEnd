@@ -319,287 +319,329 @@ function MainReport() {
     }
   };
 
+  const goToSession = (sessionId) =>
+    navigate("/ReportSession", { state: { sessionId } });
+
+  const checkboxOptions = [
+    {
+      id: "cb-metrics",
+      checked: includeMetrics,
+      set: setIncludeMetrics,
+      title: "Métricas de Desempenho",
+      description: "Inclui gráficos de progresso, taxa de acertos e estatísticas gerais",
+    },
+    {
+      id: "cb-observations",
+      checked: includeObservations,
+      set: setIncludeObservations,
+      title: "Observações Qualitativas",
+      description: "Anotações e observações registradas durante as sessões",
+    },
+    {
+      id: "cb-anamnese",
+      checked: includeAnamnese,
+      set: setIncludeAnamnese,
+      title: "Dados da Anamnese",
+      description: "Informações gerais, histórico médico e desenvolvimento do aluno",
+    },
+    {
+      id: "cb-ai-analysis",
+      checked: includeAiAnalysis,
+      set: setIncludeAiAnalysis,
+      title: "Análise por IA",
+      description: `Análise psicopedagógica completa gerada por IA a partir do desempenho do aluno${
+        includeAnamnese ? " e da anamnese" : ""
+      } (a geração pode levar alguns segundos)`,
+    },
+  ];
+
   return (
-    <div className="dashboard-container">
-      <Navbar activePage="relatorios" />
+    <div className="ds-page report-page">
+      <Navbar activePage="reports" />
 
-      <main className="report-main">
-        <h1 className="report-page-title">Gerar Relatório</h1>
+      <main className="ds-container report-main">
+        <header className="ds-page-header">
+          <div className="ds-page-header__text">
+            <h1 className="ds-page-header__title">Gerar Relatório</h1>
+          </div>
+        </header>
 
-        <div className="report-top-row">
-          <div className="report-card report-card--search" ref={dropdownRef}>
-            <h2 className="report-card-title">
-              <span className="icon-circle icon-circle--blue">👤</span>
-              1. Buscar Aluno
-            </h2>
-
-            <div className="student-search-wrapper">
-              <div
-                className="student-search-input-row"
-                onClick={() => {
-                  if (!dropdownOpen) setDropdownOpen(true);
-                }}
-              >
-                <span className="search-icon-inner" />
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={handleSearchChange}
-                  onFocus={() => setDropdownOpen(true)}
-                  placeholder={selectedStudent ? selectedStudent.name : "Digite o nome do aluno..."}
-                  className="student-search-input"
-                />
-                <span className="search-chevron">&#9662;</span>
+        <div className="ds-stack report-stack">
+          <div className="report-top-row">
+            <div className="ds-card report-card report-card--search" ref={dropdownRef}>
+              <div className="report-step-header">
+                <span className="report-step-icon" aria-hidden="true">👤</span>
+                <h2 className="report-step-title">1. Buscar Aluno</h2>
               </div>
 
-              {dropdownOpen && filteredStudents.length > 0 && (
-                <ul className="student-dropdown-list">
-                  {filteredStudents.map((s) => (
-                    <li
-                      key={s.id}
-                      className="student-dropdown-item"
-                      onMouseDown={() => handleSelectStudent(s)}
-                    >
-                      <img
-                        src={s.photoUrl || patientAvatar}
-                        alt=""
-                        className="student-dropdown-avatar"
-                        onError={(e) => { e.currentTarget.src = patientAvatar; }}
+              <div className="report-search">
+                <div
+                  className="report-search__row"
+                  onClick={() => {
+                    if (!dropdownOpen) setDropdownOpen(true);
+                  }}
+                >
+                  <svg className="report-search__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={handleSearchChange}
+                    onFocus={() => setDropdownOpen(true)}
+                    placeholder={selectedStudent ? selectedStudent.name : "Digite o nome do aluno..."}
+                    aria-label="Buscar aluno"
+                    className="ds-input ds-input--lg report-search__input"
+                  />
+                  <span className="report-search__chevron" aria-hidden="true">&#9662;</span>
+                </div>
+
+                {dropdownOpen && filteredStudents.length > 0 && (
+                  <ul className="report-dropdown">
+                    {filteredStudents.map((s) => (
+                      <li
+                        key={s.id}
+                        className="report-dropdown__item"
+                        onMouseDown={() => handleSelectStudent(s)}
+                      >
+                        <img
+                          src={s.photoUrl || patientAvatar}
+                          alt=""
+                          className="report-dropdown__avatar"
+                          onError={(e) => { e.currentTarget.src = patientAvatar; }}
+                        />
+                        <span className="report-dropdown__name">{s.name}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {selectedStudent && (
+                <div className="report-selected">
+                  <img
+                    src={selectedStudent.photoUrl || patientAvatar}
+                    alt={selectedStudent.name}
+                    className="report-selected__avatar"
+                    onError={(e) => { e.currentTarget.src = patientAvatar; }}
+                  />
+                  <div className="report-selected__info">
+                    <p className="report-selected__name">{selectedStudent.name}</p>
+                    <p className="report-selected__meta">
+                      {selectedStudent.age} anos
+                      {analysisData && ` • ${sessionCount} sessões registradas`}
+                    </p>
+                  </div>
+                  <span className="report-selected__check" aria-hidden="true">&#10003;</span>
+                </div>
+              )}
+            </div>
+
+            <div className="ds-card report-card report-card--period">
+              <div className="report-step-header">
+                <span className="report-step-icon" aria-hidden="true">
+                  <img src={iconCalendario} alt="" className="report-step-icon__img" />
+                </span>
+                <h2 className="report-step-title">2. Período</h2>
+              </div>
+
+              <div className="ds-row report-period-options">
+                {PERIODS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`ds-chip${selectedPeriod === p.id ? " is-active" : ""}`}
+                    aria-pressed={selectedPeriod === p.id}
+                    onClick={() => handlePeriodChange(p.id)}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              {selectedPeriod === "custom" && (
+                <div className="report-date-range">
+                  <input
+                    type="date"
+                    value={customStartDate}
+                    onChange={(e) => setCustomStartDate(e.target.value)}
+                    aria-label="Data inicial"
+                    className="ds-input report-date-input"
+                  />
+                  <span className="report-date-sep">até</span>
+                  <input
+                    type="date"
+                    value={customEndDate}
+                    onChange={(e) => setCustomEndDate(e.target.value)}
+                    aria-label="Data final"
+                    className="ds-input report-date-input"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {!selectedStudent && (
+            <div className="ds-empty">
+              <h3 className="ds-empty__title">Busque um aluno para começar</h3>
+              <p className="ds-empty__text">Use o campo de busca acima para encontrar o aluno</p>
+            </div>
+          )}
+
+          {selectedStudent && (
+            <>
+              <section className="ds-card report-section">
+                <div className="report-section__header">
+                  <div className="report-step-header report-step-header--flush">
+                    <span className="report-step-icon" aria-hidden="true">
+                      <img src={iconDocumento} alt="" className="report-step-icon__img" />
+                    </span>
+                    <h2 className="report-step-title">Prévia das Sessões Incluídas</h2>
+                  </div>
+                  <span className="ds-badge">
+                    {sessionCount} {sessionCount === 1 ? "sessão" : "sessões"}
+                  </span>
+                </div>
+
+                {loadingAnalysis ? (
+                  <p className="report-muted-text">Carregando sessões...</p>
+                ) : sessions.length === 0 ? (
+                  <p className="report-muted-text">Nenhuma sessão encontrada para o período selecionado.</p>
+                ) : (
+                  <>
+                    <ul className="report-sessions">
+                      {currentSessionsPreview.map((session) => {
+                        const total = session.answers?.length ?? 0;
+                        const correct = session.answers?.filter((a) => a.isCorrect).length ?? 0;
+                        const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
+                        return (
+                          <li
+                            key={session.id}
+                            className="report-session"
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => goToSession(session.id)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                goToSession(session.id);
+                              }
+                            }}
+                          >
+                            <div className="report-session__info">
+                              <p className="report-session__name">{session.name}</p>
+                              <p className="report-session__date">{formatDate(session.startedAt)}</p>
+                            </div>
+                            <div className="report-session__score">
+                              <p className="report-session__fraction">{correct}/{total}</p>
+                              <p className="report-session__pct">{accuracy}% acerto</p>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+
+                    <PageTurner
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                      onPageChange={changePage}
+                    />
+                  </>
+                )}
+              </section>
+
+              <section className="ds-card report-section">
+                <div className="report-step-header">
+                  <span className="report-step-icon" aria-hidden="true">
+                    <img src={iconCheckbox} alt="" className="report-step-icon__img" />
+                  </span>
+                  <h2 className="report-step-title">3. Conteúdo do Relatório</h2>
+                </div>
+
+                <ul className="report-options">
+                  {checkboxOptions.map((opt) => (
+                    <li key={opt.id} className="report-option">
+                      <input
+                        type="checkbox"
+                        id={opt.id}
+                        checked={opt.checked}
+                        onChange={(e) => opt.set(e.target.checked)}
+                        className="report-checkbox"
                       />
-                      <span>{s.name}</span>
+                      <label htmlFor={opt.id} className="report-option__text">
+                        <span className="report-option__title">{opt.title}</span>
+                        <span className="report-option__desc">{opt.description}</span>
+                      </label>
                     </li>
                   ))}
                 </ul>
-              )}
-            </div>
+              </section>
 
-            {selectedStudent && (
-              <div className="student-selected-card">
-                <img
-                  src={selectedStudent.photoUrl || patientAvatar}
-                  alt={selectedStudent.name}
-                  className="student-selected-avatar"
-                  onError={(e) => { e.currentTarget.src = patientAvatar; }}
-                />
-                <div className="student-selected-info">
-                  <p className="student-selected-name">{selectedStudent.name}</p>
-                  <p className="student-selected-meta">
-                    {selectedStudent.age} anos
-                    {analysisData && ` • ${sessionCount} sessões registradas`}
-                  </p>
-                </div>
-                <span className="student-selected-check">&#10003;</span>
-              </div>
-            )}
-          </div>
-
-          <div className="report-card report-card--period">
-            <h2 className="report-card-title">
-              <span className="icon-circle icon-circle--gold">
-                <img src={iconCalendario} alt="" className="icon-circle-img" />
-              </span>
-              2. Período
-            </h2>
-
-            <div className="period-options">
-              {PERIODS.map((p) => (
+              <div className="ds-action-bar report-export-bar">
                 <button
-                  key={p.id}
-                  className={`period-option${selectedPeriod === p.id ? " active" : ""}`}
-                  onClick={() => handlePeriodChange(p.id)}
+                  type="button"
+                  className="ds-btn ds-btn--primary ds-btn--lg report-export-btn"
+                  onClick={handleExportPDF}
+                  disabled={exportingPDF || loadingAnalysis}
                 >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-
-            {selectedPeriod === "custom" && (
-              <div className="custom-date-range">
-                <input
-                  type="date"
-                  value={customStartDate}
-                  onChange={(e) => setCustomStartDate(e.target.value)}
-                  className="date-input"
-                />
-                <span className="date-range-sep">até</span>
-                <input
-                  type="date"
-                  value={customEndDate}
-                  onChange={(e) => setCustomEndDate(e.target.value)}
-                  className="date-input"
-                />
-              </div>
-            )}
-          </div>
-        </div>
-
-        {!selectedStudent && (
-          <div className="report-empty-state">
-            <p className="report-empty-title">Busque um aluno para começar</p>
-            <p className="report-empty-sub">Use o campo de busca acima para encontrar o aluno</p>
-          </div>
-        )}
-
-        {selectedStudent && (
-          <>
-            <div className="report-section-card">
-              <div className="report-section-header">
-                <div className="report-section-title-row">
-                  <span className="icon-circle icon-circle--blue2">
-                    <img src={iconDocumento} alt="" className="icon-circle-img" />
-                  </span>
-                  <h2 className="report-section-title">Prévia das Sessões Incluídas</h2>
-                </div>
-                <span className="sessions-badge">
-                  {sessionCount} {sessionCount === 1 ? "sessão" : "sessões"}
-                </span>
-              </div>
-
-              {loadingAnalysis ? (
-                <p className="report-loading-text">Carregando sessões...</p>
-              ) : sessions.length === 0 ? (
-                <p className="report-no-data-text">Nenhuma sessão encontrada para o período selecionado.</p>
-              ) : (
-                <>
-                  <ul className="sessions-preview-list">
-                    {currentSessionsPreview.map((session) => {
-                      const total = session.answers?.length ?? 0;
-                      const correct = session.answers?.filter((a) => a.isCorrect).length ?? 0;
-                      const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
-                      return (
-                        <li
-                          key={session.id}
-                          className="session-preview-item"
-                          onClick={() => navigate("/ReportSession", { state: { sessionId: session.id } })}
-                        >
-                          <div className="session-preview-info">
-                            <p className="session-preview-name">{session.name}</p>
-                            <p className="session-preview-date">{formatDate(session.startedAt)}</p>
-                          </div>
-                          <div className="session-preview-score">
-                            <p className="session-score-fraction">{correct}/{total}</p>
-                            <p className="session-score-pct">{accuracy}% acerto</p>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-
-                  <PageTurner 
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    onPageChange={changePage}
-                  />
-                </>
-              )}
-            </div>
-
-            <div className="report-section-card">
-              <div className="report-section-title-row" style={{ marginBottom: "1.25rem" }}>
-                <span className="icon-circle icon-circle--purple">
-                  <img src={iconCheckbox} alt="" className="icon-circle-img" />
-                </span>
-                <h2 className="report-section-title">3. Conteúdo do Relatório</h2>
-              </div>
-
-              <ul className="report-content-options">
-                <li className="checkbox-row">
-                  <input
-                    type="checkbox"
-                    id="cb-metrics"
-                    checked={includeMetrics}
-                    onChange={(e) => setIncludeMetrics(e.target.checked)}
-                    className="report-checkbox"
-                  />
-                  <div className="checkbox-text">
-                    <label htmlFor="cb-metrics" className="checkbox-label">Métricas de Desempenho</label>
-                    <p className="checkbox-description">Inclui gráficos de progresso, taxa de acertos e estatísticas gerais</p>
-                  </div>
-                </li>
-                <li className="checkbox-row">
-                  <input
-                    type="checkbox"
-                    id="cb-observations"
-                    checked={includeObservations}
-                    onChange={(e) => setIncludeObservations(e.target.checked)}
-                    className="report-checkbox"
-                  />
-                  <div className="checkbox-text">
-                    <label htmlFor="cb-observations" className="checkbox-label">Observações Qualitativas</label>
-                    <p className="checkbox-description">Anotações e observações registradas durante as sessões</p>
-                  </div>
-                </li>
-                <li className="checkbox-row">
-                  <input
-                    type="checkbox"
-                    id="cb-anamnese"
-                    checked={includeAnamnese}
-                    onChange={(e) => setIncludeAnamnese(e.target.checked)}
-                    className="report-checkbox"
-                  />
-                  <div className="checkbox-text">
-                    <label htmlFor="cb-anamnese" className="checkbox-label">Dados da Anamnese</label>
-                    <p className="checkbox-description">Informações gerais, histórico médico e desenvolvimento do aluno</p>
-                  </div>
-                </li>
-                <li className="checkbox-row">
-                  <input
-                    type="checkbox"
-                    id="cb-ai-analysis"
-                    checked={includeAiAnalysis}
-                    onChange={(e) => setIncludeAiAnalysis(e.target.checked)}
-                    className="report-checkbox"
-                  />
-                  <div className="checkbox-text">
-                    <label htmlFor="cb-ai-analysis" className="checkbox-label">Análise por IA</label>
-                    <p className="checkbox-description">
-                      Análise psicopedagógica completa gerada por IA a partir do desempenho do aluno
-                      {includeAnamnese ? " e da anamnese" : ""} (a geração pode levar alguns segundos)
-                    </p>
-                  </div>
-                </li>
-              </ul>
-            </div>
-
-            <div className="export-button-container">
-              <button
-                className="export-pdf-button"
-                onClick={handleExportPDF}
-                disabled={exportingPDF || loadingAnalysis}
-              >
-                <span className="export-icon">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="7 10 12 15 17 10" />
                     <line x1="12" y1="15" x2="12" y2="3" />
                   </svg>
-                </span>
-                
-                <div className="export-text-group">
-                  <span className="export-main-text">
-                    {exportingPDF
-                      ? includeAiAnalysis
-                        ? "Gerando análise por IA..."
-                        : "Gerando PDF..."
-                      : "Exportar Relatório em PDF"}
+                  <span className="report-export-btn__text">
+                    <span className="report-export-btn__main">
+                      {exportingPDF
+                        ? includeAiAnalysis
+                          ? "Gerando análise por IA..."
+                          : "Gerando PDF..."
+                        : "Exportar Relatório em PDF"}
+                    </span>
+                    <span className="report-export-btn__sub">Relatório de {selectedStudent.name}</span>
                   </span>
-                  <span className="export-sub-text">Relatório de {selectedStudent.name}</span>
-                </div>
-              </button>
-            </div>
-          </>
-        )}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </main>
 
       {showNoSessionsModal && (
-        <div className="modal-overlay" onClick={() => setShowNoSessionsModal(false)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-icon">📋</div>
-            <p className="modal-title">Nenhuma sessão encontrada</p>
-            <p className="modal-description">
-              Este aluno não possui sessões registradas para o período selecionado. Escolha um período diferente ou aguarde a realização de sessões.
-            </p>
-            <button className="modal-confirm-btn" onClick={() => setShowNoSessionsModal(false)}>Ok</button>
+        <div className="ds-modal-overlay" onClick={() => setShowNoSessionsModal(false)}>
+          <div
+            className="ds-modal ds-modal--sm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="report-nosessions-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="ds-modal__header">
+              <h2 id="report-nosessions-title" className="ds-modal__title">Nenhuma sessão encontrada</h2>
+              <button
+                type="button"
+                className="ds-modal__close"
+                aria-label="Fechar"
+                onClick={() => setShowNoSessionsModal(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="ds-modal__body report-modal-body">
+              <div className="report-modal-icon" aria-hidden="true">📋</div>
+              <p className="report-modal-text">
+                Este aluno não possui sessões registradas para o período selecionado. Escolha um período diferente ou aguarde a realização de sessões.
+              </p>
+            </div>
+            <div className="ds-modal__footer">
+              <button
+                type="button"
+                className="ds-btn ds-btn--primary"
+                onClick={() => setShowNoSessionsModal(false)}
+              >
+                Ok
+              </button>
+            </div>
           </div>
         </div>
       )}

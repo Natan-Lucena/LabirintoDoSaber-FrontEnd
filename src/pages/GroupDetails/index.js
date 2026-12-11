@@ -85,56 +85,78 @@ function GroupDetailsPage() {
     fetchData();
   }, [groupId, navigate]);
 
+  const header = (
+    <header className="ds-page-header gd-header">
+      <div className="ds-page-header__text gd-header-text">
+        <button
+          type="button"
+          className="gd-back-btn"
+          aria-label="Voltar"
+          onClick={() => navigate("/activitiesMain")}
+        >
+          <img src={iconBack} alt="" />
+        </button>
+        <div className="gd-header-copy">
+          <h1 className="ds-page-header__title">{group?.name || "Grupo de Atividades"}</h1>
+          <p className="ds-page-header__subtitle">Detalhes do grupo de atividades</p>
+        </div>
+      </div>
+    </header>
+  );
+
   if (loading) {
     return (
-      <div className="gd-page">
+      <div className="ds-page gd-page">
         <Navbar activePage="activities" />
-        <div className="gd-content">
+        <main className="ds-container ds-container--narrow gd-content" aria-busy="true">
+          {header}
           <p className="gd-loading">Carregando...</p>
-        </div>
+          <div className="ds-card gd-section">
+            <span className="ds-skeleton ds-skeleton--title" />
+            <span className="ds-skeleton ds-skeleton--text" style={{ width: "40%" }} />
+          </div>
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="gd-page">
+    <div className="ds-page gd-page">
       <Navbar activePage="activities" />
 
-      <div className="gd-content">
-        {/* Topbar */}
-        <div className="gd-topbar">
-          <button className="gd-back-btn" onClick={() => navigate("/activitiesMain")}>
-            <img src={iconBack} alt="Voltar" />
-          </button>
-          <div>
-            <h1 className="gd-page-title">{group?.name || "Grupo de Atividades"}</h1>
-            <p className="gd-page-subtitle">Detalhes do grupo de atividades</p>
-          </div>
-        </div>
+      <main className="ds-container ds-container--narrow gd-content">
+        {header}
 
-        {errorMsg && <div className="gd-form-error">{errorMsg}</div>}
+        {errorMsg && (
+          <div className="gd-form-error" role="alert">
+            {errorMsg}
+          </div>
+        )}
 
         {group && (
           <>
             {/* Informações do grupo */}
-            <div className="gd-section">
+            <section className="ds-card gd-section">
               <h2 className="gd-section-title">Informações do Grupo</h2>
               <div className="gd-info-row">
-                <span className="gd-info-tag">
+                <span className="ds-badge gd-info-tag">
                   {categoryMap[group.category] || group.category}
                 </span>
                 <span className="gd-info-count">
                   {groupTasks.length} atividade(s)
                 </span>
               </div>
-            </div>
+            </section>
 
             {/* Atividades do grupo */}
-            <div className="gd-section">
+            <section className="ds-card gd-section">
               <h2 className="gd-section-title">Atividades ({groupTasks.length})</h2>
               {groupTasks.length === 0 ? (
-                <div className="gd-empty">
-                  <p>Nenhuma atividade vinculada a este grupo</p>
+                <div className="ds-empty gd-empty">
+                  <div className="ds-empty__icon">
+                    <TaskIcon />
+                  </div>
+                  <h3 className="ds-empty__title">Nenhuma atividade vinculada a este grupo</h3>
                 </div>
               ) : (
                 <div className="gd-tasks-list">
@@ -147,7 +169,9 @@ function GroupDetailsPage() {
                         navigate("/activityDetails", { state: { activityId: task.id } })
                       }
                     >
-                      <TaskIcon />
+                      <span className="gd-task-icon">
+                        <TaskIcon />
+                      </span>
                       <span className="gd-task-info">
                         <span className="gd-task-prompt">
                           {task.prompt || "Atividade sem título"}
@@ -160,15 +184,15 @@ function GroupDetailsPage() {
                           {categoryMap[task.category] || task.category}
                         </span>
                       </span>
-                      <span className="gd-task-arrow">›</span>
+                      <span className="gd-task-arrow" aria-hidden="true">›</span>
                     </button>
                   ))}
                 </div>
               )}
-            </div>
+            </section>
           </>
         )}
-      </div>
+      </main>
     </div>
   );
 }

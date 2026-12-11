@@ -1,10 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
 import iconBack from "../../assets/images/seta_icon_esquerda.png";
-import iconSave from "../../assets/images/icon-salvar.png";
 import iconTrash from "../../assets/images/trash.png";
 
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
@@ -44,6 +43,14 @@ function CreateActivitiesPage() {
   const [tasks, setTasks] = useState([newTask()]);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const errorRef = useRef(null);
+
+  // Garante que o banner de erro apareça quando o usuário salva lá embaixo
+  useEffect(() => {
+    if (errorMsg && errorRef.current) {
+      errorRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [errorMsg]);
 
   // ── Mutações de atividades / alternativas ──────────────────────────────────
 
@@ -207,188 +214,227 @@ function CreateActivitiesPage() {
   };
 
   return (
-    <div className="ta-page">
+    <div className="ds-page ta-page">
       <Navbar activePage="activities" />
 
-      <div className="ta-content">
-        {/* Topbar */}
-        <div className="ta-topbar">
-          <div className="ta-topbar-left">
-            <button className="ta-back-btn" onClick={() => navigate("/activitiesMain")}>
-              <img src={iconBack} alt="Voltar" />
+      <main className="ds-container ds-container--narrow ta-content">
+        <header className="ds-page-header ta-header">
+          <div className="ds-page-header__text ta-header-text">
+            <button
+              type="button"
+              className="ta-back-btn"
+              aria-label="Voltar"
+              onClick={() => navigate("/activitiesMain")}
+            >
+              <img src={iconBack} alt="" />
             </button>
-            <div>
-              <h1 className="ta-page-title">Criar Atividades</h1>
-              <p className="ta-page-subtitle">
+            <div className="ta-header-copy">
+              <h1 className="ds-page-header__title">Criar Atividades</h1>
+              <p className="ds-page-header__subtitle">
                 Monte uma ou várias atividades e salve tudo de uma vez
               </p>
             </div>
           </div>
-          <button className="ta-save-btn" onClick={handleSave} disabled={saving}>
-            <img src={iconSave} alt="Salvar" />
-            {saving ? "Salvando..." : "Salvar"}
-          </button>
-        </div>
+        </header>
 
-        {errorMsg && <div className="ta-form-error">{errorMsg}</div>}
+        {errorMsg && (
+          <div className="ta-form-error" role="alert" ref={errorRef}>
+            {errorMsg}
+          </div>
+        )}
 
         {/* Categorias */}
-        <div className="ta-categories">
+        <div className="ta-categories" role="group" aria-label="Categoria">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.value}
               className={`ta-category-tile ${selectedCategory === cat.value ? "selected" : ""}`}
               style={{ backgroundColor: cat.color }}
               onClick={() => setSelectedCategory(cat.value)}
+              aria-pressed={selectedCategory === cat.value}
               type="button"
             >
-              <span className="ta-category-icon">{cat.icon}</span>
+              <span className="ta-category-icon" aria-hidden="true">{cat.icon}</span>
               <span className="ta-category-label">{cat.label}</span>
             </button>
           ))}
         </div>
 
         {/* Atividades */}
-        <div className="ta-section">
+        <section className="ds-card ta-section">
           <div className="ta-tasks-header">
             <h2 className="ta-section-title">Atividades ({tasks.length})</h2>
-            <button className="ta-add-task-btn" onClick={addTask}>
-              + Adicionar Atividade
-            </button>
+            <div className="ta-tasks-actions">
+              <button type="button" className="ds-btn ds-btn--mint" onClick={addTask}>
+                + Adicionar Atividade
+              </button>
+            </div>
           </div>
 
           {tasks.length === 0 ? (
-            <div className="ta-tasks-empty">
-              <p>Nenhuma atividade adicionada</p>
-              <span>Clique em "Adicionar Atividade" para começar</span>
+            <div className="ds-empty ta-tasks-empty">
+              <p className="ds-empty__title">Nenhuma atividade adicionada</p>
+              <span className="ds-empty__text">Clique em "Adicionar Atividade" para começar</span>
             </div>
           ) : (
-            <div className="ta-tasks-list">
-              {tasks.map((task, index) => (
-                <div key={task._localId} className="ta-task-card">
-                  <div className="ta-task-top">
-                    <span className="ta-task-label">Atividade {index + 1}</span>
-                    <button
-                      className="ta-remove-task-btn"
-                      onClick={() => removeTask(task._localId)}
-                      title="Remover atividade"
-                    >
-                      <img src={iconTrash} alt="Remover" />
-                    </button>
-                  </div>
-
-                  <input
-                    type="text"
-                    className="ta-form-input"
-                    placeholder="Digite o enunciado da atividade..."
-                    value={task.prompt}
-                    onChange={(e) => updateTask(task._localId, "prompt", e.target.value)}
-                  />
-
-                  <div className="ta-alternatives-section">
-                    <label className="ta-label">Alternativas (marque a correta) *</label>
-                    <div className="ta-alternatives-list">
-                      {task.alternatives.map((alt, altIdx) => (
-                        <div key={alt._localId} className="ta-alternative-row">
-                          <input
-                            type="radio"
-                            name={`correct-${task._localId}`}
-                            checked={alt.isCorrect}
-                            onChange={() =>
-                              markCorrectAlternative(task._localId, alt._localId)
-                            }
-                            title="Alternativa correta"
-                          />
-                          <input
-                            type="text"
-                            className="ta-form-input ta-alternative-input"
-                            placeholder={`Alternativa ${altIdx + 1}`}
-                            value={alt.text}
-                            onChange={(e) =>
-                              updateAlternativeText(
-                                task._localId,
-                                alt._localId,
-                                e.target.value,
-                              )
-                            }
-                          />
-                          <button
-                            className="ta-remove-alt-btn"
-                            onClick={() => removeAlternative(task._localId, alt._localId)}
-                            title="Remover alternativa"
-                          >
-                            <img src={iconTrash} alt="Remover" />
-                          </button>
-                        </div>
-                      ))}
+            <>
+              <div className="ta-tasks-list">
+                {tasks.map((task, index) => (
+                  <div key={task._localId} className="ta-task-card">
+                    <div className="ta-task-top">
+                      <span className="ta-task-label">Atividade {index + 1}</span>
+                      <button
+                        type="button"
+                        className="ta-remove-task-btn"
+                        onClick={() => removeTask(task._localId)}
+                        title="Remover atividade"
+                        aria-label="Remover atividade"
+                      >
+                        <img src={iconTrash} alt="" />
+                      </button>
                     </div>
-                    <button
-                      className="ta-add-alt-btn"
-                      onClick={() => addTaskAlternative(task._localId)}
-                    >
-                      + Adicionar Alternativa
-                    </button>
-                  </div>
 
-                  <div className="ta-media-section">
-                    <label className="ta-label">Mídia (opcional)</label>
-                    <div className="ta-media-controls">
-                      {task.imageFile ? (
-                        <span className="ta-media-badge">
-                          🖼️ {task.imageFile.name}
-                          <button
-                            onClick={() => removeMedia(task._localId, "image")}
-                            title="Remover imagem"
-                          >
-                            ×
-                          </button>
-                        </span>
-                      ) : (
-                        <label className="ta-media-upload-btn">
-                          + Imagem
-                          <input
-                            type="file"
-                            accept="image/*"
-                            hidden
-                            onChange={(e) => {
-                              attachMedia(task._localId, "image", e.target.files[0]);
-                              e.target.value = "";
-                            }}
-                          />
-                        </label>
-                      )}
-                      {task.audioFile ? (
-                        <span className="ta-media-badge">
-                          🎵 {task.audioFile.name}
-                          <button
-                            onClick={() => removeMedia(task._localId, "audio")}
-                            title="Remover áudio"
-                          >
-                            ×
-                          </button>
-                        </span>
-                      ) : (
-                        <label className="ta-media-upload-btn">
-                          + Áudio
-                          <input
-                            type="file"
-                            accept="audio/*"
-                            hidden
-                            onChange={(e) => {
-                              attachMedia(task._localId, "audio", e.target.files[0]);
-                              e.target.value = "";
-                            }}
-                          />
-                        </label>
-                      )}
+                    <input
+                      type="text"
+                      className="ds-input ta-form-input"
+                      placeholder="Digite o enunciado da atividade..."
+                      aria-label={`Enunciado da atividade ${index + 1}`}
+                      value={task.prompt}
+                      onChange={(e) => updateTask(task._localId, "prompt", e.target.value)}
+                    />
+
+                    <div className="ta-alternatives-section">
+                      <span className="ta-label">Alternativas (marque a correta) *</span>
+                      <div className="ta-alternatives-list">
+                        {task.alternatives.map((alt, altIdx) => (
+                          <div key={alt._localId} className="ta-alternative-row">
+                            <label className="ta-radio-cell">
+                              <input
+                                type="radio"
+                                name={`correct-${task._localId}`}
+                                checked={alt.isCorrect}
+                                onChange={() =>
+                                  markCorrectAlternative(task._localId, alt._localId)
+                                }
+                                title="Alternativa correta"
+                                aria-label={`Alternativa ${altIdx + 1} correta`}
+                              />
+                            </label>
+                            <input
+                              type="text"
+                              className="ds-input ta-form-input ta-alternative-input"
+                              placeholder={`Alternativa ${altIdx + 1}`}
+                              aria-label={`Texto da alternativa ${altIdx + 1}`}
+                              value={alt.text}
+                              onChange={(e) =>
+                                updateAlternativeText(
+                                  task._localId,
+                                  alt._localId,
+                                  e.target.value,
+                                )
+                              }
+                            />
+                            <button
+                              type="button"
+                              className="ta-remove-alt-btn"
+                              onClick={() => removeAlternative(task._localId, alt._localId)}
+                              title="Remover alternativa"
+                              aria-label="Remover alternativa"
+                            >
+                              <img src={iconTrash} alt="" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        className="ds-btn ds-btn--ghost ds-btn--sm ta-add-alt-btn"
+                        onClick={() => addTaskAlternative(task._localId)}
+                      >
+                        + Adicionar Alternativa
+                      </button>
+                    </div>
+
+                    <div className="ta-media-section">
+                      <span className="ta-label">Mídia (opcional)</span>
+                      <div className="ta-media-controls">
+                        {task.imageFile ? (
+                          <span className="ta-media-badge">
+                            <span className="ta-media-name">🖼️ {task.imageFile.name}</span>
+                            <button
+                              type="button"
+                              onClick={() => removeMedia(task._localId, "image")}
+                              title="Remover imagem"
+                              aria-label="Remover imagem"
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ) : (
+                          <label className="ta-media-upload-btn">
+                            + Imagem
+                            <input
+                              type="file"
+                              accept="image/*"
+                              hidden
+                              onChange={(e) => {
+                                attachMedia(task._localId, "image", e.target.files[0]);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                        )}
+                        {task.audioFile ? (
+                          <span className="ta-media-badge">
+                            <span className="ta-media-name">🎵 {task.audioFile.name}</span>
+                            <button
+                              type="button"
+                              onClick={() => removeMedia(task._localId, "audio")}
+                              title="Remover áudio"
+                              aria-label="Remover áudio"
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ) : (
+                          <label className="ta-media-upload-btn">
+                            + Áudio
+                            <input
+                              type="file"
+                              accept="audio/*"
+                              hidden
+                              onChange={(e) => {
+                                attachMedia(task._localId, "audio", e.target.files[0]);
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+
+              <button type="button" className="ta-add-more-btn" onClick={addTask}>
+                + Adicionar Atividade
+              </button>
+            </>
           )}
+        </section>
+
+        <div className="ds-action-bar ta-action-bar">
+          <button
+            type="button"
+            className="ds-btn ds-btn--primary ds-btn--lg"
+            onClick={handleSave}
+            disabled={saving}
+            aria-busy={saving}
+          >
+            {saving ? "Salvando..." : "Salvar"}
+          </button>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

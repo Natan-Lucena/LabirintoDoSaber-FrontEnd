@@ -3,7 +3,6 @@ import "./styles.css";
 import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 
-import iconArrowLeft from "../../assets/images/seta_icon_esquerda.png";
 import Navbar from "../../components/ui/NavBar/index.js";
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
@@ -119,129 +118,103 @@ function ReportSession() {
   }, [sessionId, navigate]);
 
   return (
-    <div className="dashboard-container">
+    <div className="ds-page rs-page">
       <Navbar activePage="reports" />
 
-      <main className="session-main-content">
-        <div className="session-container">
-          <div className="top-nav-row">
+      <main className="ds-container">
+        <header className="ds-page-header">
+          <div className="ds-page-header__text">
             <button
+              type="button"
+              className="ds-page-header__back"
               onClick={() => navigate(-1)}
-              className="back-arrow-link-report"
-              style={{ background: "none", border: "none", cursor: "pointer" }}
             >
-              <img
-                src={iconArrowLeft}
-                alt="Voltar"
-                className="back-arrow-icon"
-              />
+              ‹ Voltar
             </button>
+            <h1 className="ds-page-header__title">{sessionData.title}</h1>
           </div>
+        </header>
 
-          <div className="session-report-card">
-            <h1 className="session-page-title">{sessionData.title}</h1>
+        {loading ? (
+          <div className="ds-card rs-loading">
+            <p className="rs-muted">Gerando relatório...</p>
+          </div>
+        ) : (
+          <div className="ds-stack ds-stack--lg">
+            <section className="ds-section">
+              <h2 className="ds-section-title">Relação de tempos e taxas</h2>
 
-            {loading ? (
-              <div style={{ textAlign: "center", marginTop: "40px" }}>
-                <p>Gerando relatório...</p>
-              </div>
-            ) : (
-              <div className="metrics-white-box-large">
-                <h2 className="box-subtitle">Relação de tempos e taxas</h2>
-
-                <div className="metrics-split-layout">
-                  {/* COLUNA ESQUERDA */}
-                  <div className="metrics-column left-column">
-                    {sessionData.timeMetrics.map((item, i) => (
-                      <div key={i} className="metric-row">
-                        <span className="metric-label-text">{item.label}</span>
-                        <div className="metric-pill-large">{item.value}</div>
-                      </div>
-                    ))}
+              <div className="rs-times">
+                {sessionData.timeMetrics.map((item, i) => (
+                  <div key={i} className="rs-time">
+                    <span className="rs-time__label">{item.label}</span>
+                    <span className="rs-time__value">{item.value}</span>
                   </div>
-
-                  <div className="vertical-separator"></div>
-
-                  {/* COLUNA DIREITA */}
-                  <div className="metrics-column right-column">
-                    {/* CATEGORIAS */}
-                    <div className="rates-group">
-                      <h3 className="group-title">
-                        Taxa de acerto por categoria
-                      </h3>
-                      <div className="rates-grid">
-                        {sessionData.categoryRates.length > 0 ? (
-                          sessionData.categoryRates.map((item, i) => (
-                            <div key={i} className="rate-item">
-                              <span className="rate-label">
-                                {(() => {
-                                  if (item.label === "reading")
-                                    return "Leitura";
-                                  if (item.label === "writing")
-                                    return "Escrita";
-                                  if (item.label === "vocabulary")
-                                    return "Vocabulário";
-                                  if (item.label === "comprehension")
-                                    return "Compreensão";
-                                  return item.label;
-                                })()}
-                              </span>
-                              <div className="metric-pill-medium">
-                                {item.value}
-                              </div>
-                            </div>
-                          ))
-                        ) : (
-                          <p style={{ fontSize: "14px", color: "#999" }}>
-                            Sem dados de categoria
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* TIPOS */}
-                    <div className="rates-group">
-                      <h3 className="group-title">
-                        Taxa de acerto por tipo de atividade
-                      </h3>
-                      <div className="rates-grid">
-                        {sessionData.activityRates.length > 0 ? (
-                          sessionData.activityRates.map((item, i) => (
-                            <div key={i} className="rate-item">
-                              <span className="rate-label">
-                                {(() => {
-                                  if (item.label === "multipleChoice")
-                                    return "Múltipla escolha";
-                                  if (item.label === "multipleChoiceWithMedia")
-                                    return "Múltipla escolha com mídia";
-                                  return item.label;
-                                })()}
-                              </span>
-                              <div className="metric-pill-medium">
-                                {item.value}
-                              </div>
-                            </div>
-                          ))
-                        ) : (
-                          <p style={{ fontSize: "14px", color: "#999" }}>
-                            Sem dados de tipo
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                ))}
               </div>
-            )}
+            </section>
 
-            {!loading && sessionData.observation && (
-              <div className="report-observation-box">
-                <h2 className="report-observation-title">Observações da Sessão</h2>
-                <p className="report-observation-text">{sessionData.observation}</p>
+            <div className="ds-grid ds-grid--2">
+            <section className="ds-card rs-rates">
+              <h2 className="ds-card__title">Taxa de acerto por categoria</h2>
+              <div className="rs-rates__list">
+                {sessionData.categoryRates.length > 0 ? (
+                  sessionData.categoryRates.map((item, i) => (
+                    <div key={i} className="rs-rate">
+                      <span className="rs-rate__label">
+                        {(() => {
+                          if (item.label === "reading")
+                            return "Leitura";
+                          if (item.label === "writing")
+                            return "Escrita";
+                          if (item.label === "vocabulary")
+                            return "Vocabulário";
+                          if (item.label === "comprehension")
+                            return "Compreensão";
+                          return item.label;
+                        })()}
+                      </span>
+                      <span className="rs-rate__value">{item.value}</span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="rs-muted">Sem dados de categoria</p>
+                )}
               </div>
+            </section>
+            <section className="ds-card rs-rates">
+              <h2 className="ds-card__title">Taxa de acerto por tipo de atividade</h2>
+              <div className="rs-rates__list">
+                {sessionData.activityRates.length > 0 ? (
+                  sessionData.activityRates.map((item, i) => (
+                    <div key={i} className="rs-rate">
+                      <span className="rs-rate__label">
+                        {(() => {
+                          if (item.label === "multipleChoice")
+                            return "Múltipla escolha";
+                          if (item.label === "multipleChoiceWithMedia")
+                            return "Múltipla escolha com mídia";
+                          return item.label;
+                        })()}
+                      </span>
+                      <span className="rs-rate__value">{item.value}</span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="rs-muted">Sem dados de tipo</p>
+                )}
+              </div>
+            </section>
+            </div>
+
+            {sessionData.observation && (
+              <section className="ds-card rs-observation">
+                <h2 className="ds-card__title">Observações da Sessão</h2>
+                <p className="rs-observation__text">{sessionData.observation}</p>
+              </section>
             )}
           </div>
-        </div>
+        )}
       </main>
     </div>
   );
