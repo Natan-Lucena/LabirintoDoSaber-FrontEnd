@@ -1,0 +1,527 @@
+/* Educational mini-games. Tokens only; every class is prefixed `game-`. */
+
+.game-player {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-sans);
+  color: var(--color-text);
+}
+
+.game-board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.game-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.game-preview-note,
+.game-note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-info-bg);
+  color: var(--color-brand-900);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+.game-preview-note svg,
+.game-feedback svg {
+  flex: none;
+}
+
+.game-incomplete {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  font-weight: var(--font-semibold);
+  text-align: center;
+}
+
+.game-empty {
+  margin: 0;
+}
+
+/* Hint + prompt */
+.game-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.game-hint__image {
+  width: 100%;
+  max-height: 180px;
+  height: 180px;
+  object-fit: contain;
+  border-radius: var(--radius-lg);
+}
+
+.game-hint__audio {
+  width: 100%;
+  max-width: 420px;
+}
+
+.game-prompt {
+  margin: 0;
+  font-size: var(--text-section);
+  font-weight: var(--font-extrabold);
+  line-height: var(--leading-snug);
+  text-align: center;
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+}
+
+/* Shared tappable surfaces */
+.game-tile,
+.game-slot,
+.game-word,
+.game-swatch,
+.game-card,
+.game-option {
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+
+.game-tile:active:not(:disabled),
+.game-slot:active:not(:disabled),
+.game-word:active:not(:disabled),
+.game-swatch:active:not(:disabled),
+.game-card:active:not(:disabled),
+.game-option:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.game-tile:focus-visible,
+.game-slot:focus-visible,
+.game-word:focus-visible,
+.game-swatch:focus-visible,
+.game-card:focus-visible,
+.game-option:focus-visible {
+  outline: 3px solid var(--color-brand-600);
+  outline-offset: 3px;
+}
+
+/* ---------- Forme a palavra ---------- */
+.game-word__slots,
+.game-word__tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.game-word__tiles {
+  gap: var(--space-3);
+}
+
+.game-slot {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 48px;
+  min-width: 40px;
+  height: 64px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-brand-200);
+  border-bottom: 5px solid var(--color-brand-600);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font-size: 1.75rem;
+  font-weight: var(--font-extrabold);
+  line-height: 1;
+}
+
+.game-slot:disabled {
+  cursor: default;
+}
+
+.game-slot--filled {
+  background: var(--color-brand-50);
+}
+
+.game-slot--right {
+  border-color: var(--color-success);
+  border-bottom-color: var(--color-success);
+  background: var(--color-success-bg);
+  color: var(--color-brand-950);
+}
+
+.game-slot--wrong {
+  border-color: var(--color-danger-border);
+  border-bottom-color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+.game-tile {
+  box-sizing: border-box;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-brand-200);
+  border-radius: var(--radius-lg);
+  background: var(--color-brand-100);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text-strong);
+  font-size: 1.875rem;
+  font-weight: var(--font-extrabold);
+  line-height: 1;
+}
+
+.game-tile:hover:not(:disabled) {
+  border-color: var(--color-brand-600);
+}
+
+.game-tile:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.game-tile--gap {
+  border: 2px dashed var(--color-border-subtle);
+  background: transparent;
+  box-shadow: none;
+  visibility: visible;
+}
+
+/* ---------- Associe as cores ---------- */
+.game-color__columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.game-color__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.game-word,
+.game-swatch {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.game-word {
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--text-xl);
+  font-weight: var(--font-extrabold);
+  overflow-wrap: anywhere;
+}
+
+.game-word--selected {
+  background: var(--color-brand-100);
+  border-color: var(--color-brand-600);
+  border-width: 4px;
+}
+
+.game-word--done {
+  background: var(--color-success-bg);
+  border-color: var(--color-success);
+  color: var(--color-brand-950);
+}
+
+.game-word:disabled,
+.game-swatch:disabled {
+  cursor: default;
+}
+
+.game-swatch {
+  position: relative;
+  box-shadow: var(--shadow-sm);
+  border-color: var(--color-border-strong);
+}
+
+.game-swatch--done {
+  border-color: var(--color-success);
+  border-width: 4px;
+}
+
+.game-swatch__name {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font-size: var(--text-sm);
+  font-weight: var(--font-extrabold);
+  text-transform: capitalize;
+}
+
+.game-swatch__check {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-circle);
+  background: var(--color-surface);
+  color: var(--color-success);
+}
+
+/* ---------- Memória visual ---------- */
+.game-memory__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--game-cols, 2), minmax(0, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.game-card {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  min-width: 64px;
+  min-height: 64px;
+  padding: var(--space-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-brand-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.game-card--down {
+  background: var(--color-brand-100);
+  color: var(--color-brand-900);
+}
+
+.game-card--up {
+  background: var(--color-surface);
+  border-color: var(--color-brand-600);
+  color: var(--color-text-strong);
+  animation: game-flip var(--duration-base) var(--ease-out);
+}
+
+.game-card--found {
+  background: var(--color-success-bg);
+  border-color: var(--color-success);
+  animation: none;
+}
+
+.game-card:disabled {
+  cursor: default;
+}
+
+.game-card__text {
+  font-size: var(--text-lg);
+  font-weight: var(--font-extrabold);
+  line-height: var(--leading-tight);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.game-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.game-card__badge {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-circle);
+  background: var(--color-surface);
+  color: var(--color-success);
+}
+
+@keyframes game-flip {
+  from {
+    transform: scaleX(0.2);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ---------- Quiz ---------- */
+.game-quiz__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.game-option {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border: 2px solid var(--color-brand-200);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text-body);
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+}
+
+.game-option--selected {
+  background: var(--color-brand-100);
+  border-color: var(--color-brand-600);
+  border-width: 4px;
+}
+
+.game-option--right {
+  background: var(--color-success-bg);
+  border-color: var(--color-success);
+}
+
+.game-option--wrong {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
+}
+
+.game-option:disabled {
+  cursor: default;
+}
+
+/* ---------- Feedback ---------- */
+.game-status {
+  min-height: 0;
+}
+
+.game-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-weight: var(--font-bold);
+  text-align: center;
+}
+
+.game-feedback--success {
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--color-success-bg);
+  color: var(--color-brand-950);
+  font-size: var(--text-2xl);
+  font-weight: var(--font-extrabold);
+}
+
+.game-feedback--info {
+  color: var(--color-warning-text);
+  font-size: var(--text-base);
+}
+
+.game-feedback--error {
+  flex-direction: column;
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger);
+  gap: var(--space-3);
+}
+
+.game-feedback__text {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+@media (max-width: 420px) {
+  .game-slot {
+    width: 44px;
+  }
+  .game-color__columns {
+    gap: var(--space-3);
+  }
+  .game-word {
+    font-size: var(--text-lg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-tile,
+  .game-slot,
+  .game-word,
+  .game-swatch,
+  .game-card,
+  .game-option {
+    transition: none;
+  }
+  .game-tile:active:not(:disabled),
+  .game-slot:active:not(:disabled),
+  .game-word:active:not(:disabled),
+  .game-swatch:active:not(:disabled),
+  .game-card:active:not(:disabled),
+  .game-option:active:not(:disabled) {
+    transform: none;
+  }
+  .game-card--up {
+    animation: none;
+  }
+}
+
+/* Tablets and up: bigger letters for small hands (the device is often handed to the child). */
+@media (min-width: 600px) {
+  .game-tile {
+    width: 72px;
+    height: 72px;
+    font-size: 2.25rem;
+  }
+
+  .game-slot {
+    width: 60px;
+    height: 76px;
+    font-size: 2.125rem;
+  }
+}

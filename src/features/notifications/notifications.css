@@ -1,0 +1,135 @@
+.ntf-badge {
+  box-sizing: border-box;
+  min-width: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ntf-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ntf-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow var(--duration-base) var(--ease-out), background var(--duration-fast) var(--ease-standard);
+}
+
+.ntf-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.ntf-card:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+.ntf-card--unread {
+  background: var(--color-surface-tint);
+  border-color: var(--color-border-brand);
+}
+
+.ntf-card--static {
+  cursor: default;
+}
+
+.ntf-card[aria-busy="true"] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.ntf-card__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-circle);
+  background: var(--color-brand-50);
+  color: var(--color-brand-600);
+}
+
+.ntf-card__main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ntf-card__title {
+  margin: 0;
+  font-weight: var(--font-medium);
+  overflow-wrap: anywhere;
+}
+
+.ntf-card--unread .ntf-card__title {
+  font-weight: var(--font-bold);
+}
+
+.ntf-card__body {
+  margin: 0;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.ntf-card__date {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm, 0.875rem);
+}
+
+.ntf-card__side {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: center;
+  color: var(--color-text-muted);
+}
+
+.ntf-card__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-circle);
+  background: var(--color-brand-600);
+}
+
+.ntf-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.ntf-more__error {
+  margin: 0;
+  color: var(--color-danger);
+  text-align: center;
+}
+
+.ntf-sentinel {
+  height: 1px;
+}
+
+.ntf-badge--wide {
+  top: 0;
+  right: -8px;
+}

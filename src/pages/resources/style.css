@@ -1,0 +1,82 @@
+/* Recursos hub - every class prefixed rsc- */
+
+.rsc-profile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--section-gap);
+  text-decoration: none;
+  color: inherit;
+}
+
+.rsc-profile__text,
+.rsc-item__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.rsc-profile__name {
+  font-weight: var(--font-extrabold);
+  font-size: var(--text-base);
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.rsc-profile__meta,
+.rsc-item__subtitle {
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  overflow-wrap: anywhere;
+}
+
+.rsc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.rsc-list > li + li {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.rsc-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3) var(--card-pad);
+  text-decoration: none;
+  color: inherit;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.rsc-item:hover {
+  background: var(--color-brand-50);
+}
+
+.rsc-item:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: -2px;
+}
+
+.rsc-item__title {
+  font-weight: var(--font-bold);
+  font-size: var(--text-base);
+  color: var(--color-text);
+}
+
+.rsc-chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rsc-item {
+    transition: none;
+  }
+}

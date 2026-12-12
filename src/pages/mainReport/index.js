@@ -1,17 +1,35 @@
-import React, { useState, useEffect, useRef } from "react";
+// /MainReport — client-side "Análise de desempenho" PDF (kept next to the server-side /relatorios flow).
+// F8 fixes (gap-e1-3 §2.8, gap-e5 §2 B-1):
+// - calls go through src/api/client (src/api/reports.js);
+// - patients: own + shared + archived (GET /student/?status=ALL), no educatorId filter;
+// - snapshot: POST …/analysis/student/:id/snapshot with the period in the QUERY (was …/history + JSON body);
+// - custom period sent as São Paulo start/end of day;
+// - AI analysis shown on screen (markdown, "Gerar análise com IA"), not only inside the PDF;
+// - no console logs / alerts with clinical data; PDF file name without the patient's name.
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
-import { useNavigate, useLocation } from "react-router-dom";
-import axios from "axios";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import { pdf } from "@react-pdf/renderer";
 import ReportPDF from "./ReportPDF";
-import PageTurner from "../../components/ui/PageTurner/index.js"; 
+import AnalysisMarkdown from "./AnalysisMarkdown";
+import PageTurner from "../../components/ui/PageTurner/index.js";
+import { useToast } from "../../components/ui/Toast";
+import { ErrorState } from "../../components/ui/StateBlocks";
+import { messageFor } from "../../api/client";
+import {
+  listStudents,
+  getStudentAnalysis,
+  createStudentSnapshot,
+  getStudentAiAnalysis,
+} from "../../api/reports";
+import api from "../../api/client";
+import { startOfDayISO, endOfDayISO, diffDaysDateOnly } from "../../lib/dates";
+import { downloadBlob } from "../../lib/share";
 import patientAvatar from "../../assets/images/icon_random.png";
 import iconCalendario from "../../assets/images/icon-calendario.png";
 import iconCheckbox from "../../assets/images/icon-checkbox.png";
 import iconDocumento from "../../assets/images/icon-documento.png";
-
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
 
 const PERIODS = [
   { id: "last3", label: "Últimas 3 sessões", limit: 3 },
@@ -25,26 +43,48 @@ const MONTHS = [
   "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
 ];
 
+const AI_PRIVACY_NOTE =
+  "A análise é gerada por IA com os dados do paciente. O texto fica só nesta tela: não é salvo no aparelho.";
+
 function formatDate(isoStr) {
   if (!isoStr) return "";
   const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return "";
   return `${d.getDate()} de ${MONTHS[d.getMonth()]} de ${d.getFullYear()}`;
+}
+
+/** { limit } | { startDate, endDate } | undefined (all sessions); null when the custom period is invalid. */
+function buildFilter(periodId, from, to) {
+  const period = PERIODS.find((p) => p.id === periodId);
+  if (period && period.limit) return { limit: period.limit };
+  if (periodId === "custom") {
+    if (!from || !to || diffDaysDateOnly(from, to) < 0) return null;
+    return { startDate: startOfDayISO(from), endDate: endOfDayISO(to) };
+  }
+  return undefined;
 }
 
 function MainReport() {
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
   const dropdownRef = useRef(null);
+  const preSelectedStudentId = location.state && location.state.preSelectedStudentId;
 
   const [searchTerm, setSearchTerm] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [allStudents, setAllStudents] = useState([]);
+  const [studentsStatus, setStudentsStatus] = useState("loading"); // loading | ready | error
+  const [studentsError, setStudentsError] = useState("");
+  const [studentsReload, setStudentsReload] = useState(0);
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [selectedPeriod, setSelectedPeriod] = useState("last3");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
   const [analysisData, setAnalysisData] = useState(null);
   const [loadingAnalysis, setLoadingAnalysis] = useState(false);
+  const [analysisError, setAnalysisError] = useState("");
+  const [analysisReload, setAnalysisReload] = useState(0);
   const [includeMetrics, setIncludeMetrics] = useState(true);
   const [includeObservations, setIncludeObservations] = useState(true);
   const [includeAnamnese, setIncludeAnamnese] = useState(false);
@@ -52,76 +92,87 @@ function MainReport() {
   const [exportingPDF, setExportingPDF] = useState(false);
   const [showNoSessionsModal, setShowNoSessionsModal] = useState(false);
 
+  // AI analysis shown on screen (kept only in memory, tied to student + period + template).
+  const [ai, setAi] = useState({ key: "", status: "idle", text: "", error: "" });
+
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 4;
 
-  useEffect(() => {
-    const fetchStudents = async () => {
-      try {
-        const educatorId = localStorage.getItem("userId");
-        const token = localStorage.getItem("authToken");
-        if (!educatorId || !token) {
-          navigate("/");
-          return;
-        }
+  const filter = useMemo(
+    () => buildFilter(selectedPeriod, customStartDate, customEndDate),
+    [selectedPeriod, customStartDate, customEndDate]
+  );
+  const customInvalid =
+    selectedPeriod === "custom" && customStartDate && customEndDate && diffDaysDateOnly(customStartDate, customEndDate) < 0;
 
-        const res = await axios.get(`${API_BASE_URL}/student/`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const all = Array.isArray(res.data) ? res.data : (res.data?.students ?? []);
-        const mine = all
-          .filter((s) => String(s.educatorId) === String(educatorId))
+  const anamneseTemplateId = selectedStudent
+    ? localStorage.getItem(`anamnese_template_${selectedStudent.id}`)
+    : null;
+  const aiTemplateId = includeAnamnese && anamneseTemplateId ? anamneseTemplateId : undefined;
+  const aiKey = selectedStudent && filter !== null
+    ? JSON.stringify([selectedStudent.id, filter || "all", aiTemplateId || ""])
+    : "";
+
+  // ---------------------------------------------------------------- patients
+  useEffect(() => {
+    let cancelled = false;
+    setStudentsStatus("loading");
+    listStudents({ status: "ALL" })
+      .then((list) => {
+        if (cancelled) return;
+        const mapped = list
           .map((s) => ({
             id: s.id,
             name: s.name,
             age: s.age,
             photoUrl: s.photoUrl,
-          }));
-        setAllStudents(mine);
-
-        const preId = location.state?.preSelectedStudentId;
-        if (preId) {
-          const preSelected = mine.find((s) => String(s.id) === String(preId));
-          if (preSelected) setSelectedStudent(preSelected);
+            access: s.access,
+            ownerName: s.ownerName,
+            status: s.status,
+          }))
+          .sort((a, b) => String(a.name).localeCompare(String(b.name), "pt-BR"));
+        setAllStudents(mapped);
+        setStudentsStatus("ready");
+        if (preSelectedStudentId) {
+          const pre = mapped.find((s) => String(s.id) === String(preSelectedStudentId));
+          if (pre) setSelectedStudent(pre);
         }
-      } catch (err) {
-        console.error("Erro ao buscar alunos:", err);
-      }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setStudentsError(messageFor(err, { default: "Não foi possível carregar os alunos." }));
+        setStudentsStatus("error");
+      });
+    return () => {
+      cancelled = true;
     };
-    fetchStudents();
-  }, [navigate, location.state?.preSelectedStudentId]);
+  }, [preSelectedStudentId, studentsReload]);
 
+  // ---------------------------------------------------------------- preview
   useEffect(() => {
-    if (!selectedStudent) return;
-    if (selectedPeriod === "custom" && (!customStartDate || !customEndDate)) return;
-
-    const fetchPreview = async () => {
-      setLoadingAnalysis(true);
-      try {
-        const token = localStorage.getItem("authToken");
-        const params = {};
-        const period = PERIODS.find((p) => p.id === selectedPeriod);
-        if (period?.limit) {
-          params.limit = period.limit;
-        } else if (selectedPeriod === "custom") {
-          params.startDate = new Date(customStartDate).toISOString();
-          params.endDate = new Date(customEndDate + "T23:59:59").toISOString();
-        }
-        const res = await axios.get(
-          `${API_BASE_URL}/task-notebook-session/analysis/student/${selectedStudent.id}`,
-          { headers: { Authorization: `Bearer ${token}` }, params },
-        );
-        setAnalysisData(res.data);
-        setCurrentPage(1); 
-      } catch (err) {
-        console.error("Erro ao buscar preview:", err);
-      } finally {
-        setLoadingAnalysis(false);
-      }
+    if (!selectedStudent) return undefined;
+    if (filter === null) return undefined; // custom period incomplete/invalid
+    let cancelled = false;
+    setLoadingAnalysis(true);
+    setAnalysisError("");
+    getStudentAnalysis(selectedStudent.id, filter)
+      .then((data) => {
+        if (cancelled) return;
+        setAnalysisData(data);
+        setCurrentPage(1);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setAnalysisData(null);
+        setAnalysisError(messageFor(err, { default: "Não foi possível carregar as sessões do período." }));
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingAnalysis(false);
+      });
+    return () => {
+      cancelled = true;
     };
-
-    fetchPreview();
-  }, [selectedStudent, selectedPeriod, customStartDate, customEndDate]);
+  }, [selectedStudent, filter, analysisReload]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -134,11 +185,11 @@ function MainReport() {
   }, []);
 
   const filteredStudents = allStudents.filter((s) =>
-    s.name.toLowerCase().includes(searchTerm.toLowerCase()),
+    String(s.name || "").toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const handleSelectStudent = (student) => {
-    if (selectedStudent?.id === student.id) {
+    if (selectedStudent && selectedStudent.id === student.id) {
       setDropdownOpen(false);
       return;
     }
@@ -163,112 +214,86 @@ function MainReport() {
     }
   };
 
-  const handleExportPDF = async () => {
-    if (!selectedStudent) return;
-    if (selectedPeriod === "custom" && (!customStartDate || !customEndDate)) return;
+  // ---------------------------------------------------------------- AI analysis on screen
+  const runAiAnalysis = useCallback(async () => {
+    if (!selectedStudent || filter === null) return null;
+    const key = aiKey;
+    setAi({ key, status: "loading", text: "", error: "" });
+    try {
+      const data = await getStudentAiAnalysis(selectedStudent.id, filter, { templateId: aiTemplateId });
+      const text = (data && typeof data.analysis === "string" && data.analysis.trim()) || "";
+      if (!text) {
+        setAi({ key, status: "error", text: "", error: "A análise por IA voltou vazia. Tente novamente." });
+        return null;
+      }
+      setAi({ key, status: "ready", text, error: "" });
+      return text;
+    } catch (err) {
+      setAi({
+        key,
+        status: "error",
+        text: "",
+        error: messageFor(err, {
+          AI_ANALYSIS_FAILED: "Não foi possível gerar a análise agora. Tente novamente em instantes.",
+          default: "Não foi possível gerar a análise agora. Tente novamente em instantes.",
+        }),
+      });
+      return null;
+    }
+  }, [selectedStudent, filter, aiKey, aiTemplateId]);
 
+  const aiCurrent = ai.key === aiKey ? ai : { status: "idle", text: "", error: "" };
+
+  // ---------------------------------------------------------------- export
+  const handleExportPDF = async () => {
+    if (!selectedStudent || filter === null) return;
     setExportingPDF(true);
-    setLoadingAnalysis(true);
 
     try {
-      const token = localStorage.getItem("authToken");
-      const headers = { Authorization: `Bearer ${token}` };
-      
-      const filterData = {};
-      const period = PERIODS.find((p) => p.id === selectedPeriod);
-      if (period?.limit) {
-        filterData.limit = period.limit;
-      } else if (selectedPeriod === "custom") {
-        filterData.startDate = new Date(customStartDate).toISOString();
-        filterData.endDate = new Date(customEndDate + "T23:59:59").toISOString();
-      }
-
       let currentData;
       try {
-        const analysisRes = await axios.get(
-          `${API_BASE_URL}/task-notebook-session/analysis/student/${selectedStudent.id}`,
-          { headers, params: filterData },
-        );
-        currentData = analysisRes.data;
+        currentData = await getStudentAnalysis(selectedStudent.id, filter);
         setAnalysisData(currentData);
       } catch (err) {
-        console.error("Erro no GET analysis:", err);
-        alert("Erro ao buscar a análise de sessões do aluno no servidor.");
-        setExportingPDF(false);
-        setLoadingAnalysis(false);
+        toast.error(messageFor(err, { default: "Não foi possível buscar as sessões do aluno." }));
         return;
       }
 
-      const sessionsList = currentData.sessions ?? [];
+      const sessionsList = (currentData && currentData.sessions) || [];
       if (sessionsList.length === 0) {
         setShowNoSessionsModal(true);
-        setExportingPDF(false);
-        setLoadingAnalysis(false);
         return;
       }
 
+      // Snapshot: correct route, period in the query string, no body (gap-e1-3 §0.9).
+      let snapshotSaved = false;
       try {
-        await axios.post(
-          `${API_BASE_URL}/task-notebook-session/analysis/student/${selectedStudent.id}/history`,
-          filterData,
-          { headers },
-        );
+        await createStudentSnapshot(selectedStudent.id, filter);
+        snapshotSaved = true;
       } catch (err) {
-        console.error("Erro no POST persistência do snapshot:", err);
-        console.warn("Dica: Se retornar 404, verifique o nome exato do endpoint de criação de histórico/snapshots no back-end.");
+        snapshotSaved = false;
       }
 
-      const anamneseTemplateId = localStorage.getItem(`anamnese_template_${selectedStudent.id}`);
-
       let anamneseData = null;
-      if (includeAnamnese) {
+      if (includeAnamnese && anamneseTemplateId) {
         try {
-          const templateId = anamneseTemplateId;
-          if (templateId) {
-            const [templateRes, responsesRes] = await Promise.all([
-              axios.get(`${API_BASE_URL}/anamnese/templates/${templateId}`, { headers }),
-              axios.get(`${API_BASE_URL}/anamnese/responses/student/${selectedStudent.id}`, { headers }),
-            ]);
-            const responses = Array.isArray(responsesRes.data) ? responsesRes.data : [];
-            const response = responses.find((r) => r.templateId === templateId) || null;
-            anamneseData = { template: templateRes.data, response };
-          }
+          const [templateRes, responsesRes] = await Promise.all([
+            api.get(`/anamnese/templates/${encodeURIComponent(anamneseTemplateId)}`),
+            api.get(`/anamnese/responses/student/${encodeURIComponent(selectedStudent.id)}`),
+          ]);
+          const responses = Array.isArray(responsesRes.data) ? responsesRes.data : [];
+          const response = responses.find((r) => r.templateId === anamneseTemplateId) || null;
+          anamneseData = { template: templateRes.data, response };
         } catch (err) {
-          console.error("Erro ao buscar dados de anamnese:", err);
+          toast.warning("Não foi possível carregar a anamnese. O PDF será exportado sem essa seção.");
         }
       }
 
       let aiAnalysis = null;
       if (includeAiAnalysis) {
-        try {
-          // Mesmos filtros de período do relatório; templateId inclui a anamnese na análise
-          const aiParams = { ...filterData };
-          if (includeAnamnese && anamneseTemplateId) {
-            aiParams.templateId = anamneseTemplateId;
-          }
-          const aiRes = await axios.get(
-            `${API_BASE_URL}/task-notebook-session/analysis/student/${selectedStudent.id}/ai`,
-            { headers, params: aiParams },
-          );
-          // Contrato: { analysis: "<markdown>" }. Fallbacks defensivos para
-          // corpo em texto puro ou variações de nome de campo.
-          const aiBody = aiRes.data;
-          aiAnalysis =
-            (typeof aiBody === "string" && aiBody.trim()) ||
-            aiBody?.analysis ||
-            aiBody?.report ||
-            aiBody?.result ||
-            null;
-          if (!aiAnalysis) {
-            console.warn(
-              "Resposta de /ai sem o campo 'analysis'. Shape recebido:",
-              aiBody,
-            );
-            alert("A análise por IA retornou vazia. O PDF será exportado sem essa seção.");
-          }
-        } catch (err) {
-          console.error("Erro ao gerar análise por IA:", err);
-          alert("Não foi possível gerar a análise por IA. O PDF será exportado sem essa seção.");
+        aiAnalysis = aiCurrent.status === "ready" ? aiCurrent.text : await runAiAnalysis();
+        if (!aiAnalysis) {
+          toast.warning("Não foi possível gerar a análise por IA. O PDF será exportado sem essa seção.");
         }
       }
 
@@ -286,26 +311,18 @@ function MainReport() {
             aiAnalysis={aiAnalysis}
           />
         ).toBlob();
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `relatorio-${selectedStudent.name}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
+        // Never put the patient's name in a file name (src/lib/share.js).
+        downloadBlob(blob, "relatorio-desempenho.pdf");
+        toast.success(snapshotSaved ? "PDF exportado. Snapshot salvo." : "PDF exportado.");
       } catch (err) {
-        console.error("Erro interno do componente ReportPDF:", err);
-        alert("Erro crítico: Os dados foram processados, mas a estrutura do documento ReportPDF impediu a renderização.");
+        toast.error("Não foi possível gerar o PDF.");
       }
-
-    } catch (globalErr) {
-      console.error("Erro inesperado no fluxo de exportação:", globalErr);
     } finally {
       setExportingPDF(false);
-      setLoadingAnalysis(false);
     }
   };
 
-  const sessions = analysisData?.sessions ?? [];
+  const sessions = (analysisData && analysisData.sessions) || [];
   const sessionCount = sessions.length;
 
   const indexOfLastItem = currentPage * itemsPerPage;
@@ -319,8 +336,7 @@ function MainReport() {
     }
   };
 
-  const goToSession = (sessionId) =>
-    navigate("/ReportSession", { state: { sessionId } });
+  const goToSession = (sessionId) => navigate("/ReportSession", { state: { sessionId } });
 
   const checkboxOptions = [
     {
@@ -355,6 +371,16 @@ function MainReport() {
     },
   ];
 
+  const studentMeta = (s) => {
+    const parts = [];
+    if (s.age !== undefined && s.age !== null && s.age !== "") parts.push(`${s.age} anos`);
+    if (s.access === "SHARED") parts.push(s.ownerName ? `Compartilhado por ${s.ownerName}` : "Compartilhado");
+    if (s.status === "ARCHIVED") parts.push("Arquivado");
+    return parts.join(" • ");
+  };
+
+  const busy = exportingPDF || loadingAnalysis;
+
   return (
     <div className="ds-page report-page">
       <Navbar activePage="reports" />
@@ -363,8 +389,22 @@ function MainReport() {
         <header className="ds-page-header">
           <div className="ds-page-header__text">
             <h1 className="ds-page-header__title">Gerar Relatório</h1>
+            <p className="ds-page-header__subtitle">
+              Análise de desempenho: PDF com as sessões do aluno no período.
+            </p>
+          </div>
+          <div className="ds-page-header__actions">
+            <Link to="/relatorios/novo" className="ds-btn ds-btn--secondary">
+              Relatório para família ou escola
+            </Link>
           </div>
         </header>
+
+        <p className="report-hint">
+          Para um documento à família, à escola ou a outro profissional, com evoluções, planos e avaliações,
+          use <Link className="ds-link" to="/relatorios/novo">Novo relatório</Link>. Os já gerados ficam no{" "}
+          <Link className="ds-link" to="/relatorios/historico">histórico de relatórios</Link>.
+        </p>
 
         <div className="ds-stack report-stack">
           <div className="report-top-row">
@@ -374,63 +414,90 @@ function MainReport() {
                 <h2 className="report-step-title">1. Buscar Aluno</h2>
               </div>
 
-              <div className="report-search">
-                <div
-                  className="report-search__row"
-                  onClick={() => {
-                    if (!dropdownOpen) setDropdownOpen(true);
-                  }}
-                >
-                  <svg className="report-search__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <circle cx="11" cy="11" r="7" />
-                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                  </svg>
-                  <input
-                    type="text"
-                    value={searchTerm}
-                    onChange={handleSearchChange}
-                    onFocus={() => setDropdownOpen(true)}
-                    placeholder={selectedStudent ? selectedStudent.name : "Digite o nome do aluno..."}
-                    aria-label="Buscar aluno"
-                    className="ds-input ds-input--lg report-search__input"
-                  />
-                  <span className="report-search__chevron" aria-hidden="true">&#9662;</span>
-                </div>
+              {studentsStatus === "error" ? (
+                <ErrorState
+                  message={studentsError}
+                  onRetry={() => setStudentsReload((n) => n + 1)}
+                />
+              ) : (
+                <div className="report-search">
+                  <div
+                    className="report-search__row"
+                    onClick={() => {
+                      if (!dropdownOpen) setDropdownOpen(true);
+                    }}
+                  >
+                    <svg className="report-search__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="7" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input
+                      type="text"
+                      value={searchTerm}
+                      onChange={handleSearchChange}
+                      onFocus={() => setDropdownOpen(true)}
+                      placeholder={
+                        studentsStatus === "loading"
+                          ? "Carregando alunos..."
+                          : selectedStudent
+                            ? selectedStudent.name
+                            : "Digite o nome do aluno..."
+                      }
+                      role="combobox"
+                      aria-autocomplete="list"
+                      aria-label="Buscar aluno"
+                      aria-expanded={dropdownOpen && filteredStudents.length > 0}
+                      aria-controls="report-student-list"
+                      className="ds-input ds-input--lg report-search__input"
+                    />
+                    <span className="report-search__chevron" aria-hidden="true">&#9662;</span>
+                  </div>
 
-                {dropdownOpen && filteredStudents.length > 0 && (
-                  <ul className="report-dropdown">
-                    {filteredStudents.map((s) => (
-                      <li
-                        key={s.id}
-                        className="report-dropdown__item"
-                        onMouseDown={() => handleSelectStudent(s)}
-                      >
-                        <img
-                          src={s.photoUrl || patientAvatar}
-                          alt=""
-                          className="report-dropdown__avatar"
-                          onError={(e) => { e.currentTarget.src = patientAvatar; }}
-                        />
-                        <span className="report-dropdown__name">{s.name}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+                  {dropdownOpen && filteredStudents.length > 0 && (
+                    <ul className="report-dropdown" id="report-student-list" role="listbox" aria-label="Alunos">
+                      {filteredStudents.map((s) => (
+                        <li
+                          key={s.id}
+                          className="report-dropdown__item"
+                          role="option"
+                          aria-selected={!!selectedStudent && selectedStudent.id === s.id}
+                          onMouseDown={() => handleSelectStudent(s)}
+                        >
+                          <img
+                            src={s.photoUrl || patientAvatar}
+                            alt=""
+                            className="report-dropdown__avatar"
+                            onError={(e) => { e.currentTarget.src = patientAvatar; }}
+                          />
+                          <span className="report-dropdown__text">
+                            <span className="report-dropdown__name">{s.name}</span>
+                            {(s.access === "SHARED" || s.status === "ARCHIVED") && (
+                              <span className="report-dropdown__meta">{studentMeta(s)}</span>
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {dropdownOpen && studentsStatus === "ready" && filteredStudents.length === 0 && (
+                    <p className="report-muted-text">Nenhum aluno encontrado.</p>
+                  )}
+                </div>
+              )}
 
               {selectedStudent && (
                 <div className="report-selected">
                   <img
                     src={selectedStudent.photoUrl || patientAvatar}
-                    alt={selectedStudent.name}
+                    alt=""
                     className="report-selected__avatar"
                     onError={(e) => { e.currentTarget.src = patientAvatar; }}
                   />
                   <div className="report-selected__info">
                     <p className="report-selected__name">{selectedStudent.name}</p>
                     <p className="report-selected__meta">
-                      {selectedStudent.age} anos
-                      {analysisData && ` • ${sessionCount} sessões registradas`}
+                      {studentMeta(selectedStudent)}
+                      {analysisData && ` • ${sessionCount} ${sessionCount === 1 ? "sessão registrada" : "sessões registradas"}`}
                     </p>
                   </div>
                   <span className="report-selected__check" aria-hidden="true">&#10003;</span>
@@ -461,23 +528,30 @@ function MainReport() {
               </div>
 
               {selectedPeriod === "custom" && (
-                <div className="report-date-range">
-                  <input
-                    type="date"
-                    value={customStartDate}
-                    onChange={(e) => setCustomStartDate(e.target.value)}
-                    aria-label="Data inicial"
-                    className="ds-input report-date-input"
-                  />
-                  <span className="report-date-sep">até</span>
-                  <input
-                    type="date"
-                    value={customEndDate}
-                    onChange={(e) => setCustomEndDate(e.target.value)}
-                    aria-label="Data final"
-                    className="ds-input report-date-input"
-                  />
-                </div>
+                <>
+                  <div className="report-date-range">
+                    <input
+                      type="date"
+                      value={customStartDate}
+                      onChange={(e) => setCustomStartDate(e.target.value)}
+                      aria-label="Data inicial"
+                      aria-invalid={customInvalid ? "true" : undefined}
+                      className="ds-input report-date-input"
+                    />
+                    <span className="report-date-sep">até</span>
+                    <input
+                      type="date"
+                      value={customEndDate}
+                      onChange={(e) => setCustomEndDate(e.target.value)}
+                      aria-label="Data final"
+                      aria-invalid={customInvalid ? "true" : undefined}
+                      className="ds-input report-date-input"
+                    />
+                  </div>
+                  {customInvalid && (
+                    <p className="ds-field__error" role="alert">A data inicial deve ser anterior à final.</p>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -505,38 +579,36 @@ function MainReport() {
                 </div>
 
                 {loadingAnalysis ? (
-                  <p className="report-muted-text">Carregando sessões...</p>
+                  <p className="report-muted-text" role="status">Carregando sessões...</p>
+                ) : analysisError ? (
+                  <ErrorState message={analysisError} onRetry={() => setAnalysisReload((n) => n + 1)} />
+                ) : filter === null ? (
+                  <p className="report-muted-text">Escolha as datas do período.</p>
                 ) : sessions.length === 0 ? (
                   <p className="report-muted-text">Nenhuma sessão encontrada para o período selecionado.</p>
                 ) : (
                   <>
                     <ul className="report-sessions">
                       {currentSessionsPreview.map((session) => {
-                        const total = session.answers?.length ?? 0;
-                        const correct = session.answers?.filter((a) => a.isCorrect).length ?? 0;
+                        const total = (session.answers && session.answers.length) || 0;
+                        const correct = (session.answers || []).filter((a) => a.isCorrect).length;
                         const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
                         return (
-                          <li
-                            key={session.id}
-                            className="report-session"
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => goToSession(session.id)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                goToSession(session.id);
-                              }
-                            }}
-                          >
-                            <div className="report-session__info">
-                              <p className="report-session__name">{session.name}</p>
-                              <p className="report-session__date">{formatDate(session.startedAt)}</p>
-                            </div>
-                            <div className="report-session__score">
-                              <p className="report-session__fraction">{correct}/{total}</p>
-                              <p className="report-session__pct">{accuracy}% acerto</p>
-                            </div>
+                          <li key={session.id}>
+                            <button
+                              type="button"
+                              className="report-session"
+                              onClick={() => goToSession(session.id)}
+                            >
+                              <span className="report-session__info">
+                                <span className="report-session__name">{session.name || "Sessão"}</span>
+                                <span className="report-session__date">{formatDate(session.startedAt)}</span>
+                              </span>
+                              <span className="report-session__score">
+                                <span className="report-session__fraction">{correct}/{total}</span>
+                                <span className="report-session__pct">{accuracy}% acerto</span>
+                              </span>
+                            </button>
                           </li>
                         );
                       })}
@@ -548,6 +620,47 @@ function MainReport() {
                       onPageChange={changePage}
                     />
                   </>
+                )}
+              </section>
+
+              <section className="ds-card report-section report-ai" aria-labelledby="report-ai-title">
+                <div className="report-section__header">
+                  <h2 id="report-ai-title" className="report-step-title">Análise com IA</h2>
+                  {aiCurrent.status === "ready" && (
+                    <button
+                      type="button"
+                      className="ds-btn ds-btn--ghost ds-btn--sm"
+                      onClick={runAiAnalysis}
+                      disabled={busy}
+                    >
+                      Gerar de novo
+                    </button>
+                  )}
+                </div>
+                <p className="report-ai__note">{AI_PRIVACY_NOTE}</p>
+
+                {aiCurrent.status === "loading" && (
+                  <p className="report-muted-text" role="status" aria-live="polite">
+                    Gerando análise com IA (pode levar até 90 segundos)...
+                  </p>
+                )}
+                {aiCurrent.status === "error" && (
+                  <ErrorState message={aiCurrent.error} onRetry={runAiAnalysis} retryLabel="Tentar novamente" />
+                )}
+                {aiCurrent.status === "ready" && (
+                  <div className="report-ai__body">
+                    <AnalysisMarkdown text={aiCurrent.text} />
+                  </div>
+                )}
+                {aiCurrent.status === "idle" && (
+                  <button
+                    type="button"
+                    className="ds-btn ds-btn--secondary report-ai__btn"
+                    onClick={runAiAnalysis}
+                    disabled={busy || filter === null}
+                  >
+                    Gerar análise com IA
+                  </button>
                 )}
               </section>
 
@@ -583,7 +696,7 @@ function MainReport() {
                   type="button"
                   className="ds-btn ds-btn--primary ds-btn--lg report-export-btn"
                   onClick={handleExportPDF}
-                  disabled={exportingPDF || loadingAnalysis}
+                  disabled={busy || filter === null || aiCurrent.status === "loading"}
                 >
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -593,7 +706,7 @@ function MainReport() {
                   <span className="report-export-btn__text">
                     <span className="report-export-btn__main">
                       {exportingPDF
-                        ? includeAiAnalysis
+                        ? includeAiAnalysis && aiCurrent.status !== "ready"
                           ? "Gerando análise por IA..."
                           : "Gerando PDF..."
                         : "Exportar Relatório em PDF"}

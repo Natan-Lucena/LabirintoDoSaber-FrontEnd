@@ -1,242 +1,260 @@
-import React, { useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
 import { useLocation, useNavigate } from "react-router-dom";
 import { BackArrowIcon } from "../../components/ui/BackIcons";
+import { EmptyState, ErrorState, LoadingState } from "../../components/ui/StateBlocks";
+import { useToast } from "../../components/ui/Toast";
+import { useConfirm } from "../../components/ui/ConfirmDialog";
 import avatarPlaceholder from "../../assets/images/icon_random.png";
 import iconUpload from "../../assets/images/iconUpload.png";
+import { getStudent, updateStudent } from "../../api/students";
+import { getApiError } from "../../api/client";
+import { messageFor } from "../../api/errors";
+import { useSession } from "../../auth/SessionProvider";
+import { patientPermissions } from "../../auth/permissions";
+import GuardianFields from "../../features/patients/GuardianFields";
+import TopicsField from "../../features/patients/TopicsField";
+import {
+  EMPTY_VALUES,
+  GENDER_OPTIONS,
+  buildStudentDiff,
+  focusFirstError,
+  hasGuardian,
+  maskPhone,
+  splitServerErrors,
+  validateStudentForm,
+  valuesFromStudent,
+} from "../../features/patients/studentForm";
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
+const PREFIX = "es";
+
+function Shell({ children }) {
+  return (
+    <div className="ds-page es-page">
+      <Navbar activePage="students" />
+      <main className="ds-container ds-container--narrow es-main">{children}</main>
+    </div>
+  );
+}
 
 function EditStudentPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const { me } = useSession();
 
-  const studentId = useMemo(
-    () => location.state?.studentId || location.state?.id,
-    [location.state]
-  );
+  const studentId = useMemo(() => {
+    const fromState = location.state?.studentId || location.state?.id;
+    if (fromState) return String(fromState);
+    return new URLSearchParams(location.search).get("studentId") || "";
+  }, [location.state, location.search]);
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [student, setStudent] = useState(null);
+  const [loadState, setLoadState] = useState("loading"); // loading | ready | notFound | forbidden | error
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const [values, setValues] = useState(EMPTY_VALUES);
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
+  const [photo, setPhoto] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-
-  const [studentPhotoUrl, setStudentPhotoUrl] = useState("");
-  const [profileFile, setProfileFile] = useState(null);
-
-  const [formData, setFormData] = useState({
-    nome: "",
-    idade: "",
-    genero: "male",
-    cep: "",
-    rua: "",
-    numero: "",
-    contato: "",
-    objetivo: "",
-  });
 
   useEffect(() => {
     if (!studentId) {
-      setIsLoading(false);
-      alert("Erro: ID do aluno não fornecido.");
-      navigate("/alunos");
-      return;
+      setLoadState("notFound");
+      return undefined;
     }
-
-    const fetchStudent = async () => {
-      setIsLoading(true);
-      try {
-        const token = localStorage.getItem("authToken");
-        const config = { headers: { Authorization: `Bearer ${token}` } };
-
-        const res = await axios.get(`${API_BASE_URL}/student/`, config);
-        const list = Array.isArray(res.data) ? res.data : res.data.students || [];
-        const student = list.find((s) => String(s.id) === String(studentId));
-
-        if (!student) {
-          alert("Aluno não encontrado.");
-          navigate("/alunos");
-          return;
-        }
-
-        setStudentPhotoUrl(student.photoUrl || "");
-
-        setFormData({
-          nome: student.name || "",
-          idade: student.age ? String(student.age) : "",
-          genero: student.gender || "male",
-          cep: student.zipcode || "",
-          rua: student.road || "",
-          numero: student.housenumber || "",
-          contato: student.phonenumber || "",
-          objetivo:
-            Array.isArray(student.learningTopics) && student.learningTopics.length > 0
-              ? student.learningTopics[0]
-              : "",
-        });
-      } catch (error) {
-        if (error.response?.status === 401) {
-          alert("Sua sessão expirou. Faça login novamente.");
-          navigate("/");
-          return;
-        }
-        alert("Erro ao carregar dados do aluno.");
-      } finally {
-        setIsLoading(false);
-      }
+    let cancelled = false;
+    setLoadState("loading");
+    getStudent(studentId)
+      .then((s) => {
+        if (cancelled) return;
+        setStudent(s);
+        setValues(valuesFromStudent(s));
+        setErrors({});
+        setFormError("");
+        setPhoto(null);
+        setPhotoPreview("");
+        setLoadState("ready");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        const e = getApiError(err);
+        if (e.status === 404 || e.code === "STUDENT_NOT_FOUND") setLoadState("notFound");
+        else if (e.status === 403) setLoadState("forbidden");
+        else setLoadState("error");
+      });
+    return () => {
+      cancelled = true;
     };
+  }, [studentId, reloadKey]);
 
-    fetchStudent();
-  }, [studentId, navigate]);
+  useEffect(() => {
+    if (!photoPreview) return undefined;
+    return () => URL.revokeObjectURL(photoPreview);
+  }, [photoPreview]);
 
-  const handleChange = (e) => {
-    const { id, value } = e.target;
-    setFormData((prev) => ({ ...prev, [id]: value }));
-  };
+  const diff = useMemo(
+    () => (student ? buildStudentDiff(student, values, photo) : {}),
+    [student, values, photo]
+  );
+  const hasChanges = Object.keys(diff).length > 0;
+
+  const setField = useCallback((key, value) => {
+    setValues((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
+  }, []);
+
+  const handleChange = (e) => setField(e.target.name, e.target.value);
 
   const handleFileChange = (e) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0];
-      setProfileFile(file);
-      setStudentPhotoUrl(URL.createObjectURL(file));
+    const file = e.target.files && e.target.files[0];
+    if (file) {
+      setPhoto(file);
+      setPhotoPreview(URL.createObjectURL(file));
     } else {
-      setProfileFile(null);
+      setPhoto(null);
+      setPhotoPreview("");
     }
   };
 
-  const buildUpdatePayload = () => {
-    const payload = {};
-    const nome = (formData.nome || "").trim();
-    const idadeNum = formData.idade !== "" ? Number(formData.idade) : NaN;
-    const genero = formData.genero;
-    const cep = (formData.cep || "").trim();
-    const rua = (formData.rua || "").trim();
-    const numero = (formData.numero || "").trim();
-    const contato = (formData.contato || "").trim();
-    const objetivo = (formData.objetivo || "").trim();
-
-    if (nome) payload.name = nome;
-    if (!Number.isNaN(idadeNum)) payload.age = idadeNum;
-    if (genero) payload.gender = genero;
-    if (cep) payload.zipcode = cep;
-    if (rua) payload.road = rua;
-    if (numero) payload.housenumber = numero;
-    if (contato) payload.phonenumber = contato;
-    if (objetivo) payload.learningTopics = [objetivo];
-
-    return payload;
-  };
-
-  const validateBeforeSubmit = () => {
-    const nome = (formData.nome || "").trim();
-    if (!nome) return "Nome é obrigatório.";
-
-    const idadeNum = Number(formData.idade);
-    if (!Number.isFinite(idadeNum) || idadeNum < 1) return "Idade inválida.";
-
-    const objetivo = (formData.objetivo || "").trim();
-    if (!objetivo) return "Objetivo é obrigatório.";
-
-    return null;
-  };
-
-  const uploadStudentPhoto = async ({ token }) => {
-    if (!profileFile) return null;
-    const form = new FormData();
-    form.append("photo", profileFile);
-
-    const tryUrls = [
-      `${API_BASE_URL}/student/update-profile-picture/${studentId}`,
-      `${API_BASE_URL}/student/update-profile-picture`,
-      `${API_BASE_URL}/student/update/${studentId}`,
-    ];
-
-    let lastErr = null;
-    for (const url of tryUrls) {
-      try {
-        const res = await axios.put(url, form, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const data = res.data || {};
-        const photo = data.photoUrl || data._photoUrl || data.photo || data.url || null;
-        if (photo) return photo;
-        if (data.student?.photoUrl) return data.student.photoUrl;
-        return "__UPLOADED_BUT_NO_URL__";
-      } catch (err) {
-        lastErr = err;
-        const status = err?.response?.status;
-        if (status === 404 || status === 405) continue;
-      }
-    }
-    throw lastErr;
+  const removeGuardian = async () => {
+    const ok = await confirm({
+      title: "Remover responsável?",
+      message: "Remover o responsável deste paciente? Nome, telefone e parentesco serão apagados.",
+      confirmLabel: "Remover",
+      cancelLabel: "Cancelar",
+      tone: "danger",
+    });
+    if (!ok) return;
+    setValues((prev) => ({
+      ...prev,
+      guardianName: "",
+      guardianPhone: "",
+      guardianRelationship: "",
+    }));
+    setErrors((prev) => ({
+      ...prev,
+      guardianName: undefined,
+      guardianPhone: undefined,
+      guardianRelationship: undefined,
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const validationError = validateBeforeSubmit();
-    if (validationError) {
-      alert(validationError);
-      return;
-    }
+    if (isSaving || !hasChanges) return;
 
-    const payload = buildUpdatePayload();
-    if (Object.keys(payload).length === 0 && !profileFile) {
-      alert("Nada para atualizar.");
+    const found = validateStudentForm(values, student);
+    if (Object.keys(found).length > 0) {
+      setErrors(found);
+      setFormError("");
+      focusFirstError(PREFIX, found);
       return;
     }
 
     setIsSaving(true);
+    setFormError("");
     try {
-      const token = localStorage.getItem("authToken");
-      if (!token) {
-        alert("Sessão inválida. Faça login novamente.");
-        navigate("/");
-        return;
-      }
-
-      let uploadedPhotoUrl = null;
-      if (profileFile) {
-        uploadedPhotoUrl = await uploadStudentPhoto({ token });
-        if (uploadedPhotoUrl && uploadedPhotoUrl !== "__UPLOADED_BUT_NO_URL__") {
-          setStudentPhotoUrl(`${uploadedPhotoUrl}?t=${Date.now()}`);
-        }
-      }
-
-      if (Object.keys(payload).length > 0) {
-        const res = await axios.put(
-          `${API_BASE_URL}/student/update/${studentId}`,
-          payload,
-          { headers: { Authorization: `Bearer ${token}` } }
+      await updateStudent(studentId, diff);
+      toast.success("Alterações salvas");
+      navigate(`/alunos/${studentId}`, { replace: true });
+    } catch (err) {
+      const { fieldErrors } = getApiError(err);
+      const { known, hasUnknown } = splitServerErrors(fieldErrors);
+      if (Object.keys(known).length > 0) {
+        setErrors(known);
+        focusFirstError(PREFIX, known);
+        if (hasUnknown) setFormError("Verifique os dados informados e tente novamente.");
+      } else {
+        setFormError(
+          messageFor(err, {
+            STUDENT_NOT_ASSIGNED_TO_CURRENT_EDUCATOR: "Este paciente não está sob os seus cuidados.",
+            STUDENT_NOT_FOUND: "Paciente não encontrado",
+            default: "Não foi possível salvar o paciente",
+          })
         );
-        const updated = res.data || {};
-        const newPhoto = updated.photoUrl || updated._photoUrl || updated.student?.photoUrl;
-        if (newPhoto) setStudentPhotoUrl(`${newPhoto}?t=${Date.now()}`);
       }
-
-      alert("✅ Aluno atualizado com sucesso!");
-      navigate("/alunos", { state: { studentUpdated: Date.now() } });
-    } catch (error) {
-      if (error.response?.status === 401) {
-        alert("Sua sessão expirou. Faça login novamente.");
-        navigate("/");
-        return;
-      }
-      alert(`❌ Falha ao atualizar: ${error.message}`);
-    } finally {
       setIsSaving(false);
     }
   };
 
-  if (isLoading) {
+  const goBackToList = () => navigate("/alunos");
+
+  if (loadState === "loading") {
     return (
-      <div className="ds-page es-page">
-        <Navbar activePage="students" />
-        <main className="ds-container ds-container--narrow es-main">
-          <p className="es-loading">Carregando...</p>
-        </main>
-      </div>
+      <Shell>
+        <LoadingState message="Carregando..." />
+      </Shell>
     );
   }
+
+  if (loadState === "notFound") {
+    return (
+      <Shell>
+        <ErrorState
+          title="Paciente não encontrado"
+          message="Este paciente não existe mais ou foi removido."
+          onRetry={goBackToList}
+          retryLabel="Voltar para a lista"
+        />
+      </Shell>
+    );
+  }
+
+  if (loadState === "forbidden") {
+    return (
+      <Shell>
+        <ErrorState
+          title="Sem acesso"
+          message="Você não tem acesso a este paciente."
+          onRetry={goBackToList}
+          retryLabel="Voltar para a lista"
+        />
+      </Shell>
+    );
+  }
+
+  if (loadState === "error") {
+    return (
+      <Shell>
+        <ErrorState
+          message="Não foi possível carregar o paciente."
+          onRetry={() => setReloadKey((k) => k + 1)}
+          secondaryAction={{ label: "Voltar", onClick: () => navigate(-1) }}
+        />
+      </Shell>
+    );
+  }
+
+  const perms = patientPermissions(student, me?.clinic);
+  if (!perms.canEditRecord) {
+    return (
+      <Shell>
+        <EmptyState
+          title="Só quem cadastrou o paciente pode editar o cadastro."
+          actions={
+            <button type="button" className="ds-btn ds-btn--primary" onClick={() => navigate(-1)}>
+              Voltar
+            </button>
+          }
+        />
+      </Shell>
+    );
+  }
+
+  const err = (key) => errors[key];
+  const invalid = (key) => (err(key) ? "true" : undefined);
+  const describedBy = (key) => (err(key) ? `${PREFIX}-${key}-error` : undefined);
+  const errorText = (key) =>
+    err(key) ? (
+      <p id={`${PREFIX}-${key}-error`} className="ds-field__error">
+        {err(key)}
+      </p>
+    ) : null;
 
   const section = (n, title, id) => (
     <div className="es-section__head">
@@ -245,124 +263,238 @@ function EditStudentPage() {
     </div>
   );
 
-  return (
-    <div className="ds-page es-page">
-      <Navbar activePage="students" />
-      <main className="ds-container ds-container--narrow es-main">
-        <header className="ds-page-header es-header">
-          <button type="button" className="ds-back-btn" aria-label="Voltar" onClick={() => navigate(-1)}>
-            <BackArrowIcon />
-          </button>
-          <div className="ds-page-header__text">
-            <h1 className="ds-page-header__title">Editar Perfil do Aluno</h1>
-            <p className="ds-page-header__subtitle">Atualize as informações cadastradas.</p>
-          </div>
-        </header>
+  const genderIsExtra = values.gender && !GENDER_OPTIONS.some((o) => o.value === values.gender);
+  const photoSrc = photoPreview || student.photoUrl || avatarPlaceholder;
 
-        <form onSubmit={handleSubmit} className="es-form">
-          <section className="es-photo" aria-label="Foto do aluno">
-            <div className="es-photo__avatar-wrap">
-              <img
-                src={studentPhotoUrl || avatarPlaceholder}
-                alt="Foto de perfil"
-                className="es-photo__avatar"
-                onError={(e) => { e.currentTarget.src = avatarPlaceholder; }}
-              />
-              <input
-                id="file-upload"
-                className="ds-sr-only es-photo__input"
-                type="file"
-                onChange={handleFileChange}
-                accept="image/png, image/jpeg"
-              />
-              <label htmlFor="file-upload" className="es-photo__badge" title="Alterar foto">
-                <img src={iconUpload} alt="" />
-              </label>
+  return (
+    <Shell>
+      <header className="ds-page-header es-header">
+        <button type="button" className="ds-back-btn" aria-label="Voltar" onClick={() => navigate(-1)}>
+          <BackArrowIcon />
+        </button>
+        <div className="ds-page-header__text">
+          <h1 className="ds-page-header__title">Editar Perfil do Aluno</h1>
+          <p className="ds-page-header__subtitle">Atualize as informações cadastradas.</p>
+        </div>
+      </header>
+
+      <form onSubmit={handleSubmit} className="es-form" noValidate>
+        {perms.isArchived && (
+          <p className="es-note" role="status">Paciente arquivado</p>
+        )}
+        {formError && (
+          <p className="es-banner" role="alert">{formError}</p>
+        )}
+
+        <section className="es-photo" aria-label="Foto do aluno">
+          <div className="es-photo__avatar-wrap">
+            <img
+              src={photoSrc}
+              alt="Foto de perfil"
+              className="es-photo__avatar"
+              onError={(ev) => { ev.currentTarget.src = avatarPlaceholder; }}
+            />
+            <input
+              id="es-photo"
+              className="ds-sr-only es-photo__input"
+              type="file"
+              onChange={handleFileChange}
+              accept="image/png, image/jpeg"
+            />
+            <label htmlFor="es-photo" className="es-photo__badge" title="Alterar foto">
+              <img src={iconUpload} alt="" />
+              <span className="ds-sr-only">Alterar foto</span>
+            </label>
+          </div>
+          <p className="es-photo__hint">Clique no ícone para alterar a foto</p>
+        </section>
+
+        <div className="es-card">
+          <section className="es-section" aria-labelledby="es-sec-1">
+            {section(1, "Informações Pessoais", "es-sec-1")}
+            <div className="es-grid">
+              <div className="ds-field">
+                <label className="ds-label" htmlFor="es-name">Nome Completo *</label>
+                <input
+                  className="ds-input"
+                  type="text"
+                  id="es-name"
+                  name="name"
+                  value={values.name}
+                  onChange={handleChange}
+                  aria-invalid={invalid("name")}
+                  aria-describedby={describedBy("name")}
+                />
+                {errorText("name")}
+              </div>
+              <div className="ds-field">
+                <label className="ds-label" htmlFor="es-age">Idade *</label>
+                <input
+                  className="ds-input"
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max="50"
+                  id="es-age"
+                  name="age"
+                  value={values.age}
+                  onChange={handleChange}
+                  aria-invalid={invalid("age")}
+                  aria-describedby={describedBy("age")}
+                />
+                {errorText("age")}
+              </div>
+              <div className="ds-field es-span-full">
+                <label className="ds-label" htmlFor="es-gender">Gênero *</label>
+                <select
+                  className="ds-select"
+                  id="es-gender"
+                  name="gender"
+                  value={values.gender}
+                  onChange={handleChange}
+                  aria-invalid={invalid("gender")}
+                  aria-describedby={describedBy("gender")}
+                >
+                  {!values.gender && <option value="">Selecione</option>}
+                  {GENDER_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                  {genderIsExtra && (
+                    <option value={values.gender} disabled>{values.gender}</option>
+                  )}
+                </select>
+                {errorText("gender")}
+              </div>
             </div>
-            <p className="es-photo__hint">Clique no ícone para alterar a foto</p>
           </section>
 
-          <div className="es-card">
-            <section className="es-section" aria-labelledby="es-sec-1">
-              {section(1, "Informações Pessoais", "es-sec-1")}
-              <div className="es-grid">
-                <div className="ds-field">
-                  <label className="ds-label" htmlFor="nome">Nome Completo</label>
-                  <input className="ds-input" type="text" id="nome" value={formData.nome} onChange={handleChange} required />
-                </div>
-                <div className="ds-field">
-                  <label className="ds-label" htmlFor="idade">Idade</label>
-                  <input className="ds-input" type="number" id="idade" value={formData.idade} onChange={handleChange} required />
-                </div>
-                <div className="ds-field es-span-full">
-                  <label className="ds-label" htmlFor="genero">Gênero</label>
-                  <select className="ds-select" id="genero" value={formData.genero} onChange={handleChange} required>
-                    <option value="male">Masculino</option>
-                    <option value="female">Feminino</option>
-                    <option value="other">Outro</option>
-                  </select>
-                </div>
-              </div>
-            </section>
-
-            <section className="es-section" aria-labelledby="es-sec-2">
-              {section(2, "Endereço", "es-sec-2")}
-              <div className="es-grid">
-                <div className="ds-field">
-                  <label className="ds-label" htmlFor="cep">CEP</label>
-                  <input className="ds-input" type="text" id="cep" value={formData.cep} onChange={handleChange} required />
-                </div>
-                <div className="es-street-row es-span-full">
-                  <div className="ds-field es-street">
-                    <label className="ds-label" htmlFor="rua">Rua</label>
-                    <input className="ds-input" type="text" id="rua" value={formData.rua} onChange={handleChange} required />
-                  </div>
-                  <div className="ds-field es-number">
-                    <label className="ds-label" htmlFor="numero">Número</label>
-                    <input className="ds-input" type="text" id="numero" value={formData.numero} onChange={handleChange} required />
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <section className="es-section" aria-labelledby="es-sec-3">
-              {section(3, "Objetivo do Acompanhamento", "es-sec-3")}
+          <section className="es-section" aria-labelledby="es-sec-2">
+            {section(2, "Endereço", "es-sec-2")}
+            <div className="es-grid">
               <div className="ds-field">
-                <label className="ds-label" htmlFor="objetivo">Descrição dos Objetivos</label>
-                <textarea className="ds-textarea" id="objetivo" value={formData.objetivo} onChange={handleChange} required placeholder="Preencha os objetivos do acompanhamento..." />
+                <label className="ds-label" htmlFor="es-zipcode">CEP *</label>
+                <input
+                  className="ds-input"
+                  type="text"
+                  inputMode="numeric"
+                  id="es-zipcode"
+                  name="zipcode"
+                  value={values.zipcode}
+                  onChange={handleChange}
+                  autoComplete="postal-code"
+                  aria-invalid={invalid("zipcode")}
+                  aria-describedby={describedBy("zipcode")}
+                />
+                {errorText("zipcode")}
               </div>
-            </section>
-
-            <section className="es-section" aria-labelledby="es-sec-4">
-              {section(4, "Contato", "es-sec-4")}
-              <div className="es-grid">
-                <div className="ds-field">
-                  <label className="ds-label" htmlFor="contato">Contato do Responsável</label>
+              <div className="es-street-row es-span-full">
+                <div className="ds-field es-street">
+                  <label className="ds-label" htmlFor="es-road">Rua *</label>
                   <input
                     className="ds-input"
                     type="text"
-                    id="contato"
-                    value={formData.contato}
+                    id="es-road"
+                    name="road"
+                    value={values.road}
                     onChange={handleChange}
-                    placeholder="(99) 9 9999-9999"
-                    required
+                    aria-invalid={invalid("road")}
+                    aria-describedby={describedBy("road")}
                   />
+                  {errorText("road")}
+                </div>
+                <div className="ds-field es-number">
+                  <label className="ds-label" htmlFor="es-housenumber">Número *</label>
+                  <input
+                    className="ds-input"
+                    type="text"
+                    id="es-housenumber"
+                    name="housenumber"
+                    value={values.housenumber}
+                    onChange={handleChange}
+                    aria-invalid={invalid("housenumber")}
+                    aria-describedby={describedBy("housenumber")}
+                  />
+                  {errorText("housenumber")}
                 </div>
               </div>
-            </section>
-          </div>
+            </div>
+          </section>
 
-          <div className="ds-action-bar es-actions">
-            <button type="button" className="ds-btn ds-btn--secondary ds-btn--lg" onClick={() => navigate(-1)}>
-              Cancelar
-            </button>
-            <button type="submit" className="ds-btn ds-btn--primary ds-btn--lg" disabled={isSaving}>
-              {isSaving ? "Salvando..." : "Salvar Alterações"}
-            </button>
-          </div>
-        </form>
-      </main>
-    </div>
+          <section className="es-section" aria-labelledby="es-sec-3">
+            {section(3, "Objetivo do Acompanhamento", "es-sec-3")}
+            <TopicsField
+              idPrefix={PREFIX}
+              value={values.topics}
+              knownTopics={student.learningTopics || []}
+              onChange={(topics) => {
+                setField("topics", topics);
+                setErrors((p) => ({ ...p, learningTopics: undefined }));
+              }}
+              error={err("learningTopics")}
+            />
+          </section>
+
+          <section className="es-section" aria-labelledby="es-sec-4">
+            {section(4, "Contato", "es-sec-4")}
+            <div className="es-grid">
+              <div className="ds-field">
+                <label className="ds-label" htmlFor="es-phonenumber">Telefone de contato *</label>
+                <input
+                  className="ds-input"
+                  type="text"
+                  inputMode="tel"
+                  id="es-phonenumber"
+                  name="phonenumber"
+                  value={values.phonenumber}
+                  onChange={(ev) => setField("phonenumber", maskPhone(ev.target.value))}
+                  placeholder="(99) 99999-9999"
+                  autoComplete="tel"
+                  aria-invalid={invalid("phonenumber")}
+                  aria-describedby={describedBy("phonenumber")}
+                />
+                {errorText("phonenumber")}
+              </div>
+            </div>
+          </section>
+
+          <section className="es-section" aria-labelledby="es-sec-5">
+            {section(5, "Responsável (opcional)", "es-sec-5")}
+            <GuardianFields
+              idPrefix={PREFIX}
+              values={values}
+              errors={errors}
+              onChange={setField}
+              showTitle={false}
+            >
+              {hasGuardian(student) && hasGuardian(values) && (
+                <div className="es-guardian-remove">
+                  <button
+                    type="button"
+                    className="ds-btn ds-btn--danger-soft"
+                    onClick={removeGuardian}
+                  >
+                    Remover responsável
+                  </button>
+                </div>
+              )}
+            </GuardianFields>
+          </section>
+        </div>
+
+        <div className="ds-action-bar es-actions">
+          <button type="button" className="ds-btn ds-btn--secondary ds-btn--lg" onClick={() => navigate(-1)}>
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            className="ds-btn ds-btn--primary ds-btn--lg"
+            disabled={isSaving || !hasChanges}
+          >
+            {isSaving ? "Salvando..." : "Salvar alterações"}
+          </button>
+        </div>
+      </form>
+    </Shell>
   );
 }
 

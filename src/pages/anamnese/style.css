@@ -150,36 +150,6 @@
   filter: invert(30%) sepia(80%) saturate(600%) hue-rotate(320deg);
 }
 
-/* Delete modal */
-.anamnese-modal-desc {
-  margin: 0;
-  font-size: var(--text-base);
-  line-height: var(--leading-normal);
-  color: var(--color-text-muted);
-  overflow-wrap: anywhere;
-}
-
-/* Delete error toast: above modal and tab bar */
-.anamnese-delete-error {
-  position: fixed;
-  left: 50%;
-  bottom: calc(var(--bottom-nav-offset) + var(--space-4));
-  transform: translateX(-50%);
-  z-index: var(--z-toast);
-  box-sizing: border-box;
-  width: max-content;
-  max-width: min(100% - 32px, 480px);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-  border: 1px solid var(--color-danger-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  font-size: var(--text-sm);
-  font-weight: var(--font-semibold);
-  overflow-wrap: anywhere;
-}
-
 @media (max-width: 768px) {
   .anamnese-search-input {
     width: 100%;

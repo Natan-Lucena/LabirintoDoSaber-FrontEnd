@@ -1,0 +1,73 @@
+/* Patient "Planos" tab body. Prefix: plans-tab- */
+.plans-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.plans-tab__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.plans-tab__pdi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.plans-tab__label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.plans-tab__label-text {
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+  color: var(--color-text-muted);
+}
+.plans-tab__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+}
+.plans-tab__meta {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+.plans-tab__empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.plans-tab__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.plans-tab__plans {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.plans-tab__plans-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.plans-tab__section-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  color: var(--color-text-strong);
+}
+
+@media (max-width: 480px) {
+  .plans-tab__new { width: 100%; }
+  .plans-tab__actions .ds-btn { flex: 1 1 100%; }
+}

@@ -1,8 +1,18 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
+import Avatar from "../../components/ui/Avatar";
+import { listStudents } from "../../api/sessions";
 import SessionFlowHeader from "../session/SessionFlowHeader";
+import LastSuggestionCard from "../../features/evolution/LastSuggestionCard";
+import {
+  SESSION_NAME_ERROR,
+  SESSION_NAME_MAX,
+  flowStateOut,
+  isValidSessionName,
+  readFlowState,
+} from "../session/flowState";
 
 // SVG da caneta (PenIcon) - decorativo
 const PenIcon = () => (
@@ -23,54 +33,51 @@ function SessionTitlePage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [sessionName, setSessionName] = useState("");
-  // Vamos chamar de studentId para alinhar com a API, mesmo que venha como patientId
-  const [studentId, setStudentId] = useState(null);
+  const flow = useMemo(() => readFlowState(location.state), [location.state]);
+  const [sessionName, setSessionName] = useState(flow.sessionName);
+  const [showError, setShowError] = useState(false);
+  const [lookedUp, setLookedUp] = useState(null);
 
+  // No student: back to step 1.
   useEffect(() => {
-    if (location.state) {
-      const id = location.state.studentId || location.state.patientId;
-      console.log("State recebido na SessionTitlePage:", location.state);
+    if (!flow.studentId) navigate("/Session", { replace: true });
+  }, [flow.studentId, navigate]);
 
-      if (id) {
-        setStudentId(id);
-        console.log("Fluxo - ID do Aluno recebido:", id);
-      } else {
-        console.warn("Nenhum ID de aluno encontrado.");
-      }
-    }
-  }, [location]);
+  // Only the id is known (e.g. coming from a link): look the name up, ignoring failures.
+  useEffect(() => {
+    if (!flow.studentId || flow.student) return undefined;
+    let cancelled = false;
+    listStudents()
+      .then((list) => {
+        const found = list.find((s) => s.id === flow.studentId);
+        if (!cancelled && found) setLookedUp(found);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [flow.studentId, flow.student]);
 
-  const handleNext = () => {
-    // Validação do nome
-    if (sessionName.trim() === "") {
-      alert("Por favor, dê um nome à sessão.");
+  if (!flow.studentId) return null;
+
+  const student = flow.student || lookedUp;
+  const invalid = showError && !isValidSessionName(sessionName);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!isValidSessionName(sessionName)) {
+      setShowError(true);
       return;
     }
-
-    // Validação do ID
-    if (!studentId) {
-      alert(
-        "Erro: Aluno não identificado. Volte e selecione o aluno novamente."
-      );
-      return;
-    }
-
-    console.log(`Avançando para Tipo de Sessão.`);
-    console.log(`Dados: StudentID: ${studentId}, Nome: ${sessionName}`);
-
-    // PASSANDO OS DADOS PARA A PRÓXIMA TELA (/sessionType)
-    // A tela SessionType deve receber isso e repassar para SessionNotebookPage/Group/Activity
-    navigate("/sessionType", {
-      state: {
-        studentId: studentId,
-        sessionName: sessionName,
-      },
+    navigate("/SessionType", {
+      state: flowStateOut({ ...flow, student, sessionName: sessionName.trim() }),
     });
   };
 
   const handleBack = () => {
-    navigate("/session"); // Volta para a seleção de alunos
+    navigate("/Session", {
+      state: { ...flowStateOut({ ...flow, student, sessionName }), stay: true },
+    });
   };
 
   return (
@@ -84,40 +91,63 @@ function SessionTitlePage() {
           back={{ onClick: handleBack }}
         />
 
-        <div className="sflow-body">
-          <div className="ds-card stitle-card">
-            <div className="ds-field">
-              <label className="ds-label" htmlFor="stitle-name">
-                Dê um nome à sessão{" "}
-                <span className="stitle-required" aria-hidden="true">
-                  *
-                </span>
-              </label>
-              <div className="stitle-input-wrap">
-                <PenIcon />
-                <input
-                  id="stitle-name"
-                  className="ds-input ds-input--lg stitle-input"
-                  type="text"
-                  placeholder="Preencha aqui..."
-                  value={sessionName}
-                  onChange={(e) => setSessionName(e.target.value)}
-                  aria-required="true"
-                />
+        <LastSuggestionCard studentId={flow.studentId} />
+
+        <form className="sflow-form" onSubmit={handleSubmit} noValidate>
+          <div className="sflow-body">
+            <div className="ds-card stitle-card">
+              {student && (
+                <div className="sflow-student">
+                  <Avatar src={student.photoUrl} name={student.name} size={40} />
+                  <span className="sflow-student__name">{student.name}</span>
+                </div>
+              )}
+              {flow.appointmentId && (
+                <div className="stitle-appointment">
+                  <span className="ds-badge">Sessão do atendimento</span>
+                  <p className="sflow-note">
+                    Ao encerrar a sessão, o atendimento será marcado como concluído.
+                  </p>
+                </div>
+              )}
+              <div className="ds-field">
+                <label className="ds-label" htmlFor="stitle-name">
+                  Dê um nome à sessão{" "}
+                  <span className="stitle-required" aria-hidden="true">
+                    *
+                  </span>
+                </label>
+                <div className="stitle-input-wrap">
+                  <PenIcon />
+                  <input
+                    id="stitle-name"
+                    className="ds-input ds-input--lg stitle-input"
+                    type="text"
+                    placeholder="Preencha aqui..."
+                    value={sessionName}
+                    maxLength={SESSION_NAME_MAX}
+                    onChange={(e) => setSessionName(e.target.value)}
+                    aria-required="true"
+                    aria-invalid={invalid ? "true" : undefined}
+                    aria-describedby={invalid ? "stitle-name-error" : undefined}
+                    autoComplete="off"
+                  />
+                </div>
+                {invalid && (
+                  <p className="ds-field__error" id="stitle-name-error" role="alert">
+                    {SESSION_NAME_ERROR}
+                  </p>
+                )}
               </div>
             </div>
           </div>
-        </div>
 
-        <div className="ds-action-bar sflow-action-bar">
-          <button
-            type="button"
-            className="ds-btn ds-btn--primary ds-btn--lg"
-            onClick={handleNext}
-          >
-            Próximo
-          </button>
-        </div>
+          <div className="ds-action-bar sflow-action-bar">
+            <button type="submit" className="ds-btn ds-btn--primary ds-btn--lg">
+              Próximo
+            </button>
+          </div>
+        </form>
       </main>
     </div>
   );

@@ -45,11 +45,12 @@
   align-items: center;
   justify-content: center;
   height: var(--control-h-md);
-  padding: 0 var(--space-4);
+  /* 7 items: shrink smoothly between 1025px and 1280px instead of overflowing */
+  padding: 0 clamp(var(--space-2), 1vw, var(--space-4));
   border-radius: var(--radius-pill);
   font-family: var(--font-sans);
   font-weight: var(--font-semibold);
-  font-size: var(--text-base);
+  font-size: clamp(var(--text-sm), 1.25vw, var(--text-base));
   color: var(--color-text-body);
   text-decoration: none;
   white-space: nowrap;
@@ -74,10 +75,168 @@
   outline-offset: 2px;
 }
 
+.ds-nav__logo-btn {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+}
+
+.ds-nav__logo-btn:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
 .ds-nav__user {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   flex-shrink: 0;
+}
+
+/* 44px round icon button in the top bar (NotificationBell uses it) */
+.ds-nav__icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--color-text);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.ds-nav__icon-btn:hover {
+  background: var(--color-brand-50);
+}
+
+.ds-nav__icon-btn:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+/* Unread counter for the bell (owner: F8) */
+.ds-nav__badge {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-danger);
+  color: var(--color-text-inverse);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: var(--font-bold);
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+/* Account menu (avatar dropdown). Solid surface: it sits inside the glass bar. */
+.ds-nav-menu {
+  position: relative;
+  display: flex;
+}
+
+.ds-nav-menu__panel {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: var(--z-popover);
+  width: min(288px, calc(100vw - 2 * var(--space-2)));
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  animation: ds-pop-in var(--duration-base) var(--ease-out);
+}
+
+.ds-nav-menu__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.ds-nav-menu__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ds-nav-menu__name {
+  font-family: var(--font-sans);
+  font-weight: var(--font-extrabold);
+  font-size: var(--text-base);
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.ds-nav-menu__meta {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+  overflow-wrap: anywhere;
+}
+
+.ds-nav-menu__sep {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--color-border-subtle);
+}
+
+.ds-nav-menu__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ds-nav-menu__item:hover,
+.ds-nav-menu__item:focus-visible {
+  background: var(--color-brand-50);
+  color: var(--color-text);
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-brand-600);
+}
+
+.ds-nav-menu__item:hover {
+  box-shadow: none;
+}
+
+.ds-nav-menu__item--danger {
+  color: var(--color-danger);
+}
+
+.ds-nav-menu__item--danger:hover,
+.ds-nav-menu__item--danger:focus-visible {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 
 .ds-nav__avatar-btn {
@@ -98,8 +257,12 @@
   outline-offset: 2px;
 }
 
+.ds-nav__avatar-btn .ds-avatar {
+  display: flex;
+}
+
+.ds-nav__avatar-btn .ds-avatar,
 .ds-nav__avatar {
-  display: block;
   width: 100%;
   height: 100%;
   border-radius: var(--radius-circle);
@@ -130,6 +293,11 @@
     font-size: var(--text-sm);
     padding: 0 var(--space-3);
   }
+
+  /* Relatórios and Anamneses stay reachable from Recursos */
+  .ds-nav__link--secondary {
+    display: none;
+  }
 }
 
 @media (max-width: 768px) {
@@ -148,6 +316,10 @@
   .ds-nav__avatar-btn {
     width: 40px;
     height: 40px;
+  }
+
+  .ds-nav__user {
+    gap: var(--space-1);
   }
 
   .ds-tabbar {
@@ -223,7 +395,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ds-nav__link,
-  .ds-tabbar__item {
+  .ds-tabbar__item,
+  .ds-nav__icon-btn {
     transition: none;
+  }
+
+  .ds-nav-menu__panel {
+    animation: none;
   }
 }

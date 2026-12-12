@@ -1,0 +1,109 @@
+/* WhoFollowsSection - selectors prefixed with wfs- */
+.wfs-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.wfs-list,
+.wfs-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.wfs-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-2) 0;
+}
+
+.wfs-row-text {
+  flex: 1;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+}
+
+.wfs-name,
+.wfs-member-name {
+  font-weight: var(--font-bold);
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.wfs-sub,
+.wfs-member-sub {
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+
+.wfs-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+
+.wfs-footer {
+  display: flex;
+  justify-content: flex-start;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.wfs-member {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.wfs-member:hover {
+  background: var(--color-brand-100);
+}
+
+.wfs-member:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+.wfs-member.is-selected {
+  border-color: var(--color-brand-600);
+  background: var(--color-brand-100);
+}
+
+.wfs-member-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wfs-transfer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.wfs-transfer-text {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .wfs-row > .ds-btn {
+    margin-left: 52px;
+  }
+}

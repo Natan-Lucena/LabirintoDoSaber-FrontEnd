@@ -1,0 +1,9 @@
+.ntf-page .ntf-list {
+  margin-bottom: var(--space-4);
+}
+
+@media (max-width: 480px) {
+  .ntf-page .ntf-card {
+    padding: var(--space-3);
+  }
+}
