@@ -443,6 +443,8 @@ function MainReport() {
                             ? selectedStudent.name
                             : "Digite o nome do aluno..."
                       }
+                      role="combobox"
+                      aria-autocomplete="list"
                       aria-label="Buscar aluno"
                       aria-expanded={dropdownOpen && filteredStudents.length > 0}
                       aria-controls="report-student-list"

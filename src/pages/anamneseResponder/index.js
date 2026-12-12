@@ -109,14 +109,14 @@ function AnamneseResponder() {
       try {
         tmpl = await getAnamneseTemplate(templateId);
       } catch (err) {
-        throw { kind: "template", err };
+        throw Object.assign(new Error("template load failed"), { kind: "template", err });
       }
       let resp = null;
       if (responseId) {
         try {
           resp = await getAnamneseResponse(responseId);
         } catch (err) {
-          throw { kind: "response", err };
+          throw Object.assign(new Error("response load failed"), { kind: "response", err });
         }
       }
       setTemplate(tmpl);

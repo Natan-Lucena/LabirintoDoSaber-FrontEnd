@@ -33,9 +33,9 @@ export async function openTarget(notification, navigate) {
         app = await getScaleApplication(target.id);
       } catch (err) {
         const status = getApiError(err).status;
-        throw status === 404 ? { unavailable: true } : { failed: true };
+        throw Object.assign(new Error("notification target"), status === 404 ? { unavailable: true } : { failed: true });
       }
-      if (!app || !app.id) throw { unavailable: true };
+      if (!app || !app.id) throw Object.assign(new Error("notification target unavailable"), { unavailable: true });
       if (app.status === "DRAFT") {
         navigate(
           `/avaliacoes/aplicar/${encodeURIComponent(app.templateId)}?studentId=${encodeURIComponent(app.studentId)}&applicationId=${encodeURIComponent(app.id)}`

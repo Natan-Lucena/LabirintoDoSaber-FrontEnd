@@ -141,7 +141,6 @@ export function ColorMatchFields({ values, update, touchRow, errorFor, disabled 
                 className="aed-swatches"
                 role="group"
                 aria-labelledby={`aed-pair-${pair.key}-color`}
-                aria-invalid={colorError ? "true" : undefined}
                 data-aed-invalid={colorError ? "true" : undefined}
                 tabIndex={colorError ? -1 : undefined}
               >
