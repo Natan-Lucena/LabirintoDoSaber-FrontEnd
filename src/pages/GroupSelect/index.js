@@ -1,160 +1,120 @@
-import React, { useState, useEffect } from "react";
-import axios from "axios";
+import React, { useCallback, useEffect, useState } from "react";
 import "./style.css";
 import iconDoubleCard from "../../assets/images/iconDoublecard.png";
 import { useNavigate, useLocation } from "react-router-dom";
 import Navbar from "../../components/ui/NavBar/index.js";
+import { BackArrowIcon } from "../../components/ui/BackIcons";
+import { EmptyState, ErrorState, LoadingState } from "../../components/ui/StateBlocks";
+import { useToast } from "../../components/ui/Toast";
+import { useSession } from "../../auth/SessionProvider";
+import { messageFor } from "../../api/client";
+import { getNotebook, listMyGroups, updateNotebook } from "../../api/content";
+import {
+  CATEGORY_LABELS,
+  CONTENT_ERROR_FALLBACKS,
+  isNotebookOwner,
+} from "../../features/activities/taskUtils";
 
-// Ícone de Mais (+)
 const PlusIcon = () => (
-  <svg
-    width="24"
-    height="24"
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <path
-      d="M12 5V19"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M5 12H19"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M12 5V19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M5 12H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
-// Ícone de Check (para indicar selecionado)
 const CheckIcon = () => (
-  <svg
-    width="24"
-    height="24"
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <path
-      d="M20 6L9 17L4 12"
-      stroke="currentColor"
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
 function GroupSelectPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
+  const { userId } = useSession();
 
-  // Recebe o ID do caderno e os grupos atuais (para não duplicar ou para manter o histórico)
-  // Exemplo de chamada na página anterior: navigate('/GroupSelect', { state: { notebookId: '123', currentGroupIds: ['abc'] } })
+  // navigate('/GroupSelect', { state: { notebookId, currentGroupIds } })
   const { notebookId, currentGroupIds = [] } = location.state || {};
 
   const [availableGroups, setAvailableGroups] = useState([]);
-  const [selectedIds, setSelectedIds] = useState([]); // Apenas os NOVOS selecionados
+  const [notebookEntry, setNotebookEntry] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]); // só os NOVOS selecionados
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
 
-  const categoryMap = {
-    reading: "Leitura",
-    writing: "Escrita",
-    vocabulary: "Vocabulário",
-    comprehension: "Compreensão",
-  };
-
-  // --- 1. BUSCAR TODOS OS GRUPOS DO EDUCADOR ---
   useEffect(() => {
-    const fetchGroups = async () => {
-      try {
-        const token = localStorage.getItem("authToken");
-        const config = { headers: { Authorization: `Bearer ${token}` } };
-
-        const response = await axios.get(
-          `${process.env.REACT_APP_API_BASE_URL}/task-group/list-by-educator`,
-          config
-        );
-
-        // Filtra para não mostrar grupos que já estão no caderno (opcional, mas melhora a UX)
-        // Se quiser mostrar todos e apenas marcar como "já adicionado", a lógica seria diferente.
-        // Aqui vou mostrar todos, mas os que já estão no caderno virão desabilitados ou pré-marcados?
-        // Vamos mostrar todos.
-        setAvailableGroups(response.data || []);
-        setLoading(false);
-      } catch (error) {
-        console.error("Erro ao buscar grupos:", error);
-        setLoading(false);
-      }
-    };
-
     if (!notebookId) {
-      alert("ID do caderno não identificado. Retornando...");
-      navigate(-1);
-      return;
+      toast.error("Caderno não identificado.");
+      navigate("/activitiesMain", { replace: true });
     }
-
-    fetchGroups();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [notebookId, navigate]);
 
-  // --- 2. SELECIONAR / DESELECIONAR GRUPO ---
-  const toggleSelection = (groupId) => {
-    // Se o grupo já faz parte do caderno original, ignoramos ou avisamos (opcional)
-    if (currentGroupIds.includes(groupId)) return;
+  const load = useCallback(async () => {
+    if (!notebookId) return;
+    setLoading(true);
+    setLoadError(false);
+    try {
+      const [groups, entry] = await Promise.all([listMyGroups(), getNotebook(notebookId)]);
+      setAvailableGroups(groups);
+      setNotebookEntry(entry);
+    } catch (err) {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [notebookId]);
 
-    setSelectedIds((prev) => {
-      if (prev.includes(groupId)) {
-        return prev.filter((id) => id !== groupId); // Remove se já estava selecionado
-      } else {
-        return [...prev, groupId]; // Adiciona
-      }
-    });
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const isAlreadyInNotebook = (id) => currentGroupIds.includes(id);
+  const readOnly = Boolean(notebookEntry) && !isNotebookOwner(notebookEntry, userId);
+
+  const toggleSelection = (groupId) => {
+    if (isAlreadyInNotebook(groupId)) return;
+    setMessage("");
+    setSelectedIds((prev) =>
+      prev.includes(groupId) ? prev.filter((id) => id !== groupId) : [...prev, groupId]
+    );
   };
 
-  // --- 3. SALVAR (ATUALIZAR CADERNO) ---
+  const goBack = () => navigate("/NotebookDetails", { state: { notebookId } });
+
   const handleSaveToNotebook = async () => {
     if (selectedIds.length === 0) {
-      alert("Nenhum grupo novo selecionado.");
+      setMessage("Nenhum grupo novo selecionado.");
       return;
     }
-
+    setMessage("");
+    setSaving(true);
     try {
-      const token = localStorage.getItem("authToken");
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-
-      // O endpoint UPDATE substitui a lista de IDs? Geralmente sim.
-      // Então enviamos: IDs Antigos + IDs Novos Selecionados
-      const finalGroupIds = [...currentGroupIds, ...selectedIds];
-
+      const notebook = notebookEntry ? notebookEntry.notebook : null;
       const payload = {
         taskNotebookId: notebookId,
-        taskGroupsIds: finalGroupIds,
+        taskGroupsIds: Array.from(new Set([...currentGroupIds, ...selectedIds])),
       };
-
-      await axios.put(
-        `${process.env.REACT_APP_API_BASE_URL}/task-notebook/update`,
-        payload,
-        config
+      // Like the mobile app: send the notebook's own description/category unchanged.
+      if (notebook) {
+        payload.description = notebook.description;
+        payload.category = notebook.category;
+      }
+      await updateNotebook(payload);
+      toast.success("Grupos adicionados.");
+      goBack();
+    } catch (err) {
+      setMessage(
+        messageFor(err, { ...CONTENT_ERROR_FALLBACKS, default: "Não foi possível adicionar os grupos." })
       );
-
-      alert("Grupos adicionados com sucesso!");
-      // Volta para a tela do caderno
-      navigate("/NotebookDetails", {
-        state: { notebookId: notebookId },
-      });
-    } catch (error) {
-      console.error("Erro ao atualizar caderno:", error);
-      alert("Erro ao adicionar grupos ao caderno.");
+      setSaving(false);
     }
   };
 
-  // Estilo para indicar visualmente que o item já está no caderno
-  const isAlreadyInNotebook = (id) => currentGroupIds.includes(id);
+  if (!notebookId) return null;
 
   return (
     <div className="ds-page gsel-page">
@@ -162,17 +122,38 @@ function GroupSelectPage() {
 
       <main className="ds-container ds-container--narrow gsel-container">
         <header className="ds-page-header gsel-header">
-          <div className="ds-page-header__text">
-            <h1 className="ds-page-header__title">Adicionar Atividades</h1>
-            <p className="ds-page-header__subtitle">
-              Selecione os grupos para adicionar ao caderno
-            </p>
+          <div className="ds-page-header__text gsel-topbar">
+            <button type="button" className="ds-back-btn" aria-label="Voltar" onClick={goBack}>
+              <BackArrowIcon />
+            </button>
+            <div>
+              <h1 className="ds-page-header__title">Adicionar grupos</h1>
+              <p className="ds-page-header__subtitle">Selecione os grupos para adicionar ao caderno</p>
+            </div>
           </div>
         </header>
 
+        {readOnly && (
+          <div className="gsel-message" role="alert">
+            Caderno de outro profissional: só quem o criou pode alterá-lo.
+          </div>
+        )}
+
         <section className="ds-card gsel-list-card">
           {loading ? (
-            <p className="gsel-status">Carregando grupos...</p>
+            <LoadingState message="Carregando grupos..." />
+          ) : loadError ? (
+            <ErrorState message="Não foi possível carregar os grupos." onRetry={load} />
+          ) : availableGroups.length === 0 ? (
+            <EmptyState
+              title="Você ainda não tem grupos"
+              text="Crie um grupo para adicioná-lo ao caderno."
+              actions={
+                <button type="button" className="ds-btn ds-btn--secondary" onClick={() => navigate("/GroupActivities")}>
+                  Criar grupo
+                </button>
+              }
+            />
           ) : (
             <div className="gsel-list">
               {availableGroups.map((group) => {
@@ -183,11 +164,9 @@ function GroupSelectPage() {
                   <button
                     type="button"
                     key={group.id}
-                    className={`gsel-row ${isSelected ? "is-selected" : ""} ${
-                      isOwned ? "is-owned" : ""
-                    }`}
-                    onClick={() => !isOwned && toggleSelection(group.id)}
-                    disabled={isOwned}
+                    className={`gsel-row ${isSelected ? "is-selected" : ""} ${isOwned ? "is-owned" : ""}`}
+                    onClick={() => toggleSelection(group.id)}
+                    disabled={isOwned || readOnly}
                     aria-pressed={isSelected}
                     title={isOwned ? "Já no caderno" : "Adicionar este grupo"}
                   >
@@ -195,18 +174,10 @@ function GroupSelectPage() {
                       <img src={iconDoubleCard} alt="" />
                     </span>
                     <span className="gsel-row-text">
-                      <span className="gsel-row-title">
-                        {group.name || "Sem Nome"}
-                      </span>
+                      <span className="gsel-row-title">{group.name || "Sem Nome"}</span>
                       <span className="gsel-row-meta">
-                        <span className="ds-badge">
-                          {categoryMap[group.category] || group.category}
-                        </span>
-                        {isOwned && (
-                          <span className="ds-badge ds-badge--neutral">
-                            (Já adicionado)
-                          </span>
-                        )}
+                        <span className="ds-badge">{CATEGORY_LABELS[group.category] || group.category}</span>
+                        {isOwned && <span className="ds-badge ds-badge--neutral">Já adicionado</span>}
                       </span>
                     </span>
                     <span className="gsel-row-indicator" aria-hidden="true">
@@ -219,13 +190,21 @@ function GroupSelectPage() {
           )}
         </section>
 
+        {message && !readOnly && (
+          <div className="gsel-message" role="alert">
+            {message}
+          </div>
+        )}
+
         <div className="ds-action-bar gsel-action-bar">
           <button
             type="button"
             className="ds-btn ds-btn--primary ds-btn--lg gsel-save"
             onClick={handleSaveToNotebook}
+            disabled={saving || loading || readOnly}
+            aria-busy={saving}
           >
-            Adicionar Grupos Selecionados
+            {saving ? "Salvando..." : "Adicionar Grupos Selecionados"}
           </button>
         </div>
       </main>

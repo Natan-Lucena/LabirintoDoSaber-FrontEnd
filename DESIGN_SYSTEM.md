@@ -78,7 +78,7 @@ UI copy is Brazilian Portuguese. Keep it.
 - **Backgrounds.** `ds-page` is transparent so the aurora shows through. Remove opaque page-level backgrounds (`background-color: #fcfcff` on `.xyz-page`). Cards stay white.
 - **Bottom space.** Never add bottom padding for the tab bar yourself. It is reserved centrally (§6).
 - **Header actions.** At 768px and below, actions drop under the title, take full width, and the buttons share the row.
-- **NavBar `activePage` values:** `"dashboard" | "activities" | "students" | "reports" | "anamnese"`. Without the prop, the active item is guessed from the URL.
+- **NavBar `activePage` values:** `"dashboard" | "agenda" | "students" | "activities" | "reports" | "anamnese" | "resources" | "profile" | "notifications"`. New screens reached from Recursos (plans, evolution, assessments, team, help) pass `"resources"`; account screens (change password, join team, notification preferences) pass `"profile"`. On mobile, `reports`, `anamnese` and `notifications` light the "Recursos" tab. Without the prop, the active item is guessed from the URL. Route-by-route values: `ROUTES_AND_SEAMS.md` §2.
 
 ---
 
@@ -305,7 +305,7 @@ All page CSS loads at startup, in `App.js` import order. When two pages define t
 
 | Component | Root classes | Notes |
 |---|---|---|
-| `NavBar` | `ds-nav`, `ds-tabbar` | Sticky glass top bar. At 768px and below, logo + avatar on top and a 5-tab glass bottom bar ("Início", "Atividades", "Alunos", "Relatórios", "Anamneses"). Toggles `body.ds-has-nav`. Props unchanged. |
+| `NavBar` | `ds-nav`, `ds-tabbar`, `ds-nav-menu`, `ds-nav__icon-btn`, `ds-nav__badge` | Sticky glass top bar: Início, Agenda, Alunos, Atividades, Relatórios, Anamneses, Recursos, then the `NotificationBell` seam and the avatar menu (Perfil, Equipe, Preferências de notificação, Ajuda, Trocar senha, Sair). At 1024px and below Relatórios/Anamneses hide (they live in Recursos). At 768px and below: logo + bell + avatar on top and a 5-tab glass bottom bar ("Início", "Agenda", "Alunos", "Atividades", "Recursos"). Reads the user from `useSession()` (no own `/educator/me` call). Toggles `body.ds-has-nav`. Prop: `activePage`. |
 | `ButtonYellow` | `custom-button ds-button-legacy` | Legacy pale-yellow pill, 48px min-height. Auth screens only. New UI uses `.ds-btn`. |
 | `InputWhite` | `input-group ds-input-field` | 48px input, label linked via `useId`. |
 | `SearchBar` | `search-filter-container ds-search` | Glass pill, `min(100%, 320px)`, full width at 768px and below. |
@@ -314,3 +314,31 @@ All page CSS loads at startup, in `App.js` import order. When two pages define t
 | `CreateStudentModal` | `modal-overlay ds-student-modal` | Glass dialog with sticky header/footer. Bottom sheet at 768px and below. Single column at 768px and below. |
 
 To restyle a shared component for one page only, nest under your page class (`.atv-page .ds-search …`). Do not edit `src/components/ui` from a page task.
+
+---
+
+## 10. Foundation components (F0, parity project)
+
+All live in `src/components/ui/`. Use them in new code instead of `window.alert`, `window.confirm` or hand-rolled modals. `ToastProvider` and `ConfirmProvider` are mounted once in `App.js`.
+
+| Component | Import | API |
+|---|---|---|
+| Toast | `import { useToast } from "…/components/ui/Toast"` | `const toast = useToast(); toast.success("Plano salvo")`; also `error`, `info`, `warning`, `show(msg, { tone, duration, action: { label, onClick } })`, `dismiss(id)`. Default 4 s (errors 6 s, `duration: 0` = sticky). Max 3. Top-centre on desktop, above the tab bar on mobile. Root `.ds-toast-region` (never printed). Never put clinical data in a toast. |
+| ConfirmDialog | `import ConfirmDialog, { useConfirm } from "…/components/ui/ConfirmDialog"` | Imperative: `if (await confirm({ title, message, confirmLabel, cancelLabel, tone: "danger" })) …`. Controlled: `<ConfirmDialog open title message confirmLabel cancelLabel tone busy onConfirm onCancel />` (use `busy` while the request runs). Danger tone focuses Cancel first. |
+| Modal | `import Modal from "…/components/ui/Modal"` | `<Modal open onClose title size="sm\|md\|lg" footer={…} dismissible initialFocusRef>…</Modal>`. Portals the `.ds-modal` markup (bottom sheet ≤768px), Escape/overlay close, focus trap and focus return. |
+| Tabs | `import Tabs, { TabPanel } from "…/components/ui/Tabs"` | `<Tabs idPrefix="pd" items={[{ key, label, badge? }]} value onChange block ariaLabel />` + `<TabPanel idPrefix="pd" tabKey="planos" active={tab === "planos"}>`. Built on `.ds-segmented` (scrolls, never wraps), arrow-key navigation. |
+| StatusBadge | `import StatusBadge from "…/components/ui/StatusBadge"` | `<StatusBadge tone="brand\|success\|info\|neutral\|warning\|danger">Ativo</StatusBadge>` over `.ds-badge`. |
+| Avatar | `import Avatar from "…/components/ui/Avatar"` | `<Avatar src={photoUrl} name="Ana Souza" size={40} />` — photo, or initials on brand-100 when missing/broken. |
+| State blocks | `import { LoadingState, EmptyState, ErrorState } from "…/components/ui/StateBlocks"` | `<LoadingState message="Carregando planos..." />` (or `variant="skeleton" lines={3}`); `<EmptyState title text icon actions />`; `<ErrorState message onRetry retryLabel="Tentar de novo" secondaryAction={{ label, onClick }} />`. Show retry only when it makes sense (`isRetryable(err)` from `src/api/client`). |
+
+**Pure helpers** (no UI) are in `src/lib/`: `dates.js` (São Paulo dates and formatting), `format.js`, `labels.js`, `whatsapp.js`, `share.js` (print/share/clipboard/download). See `ROUTES_AND_SEAMS.md` §1.
+
+### Print
+
+`global.css` §6 is the print base for "Imprimir" (`window.print()`, via `printPage()` from `src/lib/share.js`):
+
+- Never printed: `.ds-nav`, `.ds-tabbar`, `.ds-action-bar`, `.ds-toast-region`, `.ds-modal-overlay`, `.ds-back-btn`, `.ds-back-link`, `.ds-page-header__actions`, and anything with `.ds-no-print`.
+- `.ds-print-only` is hidden on screen and shown on paper (e.g. a printable header).
+- `.ds-print-page-break` starts a new page; `.ds-print-avoid-break` keeps a block together.
+- A4 with 16 mm margins, white background, no aurora, no glass or shadows.
+- Pages add their own `@media print` rules under their prefix (e.g. `.prt-sheet`), never bare selectors.

@@ -1,0 +1,52 @@
+/* Home card: pending AI suggestions. Prefix: plans-card- */
+.plans-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-tint);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow-sm);
+  color: inherit;
+  text-decoration: none;
+  box-sizing: border-box;
+  transition: box-shadow var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+.plans-card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-border-brand);
+}
+.plans-card__icon {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-circle);
+  background: var(--color-brand-100);
+  color: var(--color-brand-900);
+}
+.plans-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.plans-card__title {
+  font-size: var(--text-base);
+  font-weight: var(--font-bold);
+  color: var(--color-text-strong);
+}
+.plans-card__text {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.plans-card__chevron {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+}

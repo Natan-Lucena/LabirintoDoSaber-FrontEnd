@@ -1,261 +1,139 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./style.css";
-import axios from "axios";
 import iconDoubleCard from "../../assets/images/iconDoublecard.png";
 import SearchBar from "../../components/ui/SearchBar/Search";
-import { useNavigate, useLocation } from "react-router-dom";
 import Navbar from "../../components/ui/NavBar/index.js";
 import PageTurner from "../../components/ui/PageTurner";
+import { LoadingState, EmptyState, ErrorState } from "../../components/ui/StateBlocks";
+import { messageFor } from "../../api/client";
+import { listGroups } from "../../api/sessions";
 import SessionFlowHeader from "../session/SessionFlowHeader";
+import { flowStateOut } from "../session/flowState";
+import { StartAlert, useFlowGuard, useStartSession } from "../session/useStartSession";
+
+const ITEMS_PER_PAGE = 4;
+const CATEGORY_LABELS = {
+  reading: "Vocabulário & Leitura",
+  writing: "Escrita",
+  vocabulary: "Vocabulário",
+  comprehension: "Compreensão, Leitura & Vocabulário",
+  general: "Geral",
+};
+const EMPTY_MESSAGE = "Este grupo não tem atividades que possam ser jogadas.";
+
 function SessionGroupPage() {
   const navigate = useNavigate();
-  const location = useLocation();
+  const { flow, ok } = useFlowGuard();
+  const starter = useStartSession();
 
-  // 1. RECUPERANDO DADOS DO FLUXO
-  const { studentId, sessionName } = location.state || {};
-
-  // Estados
-  const [groups, setGroups] = useState([]);
-  const [allTasks, setAllTasks] = useState([]); // NOVO: Guarda todas as tarefas para referência
-  const [searchTerm, setSearchTerm] = useState("");
+  const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isStarting, setIsStarting] = useState(false);
-
-  // ESTADO DE SELEÇÃO ÚNICA
-  const [selectedGroup, setSelectedGroup] = useState(null);
-
-  // Estados de Paginação
+  const [loadError, setLoadError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 4;
+  const [selected, setSelected] = useState(null);
 
-  const categoryMap = {
-    reading: "Vocabulário & Leitura",
-    writing: "Escrita",
-    vocabulary: "Vocabulário",
-    comprehension: "Compreensão, Leitura & Vocabulário",
-    general: "Geral",
-  };
-
-  // --- VERIFICAÇÃO DE FLUXO ---
   useEffect(() => {
-    if (!studentId || !sessionName) {
-      console.warn("Dados de sessão perdidos (studentId/sessionName).");
-    }
-  }, [studentId, sessionName]);
-
-  // --- INTEGRANDO A API (LISTAR GRUPOS E TAREFAS) ---
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const token = localStorage.getItem("authToken");
-        if (!token) {
-          navigate("/");
-          return;
-        }
-        const config = {
-          headers: { Authorization: `Bearer ${token}` },
-        };
-
-        // Executa as duas requisições em paralelo
-        const [groupsResponse, tasksResponse] = await Promise.all([
-          axios.get(
-            `${process.env.REACT_APP_API_BASE_URL}/task-group/list-by-educator`,
-            config
-          ),
-          axios.get(`${process.env.REACT_APP_API_BASE_URL}/task/`, config),
-        ]);
-
-        setGroups(groupsResponse.data);
-
-        // Salva todas as tarefas para podermos "traduzir" os IDs do grupo depois
-        if (Array.isArray(tasksResponse.data)) {
-          setAllTasks(tasksResponse.data);
-        }
-
-        setLoading(false);
-      } catch (error) {
-        console.error("Erro ao buscar dados:", error);
-        if (error.response && error.response.status === 401) {
-          navigate("/");
-        }
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [navigate]);
-
-  // Lógica de Seleção ÚNICA
-  const handleGroupSelection = (group) => {
-    if (selectedGroup && selectedGroup.id === group.id) {
-      setSelectedGroup(null);
-    } else {
-      setSelectedGroup(group);
-    }
-  };
-
-  // --- LÓGICA CORRIGIDA PARA HABILITAR O BOTÃO ---
-  const handleStartSession = async () => {
-    if (!selectedGroup) {
-      alert("Selecione um grupo.");
-      return;
-    }
-
-    // 1. Pega a lista crua de IDs ou Objetos
-    const rawTasksOrIds = selectedGroup.tasksIds || selectedGroup.tasks || [];
-
-    if (rawTasksOrIds.length === 0) {
-      alert("Este grupo está vazio (sem atividades).");
-      return;
-    }
-
-    setIsStarting(true);
-
-    // 2. NORMALIZAÇÃO DE DADOS (A CORREÇÃO ESTÁ AQUI)
-    const resolvedTasks = rawTasksOrIds
-      .map((item) => {
-        // Acha a tarefa original completa na lista global 'allTasks'
-        // Verifica tanto pelo .id quanto pelo ._id para garantir
-        const originalTask =
-          typeof item === "object"
-            ? item
-            : allTasks.find((t) => t.id === item || t._id === item);
-
-        if (!originalTask) return undefined;
-
-        console.log(
-          "Processando tarefa:",
-          originalTask.prompt || originalTask.name
+    if (!ok) return undefined;
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
+    listGroups()
+      .then((data) => {
+        if (cancelled) return;
+        setItems(
+          data.map((g) => ({
+            id: g.id || g._id,
+            name: g.name || "Grupo sem nome",
+            category: g.category || "general",
+            count: (g.tasksIds || g.tasks || []).length,
+            taskIds: (g.tasksIds || g.tasks || []).map((t) => (t && typeof t === "object" ? t.id || t._id : t)),
+          }))
         );
-
-        // Retorna um objeto limpo e formatado corretamente para o SessionInit
-        return {
-          ...originalTask,
-          // Garante que o ID da tarefa seja o do banco (_id tem prioridade)
-          id: originalTask._id || originalTask.id,
-
-          // Mapeia as alternativas garantindo que o ID seja uma STRING VÁLIDA
-          // Se o backend receber número (index), ele pode rejeitar.
-          alternatives: (
-            originalTask.alternatives ||
-            originalTask.options ||
-            []
-          ).map((opt, index) => ({
-            ...opt,
-            // PRIORIDADE MÁXIMA PARA O _id do banco
-            id: opt._id || opt.id || String(index),
-            text: opt.text || opt.label || "Opção sem texto",
-          })),
-        };
+        setLoading(false);
       })
-      .filter((task) => task !== undefined);
-
-    if (resolvedTasks.length === 0) {
-      alert("Erro: Não foi possível carregar os detalhes das atividades.");
-      setIsStarting(false);
-      return;
-    }
-
-    try {
-      const token = localStorage.getItem("authToken");
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-
-      // Payload para criar a sessão no banco
-      const payload = {
-        studentId: studentId,
-        name: sessionName,
-        taskGroupId: selectedGroup.id,
-      };
-
-      const response = await axios.post(
-        `${process.env.REACT_APP_API_BASE_URL}/task-notebook-session/start`,
-        payload,
-        config
-      );
-
-      const realSessionId = response.data.sessionId || response.data.id;
-
-      if (!realSessionId) {
-        throw new Error("O servidor não retornou o ID da sessão.");
-      }
-
-      console.log("Sessão iniciada com tarefas:", resolvedTasks);
-
-      // Navega para a tela de execução com tudo pronto
-      navigate("/sessionInit", {
-        state: {
-          sessionId: realSessionId,
-          studentId: studentId,
-          itemType: "group",
-          groupName: selectedGroup.name,
-          tasks: resolvedTasks,
-        },
+      .catch((err) => {
+        if (cancelled) return;
+        setLoadError(messageFor(err, { default: "Não foi possível carregar os grupos." }));
+        setLoading(false);
       });
-    } catch (error) {
-      console.error("Erro ao iniciar sessão:", error);
-      alert("Erro ao iniciar. Verifique o console para detalhes.");
-    } finally {
-      setIsStarting(false);
-    }
-  };
-  // --- PAGINAÇÃO E FILTROS ---
-  const filteredGroups = groups.filter(
-    (group) =>
-      group.name && group.name.toLowerCase().includes(searchTerm.toLowerCase())
+    return () => {
+      cancelled = true;
+    };
+  }, [ok, reloadKey]);
+
+  const { clear } = starter;
+  const handleSelect = useCallback(
+    (item) => {
+      setSelected((current) => (current && current.id === item.id ? null : item));
+      clear();
+    },
+    [clear]
   );
 
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentItems = filteredGroups.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(filteredGroups.length / itemsPerPage);
+  if (!ok) return null;
 
-  return (
-    <div className="ds-page sflow-page sgroup-page">
-      <Navbar activePage="activities" />
-      <main className="ds-container ds-container--narrow sflow-main">
-        <SessionFlowHeader
-          step={4}
-          title="Selecione o grupo de atividade desejado"
-          back={{ href: "/sessionType" }}
-        >
-          <SearchBar
-            searchTerm={searchTerm}
-            setSearchTerm={(value) => {
-              setSearchTerm(value);
-              setCurrentPage(1);
-            }}
-            placeholder="Buscar grupo..."
-            onFilterClick={() => console.log("Abrir Filtro")}
-          />
-        </SessionFlowHeader>
+  const handleBack = () => navigate("/SessionType", { state: flowStateOut(flow) });
 
-        <div className="sflow-body">
-          {loading ? (
-            <p className="sflow-status">Carregando grupos...</p>
-          ) : currentItems.length > 0 ? (
-            <ul className="sflow-list">
-              {currentItems.map((group) => {
-                const isSelected =
-                  selectedGroup && selectedGroup.id === group.id;
+  const handleStart = () => {
+    if (!selected || starter.starting) return;
+    starter.start({
+      flow,
+      content: { kind: "group", id: selected.id, name: selected.name },
+      taskIds: selected.taskIds,
+      emptyMessage: EMPTY_MESSAGE,
+    });
+  };
 
-                return (
-                  <li key={group.id}>
-                    <button
-                      type="button"
-                      className={`sflow-option${isSelected ? " is-selected" : ""}`}
-                      aria-pressed={!!isSelected}
-                      onClick={() => handleGroupSelection(group)}
-                    >
-                      <span className="sflow-option__media">
-                        <img src={iconDoubleCard} alt="" />
-                      </span>
-                      <span className="sflow-option__body">
-                        <span className="sflow-option__title">{group.name}</span>
-                        <span className="ds-badge">
-                          {categoryMap[group.category] || group.category}
-                        </span>
-                      </span>
-                      <span className="sflow-option__check" aria-hidden="true">
+  const filtered = items.filter(
+    (item) => item.name && item.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+  const page = Math.min(currentPage, totalPages);
+  const pageItems = filtered.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+
+  let body;
+  if (loading) {
+    body = <LoadingState message="Carregando grupos..." variant="skeleton" lines={4} />;
+  } else if (loadError) {
+    body = <ErrorState message={loadError} onRetry={() => setReloadKey((k) => k + 1)} />;
+  } else if (pageItems.length === 0) {
+    body = (
+      <EmptyState
+        title={searchTerm ? "Nada encontrado" : "Nenhum grupo disponível"}
+        text={searchTerm ? "Nenhum grupo encontrado." : "Crie um grupo de atividades para usá-lo em uma sessão."}
+      />
+    );
+  } else {
+    body = (
+      <>
+        <ul className="sflow-list">
+          {pageItems.map((item) => {
+            const isSelected = !!selected && selected.id === item.id;
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className={`sflow-option${isSelected ? " is-selected" : ""}`}
+                  aria-pressed={isSelected}
+                  disabled={starter.starting}
+                  onClick={() => handleSelect(item)}
+                >
+                  <span className="sflow-option__media">
+                    <img src={iconDoubleCard} alt="" />
+                  </span>
+                  <span className="sflow-option__body">
+                    <span className="sflow-option__title">{item.name}</span>
+                    <span className="ds-badge">
+                      {CATEGORY_LABELS[item.category] || item.category}
+                    </span>
+                    <span className="sflow-option__meta sflow-option__meta--count">
+                      {item.count} {item.count === 1 ? "atividade" : "atividades"}
+                    </span>
+                  </span>
+                  <span className="sflow-option__check" aria-hidden="true">
                         <svg
                           viewBox="0 0 24 24"
                           fill="none"
@@ -267,41 +145,49 @@ function SessionGroupPage() {
                           <path d="M20 6L9 17L4 12" />
                         </svg>
                       </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="sflow-status">
-              {searchTerm
-                ? "Nenhum grupo encontrado."
-                : "Nenhum grupo disponível."}
-            </p>
-          )}
-
-          {!loading && filteredGroups.length > 0 && (
-            <div className="sflow-pager">
-              <PageTurner
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={setCurrentPage}
-              />
-            </div>
-          )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="sflow-pager">
+          <PageTurner currentPage={page} totalPages={totalPages} onPageChange={setCurrentPage} />
         </div>
+      </>
+    );
+  }
 
+  return (
+    <div className="ds-page sflow-page sgrp-page">
+      <Navbar activePage="activities" />
+      <main className="ds-container ds-container--narrow sflow-main">
+        <SessionFlowHeader
+          step={4}
+          title="Selecione o grupo desejado"
+          back={{ onClick: handleBack }}
+        >
+          <SearchBar
+            searchTerm={searchTerm}
+            setSearchTerm={(value) => {
+              setSearchTerm(value);
+              setCurrentPage(1);
+            }}
+            placeholder="Buscar grupo..."
+          />
+        </SessionFlowHeader>
+
+        <div className="sflow-body">{body}</div>
+
+        <StartAlert error={starter.error} actions={starter.actions} />
         <div className="ds-action-bar sflow-action-bar">
-          {selectedGroup && (
-            <span className="sflow-action-bar__summary">{selectedGroup.name}</span>
-          )}
+          {selected && <span className="sflow-action-bar__summary">{selected.name}</span>}
           <button
             type="button"
             className="ds-btn ds-btn--primary ds-btn--lg"
-            onClick={handleStartSession}
-            disabled={!selectedGroup || isStarting}
+            onClick={handleStart}
+            disabled={!selected || starter.starting}
           >
-            {isStarting ? "Iniciando..." : "Iniciar Sessão"}
+            {starter.starting ? "Iniciando..." : "Iniciar Sessão"}
           </button>
         </div>
       </main>

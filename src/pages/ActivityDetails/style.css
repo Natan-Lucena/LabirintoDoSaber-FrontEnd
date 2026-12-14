@@ -31,10 +31,109 @@
   justify-content: center;
 }
 
-.actd-summary-icon img {
-  width: 26px;
-  height: 26px;
-  object-fit: contain;
+
+.actd-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.actd-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.actd-tag {
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  font-size: var(--text-sm);
+  color: var(--color-text-body);
+}
+
+.actd-word {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-2xl, 1.5rem);
+  font-weight: var(--font-extrabold);
+  letter-spacing: 0.12em;
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.actd-word--sm {
+  font-size: var(--text-lg);
+  letter-spacing: 0;
+}
+
+.actd-kv {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-body);
+}
+
+.actd-kv__label {
+  font-weight: var(--font-semibold);
+  color: var(--color-text);
+}
+
+.actd-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.actd-pair,
+.actd-card-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-md);
+  color: var(--color-text-body);
+}
+
+.actd-swatch {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.actd-pair__word {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--font-semibold);
+  overflow-wrap: anywhere;
+}
+
+.actd-pair__name {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.actd-card-thumb {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.actd-actions {
+  flex-wrap: wrap;
+}
+
+.actd-alt-correct .actd-alt-text::before {
+  content: "\2713  ";
+  font-weight: var(--font-extrabold);
 }
 
 .actd-summary-info {
@@ -136,6 +235,16 @@
 }
 
 @media (max-width: 480px) {
+  .actd-actions .ds-btn {
+    flex: 1 1 calc(50% - var(--space-2));
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+
+  .actd-actions .ds-btn--primary {
+    flex-basis: 100%;
+  }
+
   .actd-summary {
     gap: var(--space-3);
   }

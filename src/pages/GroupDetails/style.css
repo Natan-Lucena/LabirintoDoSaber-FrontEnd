@@ -1,6 +1,7 @@
 /* =====================================================================
    GroupDetails - prefix gd-
    Page root transparent (.ds-page); section cards are solid white.
+   Task rows live in features/activities/content (acn-).
    ===================================================================== */
 
 /* ---------- Header with round glass back button ---------- */
@@ -15,21 +16,12 @@
   min-width: 0;
 }
 
-/* ---------- Error / loading ---------- */
-.gd-form-error {
-  margin-bottom: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-  border: 1px solid var(--color-danger-border);
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
+.gd-header-copy .ds-page-header__title {
+  overflow-wrap: anywhere;
 }
 
-.gd-loading {
-  margin: 0 0 var(--space-4);
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
+.gd-actions {
+  align-items: center;
 }
 
 /* ---------- Section cards ---------- */
@@ -57,94 +49,8 @@
   color: var(--color-text-tertiary);
 }
 
-/* ---------- Task list ---------- */
-.gd-tasks-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.gd-task-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: 64px;
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  text-align: left;
-  font-family: var(--font-sans);
-  cursor: pointer;
-  transition: border-color var(--duration-fast) var(--ease-standard),
-    background-color var(--duration-fast) var(--ease-standard);
-}
-
-.gd-task-card:hover {
-  border-color: var(--color-border-brand);
-  background: var(--color-brand-50);
-}
-
-.gd-task-card:focus-visible {
-  outline: 2px solid var(--color-brand-600);
-  outline-offset: 2px;
-}
-
-.gd-task-icon {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  background: var(--color-brand-50);
-  border-radius: var(--radius-sm);
-}
-
-.gd-task-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-
-.gd-task-prompt {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  font-size: var(--text-base);
-  font-weight: var(--font-semibold);
-  line-height: var(--leading-snug);
-  color: var(--color-text);
-}
-
-.gd-task-meta {
-  font-size: var(--text-sm);
-  color: var(--color-text-tertiary);
-}
-
-.gd-task-arrow {
-  flex: 0 0 auto;
-  font-size: 1.5rem;
-  line-height: 1;
-  color: var(--color-text-tertiary);
-}
-
-/* ---------- Empty ---------- */
-.gd-empty {
-  padding: var(--space-6) var(--space-4);
-}
-
 @media (max-width: 768px) {
-  .gd-section {
-    margin-bottom: var(--space-4);
-  }
-
-  .gd-task-meta {
-    font-size: var(--text-xs);
+  .gd-actions > .ds-btn {
+    flex: 1 1 0;
   }
 }

@@ -1,4 +1,1 @@
-/* resetPassword uses the shared auth-* family defined in Login/style.css. */
-.reset-page .auth-error {
-  margin-top: calc(-1 * var(--space-2));
-}
+/* resetPassword is a redirect to /forgotPassword; no styles needed. */

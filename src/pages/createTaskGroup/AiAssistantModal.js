@@ -1,7 +1,6 @@
 import React, { useState } from "react";
-import axios from "axios";
-
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
+import { messageFor } from "../../api/client";
+import { generateAiTasks } from "../../api/tasks";
 
 const MIN_QUANTITY = 1;
 const MAX_QUANTITY = 15;
@@ -42,21 +41,12 @@ function AiAssistantModal({ isOpen, onClose, category, onGenerated }) {
 
     setGenerating(true);
     try {
-      const token = localStorage.getItem("authToken");
-      const config = {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      };
-      const payload = {
+      const { tasks } = await generateAiTasks({
         targetAudience: targetAudience.trim(),
         instructions: instructions.trim(),
         quantity,
         category,
-      };
-      const { data } = await axios.post(`${API_BASE_URL}/ai-task/generate`, payload, config);
-      const tasks = Array.isArray(data?.tasks) ? data.tasks : [];
+      });
       if (tasks.length === 0) {
         setErrorMsg("A IA não retornou nenhuma atividade. Tente novamente.");
         return;
@@ -66,17 +56,13 @@ function AiAssistantModal({ isOpen, onClose, category, onGenerated }) {
       setInstructions("");
       onClose();
     } catch (error) {
-      console.error("Erro ao gerar atividades com IA:", error);
-      const message = error.response?.data?.message;
-      if (message === "INVALID_QUANTITY") {
-        setErrorMsg(`A quantidade deve ser entre ${MIN_QUANTITY} e ${MAX_QUANTITY}.`);
-      } else if (message === "AI_GENERATION_FAILED" || message === "AI_INVALID_OUTPUT") {
-        setErrorMsg("A IA não conseguiu gerar as atividades. Tente novamente.");
-      } else if (error.response?.status === 401) {
-        setErrorMsg("Sessão expirada. Faça login novamente.");
-      } else {
-        setErrorMsg("Erro ao gerar as atividades. Tente novamente.");
-      }
+      // A geração nunca é repetida automaticamente: o usuário decide tentar de novo.
+      setErrorMsg(
+        messageFor(error, {
+          INVALID_QUANTITY: `A quantidade deve ser entre ${MIN_QUANTITY} e ${MAX_QUANTITY}.`,
+          default: "Erro ao gerar as atividades. Tente novamente.",
+        }),
+      );
     } finally {
       setGenerating(false);
     }
@@ -114,6 +100,11 @@ function AiAssistantModal({ isOpen, onClose, category, onGenerated }) {
         </div>
 
         <div className="ds-modal__body tg-modal-body">
+          {generating && (
+            <p className="tg-modal-status" role="status">
+              Isso pode levar até um minuto. Não feche esta janela.
+            </p>
+          )}
           {errorMsg && (
             <div className="tg-form-error" role="alert">
               {errorMsg}
@@ -182,7 +173,7 @@ function AiAssistantModal({ isOpen, onClose, category, onGenerated }) {
             disabled={generating}
           >
             <SparkleIcon />
-            {generating ? "Formulando questões..." : "Formular Questões"}
+            {generating ? "Formulando questões..." : errorMsg ? "Tentar novamente" : "Formular Questões"}
           </button>
         </div>
       </div>

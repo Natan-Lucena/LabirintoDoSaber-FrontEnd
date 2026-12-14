@@ -1,1 +1,43 @@
-/* session: layout comes from ../session/flow.css (sflow-) */
+/* session (step 1): layout comes from ./flow.css (sflow-); only page-specific bits here */
+.sess-checking {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-muted);
+}
+
+.sess-notfound {
+  margin-bottom: var(--space-4);
+}
+
+.sess-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sess-modal__student {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.sess-modal__text {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.sess-checking .ds-state__spinner {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}

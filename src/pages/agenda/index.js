@@ -1,505 +1,423 @@
-import React, { useState, useEffect, useCallback } from "react";
-import axios from "axios";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
 import MiniCalendar, { toDateKey } from "../../components/ui/MiniCalendar/index.js";
 import { BackChevronIcon } from "../../components/ui/BackIcons";
-import scheduleIcon from "../../assets/images/blue-schedule-icon.png";
-import iconRandom from "../../assets/images/icon_random.png";
-
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
+import Avatar from "../../components/ui/Avatar";
+import StatusBadge from "../../components/ui/StatusBadge";
+import { useToast } from "../../components/ui/Toast";
+import { EmptyState, ErrorState, LoadingState } from "../../components/ui/StateBlocks";
+import AppointmentFormModal from "../../features/agenda/AppointmentFormModal";
+import {
+  listAppointments,
+  listPendingEvolutions,
+  listStudentsForAgenda,
+} from "../../api/appointments";
+import {
+  evolutionTarget,
+  pendingByAppointment,
+  reminderUrl,
+  sessionStartTarget,
+} from "../../features/agenda/navigation";
+import { NO_PHONE_MESSAGE } from "../../features/agenda/errors";
+import { openWhatsApp } from "../../lib/whatsapp";
+import { formatTime, isDateOnly, toDateOnly, todayDateOnly, weekdayName } from "../../lib/dates";
 
 const MONTHS = [
   "janeiro", "fevereiro", "março", "abril", "maio", "junho",
   "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
 ];
 
-const WEEKDAYS = [
-  "domingo", "segunda-feira", "terça-feira", "quarta-feira",
-  "quinta-feira", "sexta-feira", "sábado",
-];
-
-function formatTime(isoString) {
-  const d = new Date(isoString);
-  return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+function dayToLocalDate(day) {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y, m - 1, d);
 }
 
-function isSameDay(a, b) {
-  return toDateKey(a) === toDateKey(b);
+function initialDay(location, search) {
+  const q = new URLSearchParams(search).get("date");
+  if (isDateOnly(q)) return q;
+  const st = location.state || {};
+  if (isDateOnly(st.date)) return st.date;
+  if (st.selectedDate) {
+    const d = toDateOnly(new Date(st.selectedDate));
+    if (isDateOnly(d)) return d;
+  }
+  return todayDateOnly();
 }
 
-const ClockIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="10" />
-    <polyline points="12 6 12 12 16 14" />
-  </svg>
-);
-
-const EditIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-  </svg>
-);
-
-const RescheduleIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="23 4 23 10 17 10" />
-    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-  </svg>
-);
-
-const TrashIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="3 6 5 6 21 6" />
-    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-  </svg>
-);
-
-const CheckIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="20 6 9 17 4 12" />
-  </svg>
-);
-
-function AppointmentModal({ mode, appointment, students, defaultDate, onClose, onSaved }) {
-  const isReschedule = mode === "reschedule";
-  const isEdit = mode === "edit";
-
-  const initialDate = appointment
-    ? toDateKey(new Date(appointment.scheduledAt))
-    : toDateKey(defaultDate || new Date());
-  const initialTime = appointment ? formatTime(appointment.scheduledAt) : "";
-
-  const [studentId, setStudentId] = useState(appointment?.studentId || "");
-  const [date, setDate] = useState(initialDate);
-  const [time, setTime] = useState(initialTime);
-  const [observation, setObservation] = useState(appointment?.observation || "");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const titles = {
-    create: "Novo Agendamento",
-    edit: "Editar Agendamento",
-    reschedule: "Remarcar Agendamento",
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-
-    if (!isEdit && !isReschedule && !studentId) {
-      setError("Selecione um aluno.");
-      return;
-    }
-    if (!date || !time) {
-      setError("Informe a data e o horário.");
-      return;
-    }
-
-    const scheduledAt = new Date(`${date}T${time}`).toISOString();
-
-    setSaving(true);
-    try {
-      const token = localStorage.getItem("authToken");
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-
-      if (mode === "create") {
-        const body = { studentId, scheduledAt };
-        if (observation.trim()) body.observation = observation.trim();
-        await axios.post(`${API_BASE_URL}/appointment`, body, config);
-      } else if (mode === "edit") {
-        await axios.put(
-          `${API_BASE_URL}/appointment/${appointment.id}`,
-          { scheduledAt, observation: observation.trim() || null },
-          config
-        );
-      } else {
-        await axios.put(
-          `${API_BASE_URL}/appointment/${appointment.id}`,
-          { scheduledAt },
-          config
-        );
-      }
-      onSaved();
-    } catch (err) {
-      console.error("Erro ao salvar agendamento:", err);
-      setError("Erro ao salvar o agendamento. Tente novamente.");
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div className="ds-modal-overlay" onClick={onClose}>
-      <div
-        className="ds-modal agenda-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="agenda-modal-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="ds-modal__header">
-          <h2 id="agenda-modal-title" className="ds-modal__title">{titles[mode]}</h2>
-          <button type="button" className="ds-modal__close" aria-label="Fechar" onClick={onClose}>
-            ×
-          </button>
-        </div>
-
-        <form className="agenda-modal-form" onSubmit={handleSubmit}>
-          <div className="ds-modal__body">
-            {!isReschedule && (
-              <div className="ds-field">
-                <label className="ds-label" htmlFor="agenda-field-student">Aluno</label>
-                <select
-                  id="agenda-field-student"
-                  className="ds-select"
-                  value={studentId}
-                  onChange={(e) => setStudentId(e.target.value)}
-                  disabled={isEdit}
-                >
-                  <option value="">Selecione o aluno...</option>
-                  {students.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <div className="agenda-modal-row">
-              <div className="ds-field">
-                <label className="ds-label" htmlFor="agenda-field-date">Data</label>
-                <input
-                  id="agenda-field-date"
-                  type="date"
-                  className="ds-input"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                />
-              </div>
-              <div className="ds-field">
-                <label className="ds-label" htmlFor="agenda-field-time">Horário</label>
-                <input
-                  id="agenda-field-time"
-                  type="time"
-                  className="ds-input"
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                />
-              </div>
-            </div>
-
-            {!isReschedule && (
-              <div className="ds-field">
-                <label className="ds-label" htmlFor="agenda-field-obs">Observação (opcional)</label>
-                <textarea
-                  id="agenda-field-obs"
-                  className="ds-textarea"
-                  placeholder="Ex: Trazer caderno de exercícios"
-                  value={observation}
-                  onChange={(e) => setObservation(e.target.value)}
-                  rows={3}
-                />
-              </div>
-            )}
-
-            {error && <p className="ds-field__error agenda-modal-error" role="alert">{error}</p>}
-          </div>
-
-          <div className="ds-modal__footer">
-            <button type="button" className="ds-btn ds-btn--secondary" onClick={onClose}>
-              Cancelar
-            </button>
-            <button type="submit" className="ds-btn ds-btn--primary" disabled={saving}>
-              {saving ? "Salvando..." : "Salvar"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
+function dayLabel(day) {
+  const [, m, d] = day.split("-").map(Number);
+  return `${weekdayName(day)}, ${String(d).padStart(2, "0")} de ${MONTHS[m - 1]}`;
 }
 
-function DeleteModal({ target, onClose, onConfirm }) {
-  if (!target) return null;
-  return (
-    <div className="ds-modal-overlay" onClick={onClose}>
-      <div
-        className="ds-modal ds-modal--sm agenda-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="agenda-delete-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="ds-modal__header">
-          <h2 id="agenda-delete-title" className="ds-modal__title">Excluir Agendamento</h2>
-          <button type="button" className="ds-modal__close" aria-label="Fechar" onClick={onClose}>
-            ×
-          </button>
-        </div>
-        <div className="ds-modal__body">
-          <p className="agenda-modal-desc">
-            Tem certeza que deseja excluir o agendamento de "{target.studentName}"?
-            Esta ação não pode ser desfeita.
-          </p>
-        </div>
-        <div className="ds-modal__footer">
-          <button type="button" className="ds-btn ds-btn--secondary" onClick={onClose}>
-            Cancelar
-          </button>
-          <button type="button" className="ds-btn ds-btn--danger" onClick={onConfirm}>
-            Excluir
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
+const WhatsAppIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.7-5.2A8.5 8.5 0 1 1 21 11.5z" />
+    <path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-.9.9a4 4 0 0 1-2-2l.9-.9-1-2L9 8.5z" />
+  </svg>
+);
+
+const RepeatIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <polyline points="17 1 21 5 17 9" />
+    <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+    <polyline points="7 23 3 19 7 15" />
+    <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+  </svg>
+);
+
+const CalendarIcon = () => (
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <path d="M16 2v4M8 2v4M3 10h18" />
+  </svg>
+);
 
 function AgendaPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlDate = searchParams.get("date");
 
   const [appointments, setAppointments] = useState([]);
-  const [students, setStudents] = useState([]);
+  const [allStudents, setAllStudents] = useState([]);
+  const [pending, setPending] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedDate, setSelectedDate] = useState(() =>
-    location.state?.selectedDate ? new Date(location.state.selectedDate) : new Date()
-  );
+  const [failed, setFailed] = useState(false);
+  const [selectedDay, setSelectedDay] = useState(() => initialDay(location, location.search));
   const [modal, setModal] = useState(() =>
-    location.state?.openNew ? { mode: "create" } : null
+    location.state?.openNew
+      ? {
+          prefill: {
+            studentId: location.state.studentId || undefined,
+            date:
+              (isDateOnly(location.state.date) && location.state.date) ||
+              initialDay(location, location.search),
+          },
+        }
+      : null
   );
-  const [deleteTarget, setDeleteTarget] = useState(null);
-
-  const fetchData = useCallback(async () => {
-    try {
-      const token = localStorage.getItem("authToken");
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-
-      const [appointmentsRes, studentsRes] = await Promise.all([
-        axios.get(`${API_BASE_URL}/appointment`, config),
-        axios.get(`${API_BASE_URL}/student/`, config),
-      ]);
-
-      setAppointments(Array.isArray(appointmentsRes.data) ? appointmentsRes.data : []);
-      const allStudents = Array.isArray(studentsRes.data)
-        ? studentsRes.data
-        : studentsRes.data?.students || [];
-      setStudents(allStudents);
-    } catch (error) {
-      console.error("Erro ao carregar agenda:", error);
-      if (error.response?.status === 401) navigate("/");
-    } finally {
-      setLoading(false);
-    }
-  }, [navigate]);
+  const mounted = useRef(true);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
-  const studentsById = students.reduce((acc, s) => {
-    acc[s.id] = s;
-    return acc;
-  }, {});
+  // Consume the openNew router state so a reload does not reopen the modal.
+  useEffect(() => {
+    if (location.state?.openNew) {
+      navigate(location.pathname + location.search, { replace: true, state: null });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const activeAppointments = appointments.filter((a) => a.status !== "CANCELLED");
+  // Deep link changes while the page is already open.
+  useEffect(() => {
+    if (isDateOnly(urlDate)) setSelectedDay(urlDate);
+  }, [urlDate]);
 
-  const markedDates = new Set(
-    activeAppointments.map((a) => toDateKey(new Date(a.scheduledAt)))
+  const load = useCallback(async () => {
+    const [apptRes, studentsRes, pendingRes] = await Promise.allSettled([
+      listAppointments(),
+      listStudentsForAgenda("ALL"),
+      listPendingEvolutions(),
+    ]);
+    if (!mounted.current) return;
+    if (apptRes.status === "fulfilled" && studentsRes.status === "fulfilled") {
+      setAppointments(Array.isArray(apptRes.value) ? apptRes.value : []);
+      setAllStudents(Array.isArray(studentsRes.value) ? studentsRes.value : []);
+      setPending(
+        pendingRes.status === "fulfilled" && Array.isArray(pendingRes.value)
+          ? pendingRes.value
+          : []
+      );
+      setFailed(false);
+    } else {
+      setFailed(true);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const reload = () => {
+    setLoading(true);
+    load();
+  };
+
+  const studentsById = useMemo(() => {
+    const map = new Map();
+    allStudents.forEach((s) => map.set(s.id, s));
+    return map;
+  }, [allStudents]);
+
+  const activeStudents = useMemo(
+    () => allStudents.filter((s) => s.status !== "ARCHIVED"),
+    [allStudents]
+  );
+  const ownAppointmentIds = useMemo(() => new Set(appointments.map((a) => a.id)), [appointments]);
+  const pendingMap = useMemo(() => pendingByAppointment(pending), [pending]);
+
+  const markedDates = useMemo(
+    () =>
+      new Set(
+        appointments.filter((a) => a.status !== "CANCELLED").map((a) => toDateOnly(a.scheduledAt))
+      ),
+    [appointments]
   );
 
-  const dayAppointments = activeAppointments
-    .filter((a) => isSameDay(new Date(a.scheduledAt), selectedDate))
-    .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt));
+  const dayAppointments = useMemo(
+    () =>
+      appointments
+        .filter((a) => toDateOnly(a.scheduledAt) === selectedDay)
+        .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt)),
+    [appointments, selectedDay]
+  );
+  const activeDay = dayAppointments.filter((a) => a.status !== "CANCELLED");
+  const count = activeDay.length;
 
-  const isToday = isSameDay(selectedDate, new Date());
-  const headerTitle = isToday
-    ? "Sessões de Hoje"
-    : `Sessões de ${selectedDate.getDate().toString().padStart(2, "0")} de ${MONTHS[selectedDate.getMonth()]}`;
-  const headerSubtitle = `${WEEKDAYS[selectedDate.getDay()]}, ${selectedDate
-    .getDate()
-    .toString()
-    .padStart(2, "0")} de ${MONTHS[selectedDate.getMonth()]} de ${selectedDate.getFullYear()}`;
+  const isToday = selectedDay === todayDateOnly();
+  const currentId = useMemo(() => {
+    if (!isToday) return null;
+    const now = Date.now();
+    const cur = dayAppointments.find(
+      (a) =>
+        a.status === "PENDING" &&
+        new Date(a.scheduledAt).getTime() + (a.durationMinutes || 0) * 60000 > now
+    );
+    return cur ? cur.id : null;
+  }, [dayAppointments, isToday]);
 
-  const firstSession = dayAppointments[0];
-  const lastSession = dayAppointments[dayAppointments.length - 1];
+  const selectDay = (day) => {
+    setSelectedDay(day);
+    setSearchParams({ date: day }, { replace: true });
+  };
 
-  const handleSaved = () => {
+  const openCreate = (extra) => setModal({ prefill: { date: selectedDay, ...extra } });
+
+  const handleSaved = (info) => {
     setModal(null);
-    fetchData();
+    const first =
+      info?.kind === "series" ? info.result?.created?.[0] : info?.appointment;
+    if (first?.scheduledAt) {
+      const day = toDateOnly(first.scheduledAt);
+      if (day && day !== selectedDay) selectDay(day);
+    }
+    load();
   };
 
-  const confirmDelete = async () => {
-    try {
-      const token = localStorage.getItem("authToken");
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-      await axios.delete(`${API_BASE_URL}/appointment/${deleteTarget.id}`, config);
-      setAppointments((prev) => prev.filter((a) => a.id !== deleteTarget.id));
-      setDeleteTarget(null);
-    } catch (error) {
-      console.error("Erro ao excluir agendamento:", error);
-      setDeleteTarget(null);
+  const remind = (appointment, student) => {
+    const url = reminderUrl(appointment, student);
+    if (!url) {
+      toast.info(NO_PHONE_MESSAGE);
+      return;
     }
+    if (!openWhatsApp(url)) toast.error("Não foi possível abrir o WhatsApp");
   };
+
+  const renderItem = (appointment) => {
+    const student = studentsById.get(appointment.studentId);
+    const name = student?.name || "Aluno não encontrado";
+    const archived = student?.status === "ARCHIVED";
+    const completed = appointment.status === "COMPLETED";
+    const cancelled = appointment.status === "CANCELLED";
+    const isPending = appointment.status === "PENDING";
+    const time = formatTime(appointment.scheduledAt);
+    const details = [
+      appointment.durationMinutes ? `${appointment.durationMinutes} min` : "",
+      appointment.type || "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const isCurrent = appointment.id === currentId;
+    const pend = completed ? pendingMap.get(appointment.id) : null;
+    const hasPhone = !!reminderUrl(appointment, student);
+    const label = `${time}, ${name}, ${details}${appointment.seriesId ? ", repete" : ""}${
+      completed ? ", Concluído" : cancelled ? ", Cancelado" : ""
+    }`;
+    const hasActions = isPending || !!pend;
+
+    return (
+      <li key={appointment.id} className="agenda-list__li">
+        <div
+          className={`ds-card agenda-item${cancelled ? " agenda-item--cancelled" : ""}${
+            isCurrent ? " agenda-item--current" : ""
+          }`}
+          aria-current={isCurrent ? "true" : undefined}
+        >
+          <Link to={`/agenda/${appointment.id}`} className="agenda-item__main" aria-label={label}>
+            <span className="agenda-item__time">{time}</span>
+            <Avatar src={student?.photoUrl} name={name} size={44} alt="" />
+            <span className="agenda-item__info">
+              <span className="agenda-item__name">{name}</span>
+              <span className="agenda-item__details">{details}</span>
+              {(appointment.seriesId || archived) && (
+                <span className="agenda-item__meta">
+                  {appointment.seriesId && (
+                    <span className="agenda-item__repeat">
+                      <RepeatIcon /> Repete
+                    </span>
+                  )}
+                  {archived && <span>Aluno arquivado</span>}
+                </span>
+              )}
+            </span>
+            {completed && (
+              <StatusBadge tone="success" className="agenda-item__badge">Concluído</StatusBadge>
+            )}
+            {cancelled && (
+              <StatusBadge tone="neutral" className="agenda-item__badge">Cancelado</StatusBadge>
+            )}
+          </Link>
+
+          {hasActions && (
+            <div className="agenda-item__actions">
+              {isPending && !archived && (
+                <button
+                  type="button"
+                  className={`ds-btn ${isCurrent ? "ds-btn--primary" : "ds-btn--secondary"} ds-btn--sm`}
+                  onClick={() => {
+                    const t = sessionStartTarget(appointment, student);
+                    navigate(t.to, t.options);
+                  }}
+                >
+                  Iniciar sessão
+                </button>
+              )}
+              {isPending && (
+                <button
+                  type="button"
+                  className="ds-btn ds-btn--secondary ds-btn--icon ds-btn--sm"
+                  aria-label="Enviar lembrete pelo WhatsApp"
+                  aria-disabled={hasPhone ? undefined : "true"}
+                  title={hasPhone ? undefined : NO_PHONE_MESSAGE}
+                  onClick={() => remind(appointment, student)}
+                >
+                  <WhatsAppIcon />
+                </button>
+              )}
+              {pend && (
+                <button
+                  type="button"
+                  className="ds-btn ds-btn--secondary ds-btn--sm"
+                  aria-label={`Registrar evolução de ${name}`}
+                  onClick={() => {
+                    const t = evolutionTarget(pend, appointment);
+                    navigate(t.to, t.options);
+                  }}
+                >
+                  Registrar evolução
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </li>
+    );
+  };
+
+  let listBody;
+  if (loading) {
+    listBody = (
+      <div className="ds-card">
+        <LoadingState message="Carregando agenda..." />
+      </div>
+    );
+  } else if (failed) {
+    listBody = (
+      <div className="ds-card">
+        <ErrorState
+          title="Não foi possível carregar a agenda."
+          message="Verifique sua conexão e tente novamente."
+          retryLabel="Tentar de novo"
+          onRetry={reload}
+        />
+      </div>
+    );
+  } else if (dayAppointments.length === 0) {
+    listBody = (
+      <div className="ds-card">
+        <EmptyState
+          icon={<CalendarIcon />}
+          title="Nenhum atendimento neste dia"
+          actions={
+            <button type="button" className="ds-btn ds-btn--primary" onClick={() => openCreate()}>
+              Novo atendimento
+            </button>
+          }
+        />
+      </div>
+    );
+  } else {
+    listBody = <ul className="agenda-list">{dayAppointments.map(renderItem)}</ul>;
+  }
+
+  const first = activeDay[0];
+  const last = activeDay[activeDay.length - 1];
 
   return (
     <div className="ds-page agenda-page">
-      <Navbar activePage="dashboard" />
+      <Navbar activePage="agenda" />
 
       <main className="ds-container agenda-content">
         <header className="ds-page-header">
           <div className="ds-page-header__text">
-            <button
-              type="button"
-              className="ds-back-link"
-              onClick={() => navigate("/home")}
-            >
+            <Link to="/home" className="ds-back-link">
               <BackChevronIcon />
               <span>Voltar</span>
-            </button>
-            <h1 className="ds-page-header__title">Agenda de Atendimentos</h1>
+            </Link>
+            <h1 className="ds-page-header__title">Agenda de atendimentos</h1>
           </div>
           <div className="ds-page-header__actions">
-            <button
-              type="button"
-              className="ds-btn ds-btn--primary"
-              onClick={() => setModal({ mode: "create" })}
-            >
-              + Novo Agendamento
+            <button type="button" className="ds-btn ds-btn--primary" onClick={() => openCreate()}>
+              + Novo atendimento
             </button>
           </div>
         </header>
 
         <div className="agenda-layout">
-          <div className="agenda-card agenda-calendar-card">
+          <div className="ds-card agenda-calendar-card">
             <MiniCalendar
-              selectedDate={selectedDate}
-              onSelectDate={setSelectedDate}
+              selectedDate={dayToLocalDate(selectedDay)}
+              onSelectDate={(date) => selectDay(toDateKey(date))}
               markedDates={markedDates}
+              weekStartsOn={1}
+              selectOnMonthChange
             />
           </div>
 
-          <section className="agenda-main">
-            <div className="agenda-card agenda-day-header">
-              <div className="agenda-day-text">
-                <h2 className="agenda-day-title">{headerTitle}</h2>
-                <p className="agenda-day-subtitle">{headerSubtitle}</p>
-              </div>
-              <span className="agenda-day-count">
-                <img src={scheduleIcon} alt="" />
-                {dayAppointments.length}
-              </span>
+          <section className="agenda-main" aria-label="Atendimentos do dia">
+            <div className="ds-card agenda-day-header">
+              <h2 className="agenda-day-title">{isToday ? "Hoje" : dayLabel(selectedDay)}</h2>
+              <p className="agenda-day-subtitle">
+                {count} {count === 1 ? "atendimento" : "atendimentos"}
+              </p>
             </div>
-
-            {loading ? (
-              <div className="agenda-card agenda-loading">
-                <p className="agenda-loading-text">Carregando agendamentos...</p>
-              </div>
-            ) : dayAppointments.length === 0 ? (
-              <div className="agenda-card ds-empty">
-                <span className="ds-empty__icon">
-                  <img src={scheduleIcon} alt="" className="agenda-empty-img" />
-                </span>
-                <p className="ds-empty__title">Nenhuma sessão agendada</p>
-                <p className="ds-empty__text">
-                  Você não tem sessões agendadas para{" "}
-                  {selectedDate.toLocaleDateString("pt-BR")}
-                </p>
-                <div className="ds-empty__actions">
-                  <button
-                    type="button"
-                    className="ds-btn ds-btn--primary"
-                    onClick={() => setModal({ mode: "create" })}
-                  >
-                    Criar Agendamento
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="agenda-session-list">
-                {dayAppointments.map((appointment) => {
-                  const student = studentsById[appointment.studentId];
-                  const studentName = student?.name || "Aluno";
-                  const isCompleted = appointment.status === "COMPLETED";
-                  return (
-                    <div className="agenda-card agenda-session-card" key={appointment.id}>
-                      <div className="agenda-session-time">
-                        <ClockIcon />
-                        <span>{formatTime(appointment.scheduledAt)}</span>
-                      </div>
-
-                      <img
-                        src={student?.photoUrl || iconRandom}
-                        alt={studentName}
-                        className="agenda-session-avatar"
-                        onError={(e) => {
-                          e.currentTarget.src = iconRandom;
-                        }}
-                      />
-
-                      <div className="agenda-session-info">
-                        <h3>{studentName}</h3>
-                        <p>{appointment.observation || "Sessão agendada"}</p>
-                      </div>
-
-                      {isCompleted ? (
-                        <span className="ds-badge agenda-status-done">
-                          <CheckIcon /> Realizada
-                        </span>
-                      ) : (
-                        <div className="agenda-session-actions">
-                          <button
-                            type="button"
-                            className="ds-btn ds-btn--sm agenda-action-btn agenda-action-edit"
-                            onClick={() => setModal({ mode: "edit", appointment })}
-                          >
-                            <EditIcon /> Editar
-                          </button>
-                          <button
-                            type="button"
-                            className="ds-btn ds-btn--sm agenda-action-btn agenda-action-reschedule"
-                            onClick={() => setModal({ mode: "reschedule", appointment })}
-                          >
-                            <RescheduleIcon /> Remarcar
-                          </button>
-                          <button
-                            type="button"
-                            className="ds-btn ds-btn--sm ds-btn--danger-soft agenda-action-btn"
-                            onClick={() =>
-                              setDeleteTarget({ id: appointment.id, studentName })
-                            }
-                          >
-                            <TrashIcon /> Excluir
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            {listBody}
           </section>
 
-          <div className="agenda-card agenda-summary-card">
-            <p className="agenda-summary-title">
-              <span aria-hidden="true">📊</span> Resumo do Dia
-            </p>
+          <div className="ds-card agenda-summary-card">
+            <h2 className="agenda-summary-title">Resumo do dia</h2>
             <div className="agenda-summary-row">
-              <span>Total de Sessões</span>
-              <strong className="agenda-summary-total">{dayAppointments.length}</strong>
+              <span>Total</span>
+              <strong className="agenda-summary-total">{count}</strong>
             </div>
-            {dayAppointments.length > 0 && (
+            {count > 0 && (
               <>
                 <div className="agenda-summary-row">
-                  <span>Primeira Sessão</span>
-                  <strong>{formatTime(firstSession.scheduledAt)}</strong>
+                  <span>Primeiro atendimento</span>
+                  <strong>{formatTime(first.scheduledAt)}</strong>
                 </div>
                 <div className="agenda-summary-row">
-                  <span>Última Sessão</span>
-                  <strong>{formatTime(lastSession.scheduledAt)}</strong>
+                  <span>Último atendimento</span>
+                  <strong>{formatTime(last.scheduledAt)}</strong>
                 </div>
               </>
             )}
@@ -508,21 +426,17 @@ function AgendaPage() {
       </main>
 
       {modal && (
-        <AppointmentModal
-          mode={modal.mode}
-          appointment={modal.appointment}
-          students={students}
-          defaultDate={selectedDate}
+        <AppointmentFormModal
+          open
+          mode="create"
+          students={activeStudents}
+          prefill={modal.prefill}
+          ownAppointmentIds={ownAppointmentIds}
           onClose={() => setModal(null)}
           onSaved={handleSaved}
+          onOpenAppointment={(id) => navigate(`/agenda/${id}`)}
         />
       )}
-
-      <DeleteModal
-        target={deleteTarget}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={confirmDelete}
-      />
     </div>
   );
 }

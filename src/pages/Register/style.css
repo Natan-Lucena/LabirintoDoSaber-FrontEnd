@@ -2,3 +2,12 @@
 .register-page .auth-subtitle {
   margin-top: var(--space-1);
 }
+
+.register-field {
+  margin-bottom: var(--space-4);
+}
+
+.register-login-link {
+  padding-block: 0;
+  text-decoration: underline;
+}

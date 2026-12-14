@@ -1,0 +1,164 @@
+/* /planos/novo. Prefix: plans-new- */
+
+.plans-new-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.plans-new-main > .ds-page-header { margin-bottom: 0; }
+
+.plans-new-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.plans-new-lead {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.plans-new-notice__text {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.plans-new-patient {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.plans-new-patient__name {
+  min-width: 0;
+  font-weight: var(--font-bold);
+  overflow-wrap: anywhere;
+}
+
+.plans-new-segmented { align-self: flex-start; max-width: 100%; }
+
+.plans-new-counter {
+  margin: 0;
+  text-align: right;
+}
+
+.plans-new-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.plans-new-small {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.plans-new-warn {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.plans-new-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+.plans-new-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-primary-strong);
+}
+
+.plans-new-busy {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-tint);
+}
+.plans-new-busy__text { flex: 1 1 200px; min-width: 0; }
+.plans-new-busy__title {
+  margin: 0;
+  font-weight: var(--font-bold);
+}
+
+.plans-new-alert {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-danger-border, var(--color-border-subtle));
+  color: var(--color-danger-text, var(--color-text));
+  font-size: var(--text-sm);
+}
+.plans-new-alert p { margin: 0; }
+
+.plans-new-draft__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.plans-new-draft__title {
+  margin: 0 var(--space-2) 0 0;
+  scroll-margin-top: 96px;
+}
+.plans-new-draft__title:focus { outline: none; }
+.plans-new-draft__title:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 4px;
+  border-radius: var(--radius-xs);
+}
+
+.plans-new-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+.plans-new-facts dt {
+  font-size: var(--text-xs);
+  color: var(--color-text-tertiary);
+}
+.plans-new-facts dd {
+  margin: 0;
+  font-weight: var(--font-bold);
+}
+
+.plans-new-rationale {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+}
+.plans-new-rationale__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+}
+.plans-new-rationale p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .plans-new-segmented { align-self: stretch; }
+  .plans-new-busy > .ds-btn { flex: 1 1 100%; }
+}
+
+/* keep focused fields clear of the sticky navbar / action bar */
+.plans-new-main .ds-input,
+.plans-new-main .ds-textarea,
+.plans-new-main .plans-form__add {
+  scroll-margin-top: 96px;
+  scroll-margin-bottom: 140px;
+}

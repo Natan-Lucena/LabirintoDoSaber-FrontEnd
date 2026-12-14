@@ -19,3 +19,16 @@
 .stitle-input-wrap .stitle-input {
   padding-left: calc(var(--space-4) + 20px + var(--space-2));
 }
+
+.stitle-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.stitle-appointment {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}

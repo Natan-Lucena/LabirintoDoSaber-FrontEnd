@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import "./style.css";
 
-const WEEK_DAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
+const WEEK_DAYS = ["D", "S", "T", "Q", "Q", "S", "S"]; // domingo primeiro
 
 const MONTHS = [
   "janeiro", "fevereiro", "março", "abril", "maio", "junho",
@@ -16,12 +16,30 @@ export function toDateKey(date) {
 }
 
 // markedDates: Set de chaves "YYYY-MM-DD" com agendamentos (recebem um ponto)
-function MiniCalendar({ selectedDate, onSelectDate, markedDates }) {
+// weekStartsOn: 0 (domingo, padrão) ou 1 (segunda).
+// selectOnMonthChange: ao trocar de mês, também seleciona o dia 1 (ou hoje, no mês atual).
+function MiniCalendar({
+  selectedDate,
+  onSelectDate,
+  markedDates,
+  weekStartsOn = 0,
+  selectOnMonthChange = false,
+}) {
   const base = selectedDate || new Date();
   const [viewYear, setViewYear] = useState(base.getFullYear());
   const [viewMonth, setViewMonth] = useState(base.getMonth());
 
-  const startWeekday = new Date(viewYear, viewMonth, 1).getDay();
+  const selectedKeyForView = selectedDate ? toDateKey(selectedDate) : null;
+  useEffect(() => {
+    if (!selectedKeyForView) return;
+    const [y, m] = selectedKeyForView.split("-").map(Number);
+    setViewYear(y);
+    setViewMonth(m - 1);
+  }, [selectedKeyForView]);
+
+  const offset = weekStartsOn === 1 ? 1 : 0;
+  const weekDays = WEEK_DAYS.slice(offset).concat(WEEK_DAYS.slice(0, offset));
+  const startWeekday = (new Date(viewYear, viewMonth, 1).getDay() - offset + 7) % 7;
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
   const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
 
@@ -49,23 +67,19 @@ function MiniCalendar({ selectedDate, onSelectDate, markedDates }) {
   const todayKey = toDateKey(new Date());
   const selectedKey = selectedDate ? toDateKey(selectedDate) : null;
 
-  const goPrevMonth = () => {
-    if (viewMonth === 0) {
-      setViewMonth(11);
-      setViewYear((y) => y - 1);
-    } else {
-      setViewMonth((m) => m - 1);
+  const changeMonth = (delta) => {
+    const target = new Date(viewYear, viewMonth + delta, 1);
+    setViewYear(target.getFullYear());
+    setViewMonth(target.getMonth());
+    if (selectOnMonthChange && onSelectDate) {
+      const now = new Date();
+      const isCurrent =
+        target.getFullYear() === now.getFullYear() && target.getMonth() === now.getMonth();
+      onSelectDate(isCurrent ? now : target);
     }
   };
-
-  const goNextMonth = () => {
-    if (viewMonth === 11) {
-      setViewMonth(0);
-      setViewYear((y) => y + 1);
-    } else {
-      setViewMonth((m) => m + 1);
-    }
-  };
+  const goPrevMonth = () => changeMonth(-1);
+  const goNextMonth = () => changeMonth(1);
 
   return (
     <div className="mini-cal ds-mini-cal">
@@ -78,7 +92,7 @@ function MiniCalendar({ selectedDate, onSelectDate, markedDates }) {
         >
           &#8249;
         </button>
-        <span className="mini-cal-month">
+        <span className="mini-cal-month" aria-live="polite">
           {MONTHS[viewMonth]} {viewYear}
         </span>
         <button
@@ -92,7 +106,7 @@ function MiniCalendar({ selectedDate, onSelectDate, markedDates }) {
       </div>
 
       <div className="mini-cal-grid mini-cal-weekdays">
-        {WEEK_DAYS.map((d, i) => (
+        {weekDays.map((d, i) => (
           <span key={i} className="mini-cal-weekday">
             {d}
           </span>

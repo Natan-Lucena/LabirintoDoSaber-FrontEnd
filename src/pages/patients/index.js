@@ -1,36 +1,61 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import './style.css';
-import axios from 'axios';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
-import PageTurner from '../../components/ui/PageTurner/index.js';
-import iconRandom from '../../assets/images/icon_random.png';
-import addIcon from '../../assets/images/icon-button-aluno.png';
-import { useNavigate } from 'react-router-dom';
+import PageTurner from "../../components/ui/PageTurner/index.js";
+import Avatar from "../../components/ui/Avatar";
+import StatusBadge from "../../components/ui/StatusBadge";
+import { LoadingState, EmptyState, ErrorState } from "../../components/ui/StateBlocks";
+import addIcon from "../../assets/images/icon-button-aluno.png";
+import CreateStudentModal from "../../components/ui/CreateStudentModal/index.js";
+import api from "../../api/client";
+import { listStudents, listStudentOverview, listMyAppointments } from "../../api/students";
+import { statusOrTopic, visiblePendings } from "../../features/patients/overview";
+import { formatDateShort, formatTime, toDateOnly, todayDateOnly } from "../../lib/dates";
 
-import CreateStudentModal from '../../components/ui/CreateStudentModal/index.js';
+const ITEMS_PER_PAGE = 4;
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
+const FILTERS = [
+  { key: "all", label: "Todos" },
+  { key: "today", label: "Com sessão hoje" },
+  { key: "pendings", label: "Pendências" },
+  { key: "archived", label: "Arquivados" },
+];
 
-function mapGender(gender) {
-  if (!gender) return null;
-  const g = String(gender).toLowerCase();
-  if (g === 'male' || g === 'masculino' || g === 'm') return 'Masculino';
-  if (g === 'female' || g === 'feminino' || g === 'f') return 'Feminino';
-  return gender;
+function normalize(text) {
+  return String(text || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
 }
 
-function StudentCard({ aluno, onVerPerfil, progressMap }) {
+function sortByName(list) {
+  return [...list].sort((a, b) =>
+    String(a.name || "").localeCompare(String(b.name || ""), "pt-BR", { sensitivity: "base" })
+  );
+}
+
+function nextAppointmentLabel(next) {
+  if (!next || !next.scheduledAt) return "";
+  const time = formatTime(next.scheduledAt);
+  if (toDateOnly(next.scheduledAt) === todayDateOnly()) return `Hoje às ${time}`;
+  return `${formatDateShort(next.scheduledAt)} às ${time}`;
+}
+
+function StudentCard({ aluno, overview, archived, onOpen, onObserve, progress }) {
   const cardRef = useRef(null);
-  const progress = progressMap[aluno.id];
-  const genderLabel = mapGender(aluno.gender);
 
   useEffect(() => {
+    if (archived) return undefined;
     const el = cardRef.current;
-    if (!el) return;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      onObserve(aluno.id);
+      return undefined;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) {
-          onVerPerfil(aluno.id, 'observe');
+          onObserve(aluno.id);
           observer.disconnect();
         }
       },
@@ -38,136 +63,289 @@ function StudentCard({ aluno, onVerPerfil, progressMap }) {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [aluno.id, onVerPerfil]);
+  }, [aluno.id, archived, onObserve]);
 
   const pct = progress?.accuracy != null ? Math.round(progress.accuracy * 100) : null;
-  const loading = progress?.loading;
+  const progressLoading = progress?.loading;
+  const status = archived ? "" : statusOrTopic(overview, aluno);
+  const metaParts = [aluno.age != null && aluno.age !== "" ? `${aluno.age} anos` : null, status || null].filter(Boolean);
+  const pendingCount = archived
+    ? 0
+    : visiblePendings(overview).reduce((sum, p) => sum + (p.count > 0 ? p.count : 1), 0);
+  const next = archived ? "" : nextAppointmentLabel(overview?.nextAppointment);
 
   return (
-    <div className="alunos-card" ref={cardRef}>
+    <article className="alunos-card" ref={cardRef}>
       <div className="alunos-card-top">
-        <img
-          src={aluno.photoUrl || iconRandom}
-          alt={aluno.name || "Avatar"}
-          className="alunos-card-avatar"
-          onError={(e) => { e.currentTarget.src = iconRandom; }}
-        />
+        <Avatar src={aluno.photoUrl} name={aluno.name} size={56} />
         <div className="alunos-card-info">
           <h3 className="alunos-card-name">{aluno.name}</h3>
-          <p className="alunos-card-meta">
-            {aluno.age} anos{genderLabel ? ` • ${genderLabel}` : ''}
-          </p>
-          <p className="alunos-card-level">
-            {aluno.learningTopics && aluno.learningTopics.length > 0
-              ? aluno.learningTopics[0]
-              : 'Sem nível definido'}
-          </p>
+          {metaParts.length > 0 && <p className="alunos-card-meta">{metaParts.join(" · ")}</p>}
+          {archived && aluno.archivedAt && (
+            <p className="alunos-card-meta">Arquivado em {formatDateShort(aluno.archivedAt)}</p>
+          )}
+          {(aluno.access === "SHARED" || pendingCount > 0) && (
+            <div className="alunos-card-badges">
+              {aluno.access === "SHARED" && (
+                <StatusBadge tone="info">
+                  Compartilhado por {aluno.ownerName || "colega"}
+                </StatusBadge>
+              )}
+              {pendingCount > 0 && (
+                <StatusBadge tone="warning">
+                  {pendingCount} {pendingCount === 1 ? "pendência" : "pendências"}
+                </StatusBadge>
+              )}
+            </div>
+          )}
         </div>
         <button
+          type="button"
           className="alunos-ver-perfil"
-          onClick={() => onVerPerfil(aluno.id, 'click')}
+          onClick={() => onOpen(aluno.id)}
+          aria-label={`Ver perfil de ${aluno.name}`}
         >
           Ver Perfil
         </button>
       </div>
 
-      <div className="alunos-progress">
-        <div className="alunos-progress-row">
-          <span className="alunos-progress-label">Progresso Geral</span>
-          <span className="alunos-progress-pct">
-            {loading ? '...' : pct != null ? `${pct}%` : '—'}
-          </span>
+      {next && <p className="alunos-next">Próximo atendimento: {next}</p>}
+
+      {!archived && (
+        <div className="alunos-progress">
+          <div className="alunos-progress-row">
+            <span className="alunos-progress-label">Progresso Geral</span>
+            <span className="alunos-progress-pct">
+              {progressLoading ? "..." : pct != null ? `${pct}%` : "—"}
+            </span>
+          </div>
+          <div className="alunos-progress-bar">
+            <div
+              className="alunos-progress-fill"
+              style={{ width: progressLoading || pct == null ? "0%" : `${pct}%` }}
+            />
+          </div>
         </div>
-        <div className="alunos-progress-bar">
-          <div
-            className="alunos-progress-fill"
-            style={{ width: loading || pct == null ? '0%' : `${pct}%` }}
-          />
-        </div>
-      </div>
-    </div>
+      )}
+    </article>
   );
 }
 
 function AlunosPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const initialFilter = FILTERS.some((f) => f.key === location.state?.filter)
+    ? location.state.filter
+    : "all";
+
   const [alunos, setAlunos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [loadError, setLoadError] = useState(false);
+  const [overviewMap, setOverviewMap] = useState({});
+  const [overviewError, setOverviewError] = useState(false);
+  const [filter, setFilter] = useState(initialFilter);
+  const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [progressMap, setProgressMap] = useState({});
-  const itemsPerPage = 4;
-
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
-  const fetchAlunos = useCallback(async () => {
+  // lazy filters
+  const [appts, setAppts] = useState({ status: "idle", list: [] });
+  const [archivedState, setArchivedState] = useState({ status: "idle", list: [] });
+
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const fetchOverview = useCallback(async () => {
     try {
-      setLoading(true);
-      const educatorId = localStorage.getItem('userId');
-      const token = localStorage.getItem('authToken');
-      if (!educatorId || !token) {
-        alert('Sessão inválida. Por favor, faça login novamente.');
-        navigate('/');
-        return;
-      }
-
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-      const response = await axios.get(`${API_BASE_URL}/student/`, config);
-
-      let listaCompleta = [];
-      if (Array.isArray(response.data)) {
-        listaCompleta = response.data;
-      } else if (response.data && Array.isArray(response.data.students)) {
-        listaCompleta = response.data.students;
-      }
-
-      const meusAlunos = listaCompleta
-        .filter(aluno => String(aluno.educatorId) === String(educatorId))
-        .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'pt-BR'));
-
-      setAlunos(meusAlunos);
-    } catch (error) {
-      console.error("Erro ao buscar alunos:", error);
-    } finally {
-      setLoading(false);
+      const list = await listStudentOverview("ACTIVE");
+      if (!mountedRef.current) return;
+      const map = {};
+      list.forEach((o) => {
+        if (o && o.studentId != null) map[o.studentId] = o;
+      });
+      setOverviewMap(map);
+      setOverviewError(false);
+    } catch (err) {
+      if (mountedRef.current) setOverviewError(true);
     }
-  }, [navigate]);
+  }, []);
+
+  const fetchAlunos = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
+    try {
+      const list = await listStudents("ACTIVE");
+      if (!mountedRef.current) return;
+      setAlunos(sortByName(list));
+    } catch (err) {
+      if (mountedRef.current) setLoadError(true);
+    } finally {
+      if (mountedRef.current) setLoading(false);
+    }
+  }, []);
+
+  const fetchAppointments = useCallback(async () => {
+    setAppts((s) => ({ ...s, status: "loading" }));
+    try {
+      const list = await listMyAppointments();
+      if (mountedRef.current) setAppts({ status: "ok", list });
+    } catch (err) {
+      if (mountedRef.current) setAppts({ status: "error", list: [] });
+    }
+  }, []);
+
+  const fetchArchived = useCallback(async () => {
+    setArchivedState((s) => ({ ...s, status: "loading" }));
+    try {
+      const list = await listStudents("ARCHIVED");
+      if (mountedRef.current) setArchivedState({ status: "ok", list: sortByName(list) });
+    } catch (err) {
+      if (mountedRef.current) setArchivedState({ status: "error", list: [] });
+    }
+  }, []);
 
   useEffect(() => {
     fetchAlunos();
-  }, [fetchAlunos]);
+    fetchOverview();
+  }, [fetchAlunos, fetchOverview]);
 
-  const handleAction = useCallback((studentId, type) => {
-    if (type === 'click') {
-      navigate('/alunosDetails', { state: { studentId } });
-      return;
-    }
-    setProgressMap(prev => {
+  // freshness: refetch overview when the window/tab comes back
+  useEffect(() => {
+    const onFocus = () => {
+      if (document.visibilityState === "visible") fetchOverview();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, [fetchOverview]);
+
+  useEffect(() => {
+    if (filter === "today" && appts.status === "idle") fetchAppointments();
+    if (filter === "archived" && archivedState.status === "idle") fetchArchived();
+  }, [filter, appts.status, archivedState.status, fetchAppointments, fetchArchived]);
+
+  const handleOpen = useCallback((id) => navigate(`/alunos/${encodeURIComponent(id)}`), [navigate]);
+
+  const handleObserve = useCallback((studentId) => {
+    setProgressMap((prev) => {
       if (prev[studentId] !== undefined) return prev;
-      const token = localStorage.getItem('authToken');
-      axios
-        .get(`${API_BASE_URL}/task-notebook-session/analysis/student/${studentId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        .then(res => {
+      api
+        .get(`/task-notebook-session/analysis/student/${encodeURIComponent(studentId)}`)
+        .then((res) => {
           const accuracy = res.data?.total?.accuracy ?? null;
-          setProgressMap(p => ({ ...p, [studentId]: { accuracy } }));
+          if (mountedRef.current) setProgressMap((p) => ({ ...p, [studentId]: { accuracy } }));
         })
         .catch(() => {
-          setProgressMap(p => ({ ...p, [studentId]: { accuracy: null } }));
+          if (mountedRef.current) setProgressMap((p) => ({ ...p, [studentId]: { accuracy: null } }));
         });
       return { ...prev, [studentId]: { loading: true } };
     });
-  }, [navigate]);
+  }, []);
 
-  const filteredAlunos = alunos.filter(a =>
-    (a.name || '').toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const changeFilter = (key) => {
+    setFilter(key);
+    setCurrentPage(1);
+  };
 
-  const indexOfLast = currentPage * itemsPerPage;
-  const indexOfFirst = indexOfLast - itemsPerPage;
-  const currentAlunos = filteredAlunos.slice(indexOfFirst, indexOfLast);
-  const totalPages = Math.ceil(filteredAlunos.length / itemsPerPage);
+  const handleCreated = useCallback(() => {
+    fetchAlunos();
+    fetchOverview();
+    setArchivedState((s) => (s.status === "idle" ? s : { ...s, status: "idle" }));
+  }, [fetchAlunos, fetchOverview]);
+
+  const todayIds = useMemo(() => {
+    const today = todayDateOnly();
+    const ids = new Set();
+    appts.list.forEach((a) => {
+      if (a && a.status !== "CANCELLED" && a.scheduledAt && toDateOnly(a.scheduledAt) === today) {
+        ids.add(String(a.studentId));
+      }
+    });
+    return ids;
+  }, [appts.list]);
+
+  const isArchivedView = filter === "archived";
+  const baseList = isArchivedView ? archivedState.list : alunos;
+  const query = normalize(searchQuery.trim());
+
+  const filtered = useMemo(() => {
+    let list = baseList;
+    if (filter === "today") list = list.filter((a) => todayIds.has(String(a.id)));
+    if (filter === "pendings") list = list.filter((a) => visiblePendings(overviewMap[a.id]).length > 0);
+    if (query) list = list.filter((a) => normalize(a.name).includes(query));
+    return list;
+  }, [baseList, filter, todayIds, overviewMap, query]);
+
+  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  const page = Math.min(currentPage, Math.max(totalPages, 1));
+  const current = filtered.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+
+  const activeCount = alunos.length;
+  const eyebrow = `${activeCount} ${activeCount === 1 ? "paciente ativo" : "pacientes ativos"}`;
+
+  function renderBody() {
+    if (loading) return <LoadingState message="Carregando alunos..." />;
+    if (loadError) {
+      return <ErrorState message="Não foi possível carregar os alunos." onRetry={fetchAlunos} />;
+    }
+    if (filter === "today") {
+      if (appts.status === "idle" || appts.status === "loading") {
+        return <LoadingState message="Carregando a agenda..." />;
+      }
+      if (appts.status === "error") {
+        return <ErrorState message="Não foi possível carregar a agenda." onRetry={fetchAppointments} />;
+      }
+    }
+    if (filter === "pendings" && overviewError) {
+      return <ErrorState message="Não foi possível carregar as pendências." onRetry={fetchOverview} />;
+    }
+    if (isArchivedView) {
+      if (archivedState.status === "idle" || archivedState.status === "loading") {
+        return <LoadingState message="Carregando arquivados..." />;
+      }
+      if (archivedState.status === "error") {
+        return <ErrorState message="Não foi possível carregar os arquivados." onRetry={fetchArchived} />;
+      }
+    }
+    if (filtered.length === 0) {
+      if (query) return <p className="alunos-state">Nenhum aluno encontrado.</p>;
+      const emptyTitle =
+        filter === "today"
+          ? "Nenhum paciente com sessão hoje"
+          : filter === "pendings"
+          ? "Nenhum paciente com pendência"
+          : isArchivedView
+          ? "Nenhum paciente arquivado"
+          : "Nenhum aluno encontrado.";
+      return <EmptyState title={emptyTitle} />;
+    }
+    return (
+      <div className="alunos-grid">
+        {current.map((aluno) => (
+          <StudentCard
+            key={aluno.id}
+            aluno={aluno}
+            overview={overviewMap[aluno.id]}
+            archived={isArchivedView}
+            onOpen={handleOpen}
+            onObserve={handleObserve}
+            progress={progressMap[aluno.id]}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  const showCount = !loading && !loadError;
 
   return (
     <div className="ds-page alunos-page">
@@ -176,6 +354,7 @@ function AlunosPage() {
       <main className="ds-container ds-container--narrow alunos-main">
         <header className="ds-page-header">
           <div className="ds-page-header__text">
+            {!loading && !loadError && <p className="alunos-eyebrow">{eyebrow}</p>}
             <h1 className="ds-page-header__title">Alunos</h1>
             <p className="ds-page-header__subtitle">Visualize e gerencie informações e progresso de cada aluno.</p>
           </div>
@@ -197,52 +376,49 @@ function AlunosPage() {
             <path d="m20 20-3.5-3.5" />
           </svg>
           <input
-            type="text"
+            type="search"
             className="alunos-search-input"
             placeholder="Buscar aluno por nome..."
-            aria-label="Buscar aluno por nome..."
+            aria-label="Buscar aluno por nome"
             value={searchQuery}
-            onChange={e => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1);
+            }}
           />
         </div>
 
-        {!loading && (
-          <p className="alunos-count-label">
-            Alunos organizados em ordem alfabética ({filteredAlunos.length} aluno{filteredAlunos.length !== 1 ? 's' : ''})
+        <div className="alunos-filters" role="group" aria-label="Filtrar pacientes">
+          {FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              className={`ds-chip${filter === f.key ? " is-active" : ""}`}
+              aria-pressed={filter === f.key}
+              onClick={() => changeFilter(f.key)}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        {showCount && filtered.length > 0 && (
+          <p className="alunos-count-label" aria-live="polite">
+            {filtered.length} {filtered.length === 1 ? "aluno" : "alunos"} em ordem alfabética
           </p>
         )}
 
-        {loading ? (
-          <p className="alunos-state">Carregando alunos...</p>
-        ) : filteredAlunos.length === 0 ? (
-          <p className="alunos-state">Nenhum aluno encontrado.</p>
-        ) : (
-          <div className="alunos-grid">
-            {currentAlunos.map(aluno => (
-              <StudentCard
-                key={aluno.id}
-                aluno={aluno}
-                onVerPerfil={handleAction}
-                progressMap={progressMap}
-              />
-            ))}
-          </div>
-        )}
+        {renderBody()}
 
         <div className="alunos-pager">
-          <PageTurner
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={page => setCurrentPage(page)}
-          />
+          <PageTurner currentPage={page} totalPages={totalPages} onPageChange={setCurrentPage} />
         </div>
       </main>
 
-      <CreateStudentModal 
+      <CreateStudentModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
-        onSaveSuccess={fetchAlunos} 
-		
+        onSaveSuccess={handleCreated}
       />
     </div>
   );

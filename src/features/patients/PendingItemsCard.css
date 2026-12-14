@@ -1,0 +1,103 @@
+/* PendingItemsCard (Home seam) - selectors prefixed with pic- */
+.pic-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.pic-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pic-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.pic-error-text {
+  margin: 0;
+  color: var(--color-text-tertiary);
+}
+
+.pic-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pic-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.pic-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.pic-patient {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.pic-patient:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}
+
+.pic-name {
+  font-size: var(--text-base);
+  font-weight: var(--font-bold);
+  color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+}
+
+.pic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pic-chip {
+  text-align: left;
+}
+
+.pic-more {
+  align-self: flex-start;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (min-width: 769px) {
+  .pic-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .pic-chips {
+    justify-content: flex-end;
+  }
+}

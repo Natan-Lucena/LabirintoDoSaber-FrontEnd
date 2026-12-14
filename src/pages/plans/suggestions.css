@@ -1,0 +1,40 @@
+/* /planos/sugestoes. Prefix: plans-sug- */
+.plans-sug-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.plans-sug-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.plans-sug-card p { margin: 0; overflow-wrap: anywhere; }
+.plans-sug-card__patient {
+  font-size: var(--text-base);
+  font-weight: var(--font-bold);
+  color: var(--color-text-strong);
+}
+.plans-sug-card__plan { font-size: var(--text-sm); }
+.plans-sug-card__text {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.plans-sug-card__change {
+  font-size: var(--text-base);
+  font-weight: var(--font-bold);
+  color: var(--color-text-strong);
+}
+.plans-sug-card__actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 480px) {
+  .plans-sug-card__actions .ds-btn { flex: 1 1 0; }
+}

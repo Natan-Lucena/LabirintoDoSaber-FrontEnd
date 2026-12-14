@@ -370,3 +370,88 @@
     height: 100%;
   }
 }
+
+/* ---------- Inline alert above the action bar (start errors, empty content) ---------- */
+.sflow-alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.sflow-alert--warning {
+  border-color: var(--color-warning);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.sflow-alert__text {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-normal);
+}
+
+.sflow-alert__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---------- Info line (appointment hint, student chip, notes) ---------- */
+.sflow-student {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.sflow-student__name {
+  min-width: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.sflow-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--color-text-muted);
+}
+
+.sflow-note--warning {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.sflow-option__meta--count {
+  font-weight: var(--font-semibold);
+}
+
+.sflow-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.sflow-list.is-disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* <form> wrapping body + action bar keeps the same flex column as .sflow-main */
+.sflow-form {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+}

@@ -1,198 +1,215 @@
-import React, { useState, useEffect } from "react";
-import axios from "axios";
+import React, { useCallback, useEffect, useState } from "react";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
 import { BackArrowIcon } from "../../components/ui/BackIcons";
+import Modal from "../../components/ui/Modal";
+import StatusBadge from "../../components/ui/StatusBadge";
+import { EmptyState, ErrorState, LoadingState } from "../../components/ui/StateBlocks";
+import { useToast } from "../../components/ui/Toast";
+import { useConfirm } from "../../components/ui/ConfirmDialog";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useSession } from "../../auth/SessionProvider";
+import { getApiError, messageFor } from "../../api/client";
+import { deleteGroup, getGroup } from "../../api/content";
+import {
+  CATEGORY_LABELS,
+  CONTENT_ERROR_FALLBACKS,
+  isGroupOwner,
+} from "../../features/activities/taskUtils";
+import useResolvedTasks from "../../features/activities/content/useResolvedTasks";
+import ResolvedTaskList from "../../features/activities/content/ResolvedTaskList";
+import GroupForm from "../../features/activities/content/GroupForm";
 
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
-
-const categoryMap = {
-  reading: "Leitura",
-  writing: "Escrita",
-  vocabulary: "Vocabulário",
-  comprehension: "Compreensão",
-};
-
-const TaskIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path
-      d="M6 3H14L19 8V21H6C5.44772 21 5 20.5523 5 20V4C5 3.44772 5.44772 3 6 3Z"
-      stroke="#008D85"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
-    />
-    <path d="M14 3V8H19" stroke="#008D85" strokeWidth="1.8" strokeLinejoin="round" />
-    <path d="M9 12H15" stroke="#008D85" strokeWidth="1.8" strokeLinecap="round" />
-    <path d="M9 16H13" stroke="#008D85" strokeWidth="1.8" strokeLinecap="round" />
-  </svg>
-);
+const EMPTY_IDS = [];
 
 function GroupDetailsPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const { userId } = useSession();
   const groupId = location.state?.groupId;
 
   const [group, setGroup] = useState(null);
-  const [groupTasks, setGroupTasks] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState("");
+  const [status, setStatus] = useState("loading"); // loading | ready | unavailable | error
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    if (!groupId) {
-      navigate("/activitiesMain");
-      return;
-    }
-
-    const fetchData = async () => {
-      const token = localStorage.getItem("authToken");
-      if (!token) {
-        navigate("/");
-        return;
-      }
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-
-      try {
-        const [groupsRes, tasksRes] = await Promise.all([
-          axios.get(`${API_BASE_URL}/task-group/list-by-educator`, config),
-          axios.get(`${API_BASE_URL}/task/`, config),
-        ]);
-
-        const groups = Array.isArray(groupsRes.data) ? groupsRes.data : [];
-        const allTasks = Array.isArray(tasksRes.data) ? tasksRes.data : [];
-
-        const found = groups.find((g) => g.id === groupId);
-        if (!found) {
-          setErrorMsg("Grupo de atividades não encontrado.");
-          return;
-        }
-
-        setGroup(found);
-        const taskIds = Array.isArray(found.tasksIds) ? found.tasksIds : [];
-        setGroupTasks(allTasks.filter((task) => taskIds.includes(task.id)));
-      } catch (error) {
-        console.error("Erro ao carregar grupo:", error);
-        if (error.response?.status === 401) {
-          navigate("/");
-          return;
-        }
-        setErrorMsg("Erro ao carregar os detalhes do grupo.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
+    if (!groupId) navigate("/activitiesMain", { replace: true });
   }, [groupId, navigate]);
 
-  const header = (
+  const load = useCallback(async () => {
+    if (!groupId) return;
+    setStatus("loading");
+    try {
+      const data = await getGroup(groupId);
+      setGroup(data);
+      setStatus("ready");
+    } catch (err) {
+      const { status: httpStatus } = getApiError(err);
+      setStatus(httpStatus === 403 || httpStatus === 404 ? "unavailable" : "error");
+    }
+  }, [groupId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const taskIds = group && Array.isArray(group.tasksIds) ? group.tasksIds : EMPTY_IDS;
+  const resolved = useResolvedTasks(status === "ready" ? taskIds : EMPTY_IDS);
+  const owner = isGroupOwner(group, userId);
+
+  const handleDelete = async () => {
+    const ok = await confirm({
+      title: `Excluir ${group.name}?`,
+      message: "As atividades continuam no banco.",
+      confirmLabel: "Excluir",
+      cancelLabel: "Cancelar",
+      tone: "danger",
+    });
+    if (!ok) return;
+    setDeleting(true);
+    try {
+      await deleteGroup(group.id);
+      toast.success("Grupo excluído.");
+      navigate("/activitiesMain");
+    } catch (err) {
+      toast.error(
+        messageFor(err, { ...CONTENT_ERROR_FALLBACKS, default: "Não foi possível excluir o grupo." })
+      );
+      setDeleting(false);
+      load();
+    }
+  };
+
+  const backToActivities = () => navigate("/activitiesMain");
+
+  const header = (title, subtitle, actions) => (
     <header className="ds-page-header gd-header">
       <div className="ds-page-header__text gd-header-text">
-        <button
-          type="button"
-          className="ds-back-btn"
-          aria-label="Voltar"
-          onClick={() => navigate("/activitiesMain")}
-        >
+        <button type="button" className="ds-back-btn" aria-label="Voltar" onClick={backToActivities}>
           <BackArrowIcon />
         </button>
         <div className="gd-header-copy">
-          <h1 className="ds-page-header__title">{group?.name || "Grupo de Atividades"}</h1>
-          <p className="ds-page-header__subtitle">Detalhes do grupo de atividades</p>
+          <h1 className="ds-page-header__title">{title}</h1>
+          {subtitle && <p className="ds-page-header__subtitle">{subtitle}</p>}
         </div>
       </div>
+      {actions}
     </header>
   );
 
-  if (loading) {
+  if (!groupId) return null;
+
+  if (status === "loading") {
     return (
       <div className="ds-page gd-page">
         <Navbar activePage="activities" />
         <main className="ds-container ds-container--narrow gd-content" aria-busy="true">
-          {header}
-          <p className="gd-loading">Carregando...</p>
-          <div className="ds-card gd-section">
-            <span className="ds-skeleton ds-skeleton--title" />
-            <span className="ds-skeleton ds-skeleton--text" style={{ width: "40%" }} />
-          </div>
+          {header("Grupo de Atividades", "Detalhes do grupo de atividades")}
+          <LoadingState message="Carregando grupo..." />
         </main>
       </div>
     );
   }
+
+  if (status === "unavailable") {
+    return (
+      <div className="ds-page gd-page">
+        <Navbar activePage="activities" />
+        <main className="ds-container ds-container--narrow gd-content">
+          {header("Grupo de Atividades")}
+          <EmptyState
+            title="Grupo indisponível"
+            text="Este grupo não pertence à sua conta ou foi excluído."
+            actions={
+              <button type="button" className="ds-btn ds-btn--primary" onClick={backToActivities}>
+                Voltar
+              </button>
+            }
+          />
+        </main>
+      </div>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <div className="ds-page gd-page">
+        <Navbar activePage="activities" />
+        <main className="ds-container ds-container--narrow gd-content">
+          {header("Grupo de Atividades")}
+          <ErrorState
+            message="Não foi possível carregar o grupo."
+            onRetry={load}
+            retryLabel="Tentar de novo"
+          />
+        </main>
+      </div>
+    );
+  }
+
+  const actions = owner ? (
+    <div className="ds-page-header__actions gd-actions">
+      <button type="button" className="ds-btn ds-btn--secondary" onClick={() => setEditOpen(true)}>
+        Editar Grupo
+      </button>
+      <button
+        type="button"
+        className="ds-btn ds-btn--danger-soft"
+        onClick={handleDelete}
+        disabled={deleting}
+      >
+        Excluir Grupo
+      </button>
+    </div>
+  ) : null;
 
   return (
     <div className="ds-page gd-page">
       <Navbar activePage="activities" />
 
       <main className="ds-container ds-container--narrow gd-content">
-        {header}
+        {header(group.name || "Grupo de Atividades", "Detalhes do grupo de atividades", actions)}
 
-        {errorMsg && (
-          <div className="gd-form-error" role="alert">
-            {errorMsg}
+        <section className="ds-card gd-section">
+          <h2 className="gd-section-title">Informações do Grupo</h2>
+          <div className="gd-info-row">
+            <span className="ds-badge gd-info-tag">
+              {CATEGORY_LABELS[group.category] || group.category}
+            </span>
+            <span className="gd-info-count">{taskIds.length} atividade(s)</span>
+            {!owner && <StatusBadge tone="neutral">Grupo de outro educador</StatusBadge>}
           </div>
-        )}
+        </section>
 
-        {group && (
-          <>
-            {/* Informações do grupo */}
-            <section className="ds-card gd-section">
-              <h2 className="gd-section-title">Informações do Grupo</h2>
-              <div className="gd-info-row">
-                <span className="ds-badge gd-info-tag">
-                  {categoryMap[group.category] || group.category}
-                </span>
-                <span className="gd-info-count">
-                  {groupTasks.length} atividade(s)
-                </span>
-              </div>
-            </section>
-
-            {/* Atividades do grupo */}
-            <section className="ds-card gd-section">
-              <h2 className="gd-section-title">Atividades ({groupTasks.length})</h2>
-              {groupTasks.length === 0 ? (
-                <div className="ds-empty gd-empty">
-                  <div className="ds-empty__icon">
-                    <TaskIcon />
-                  </div>
-                  <h3 className="ds-empty__title">Nenhuma atividade vinculada a este grupo</h3>
-                </div>
-              ) : (
-                <div className="gd-tasks-list">
-                  {groupTasks.map((task) => (
-                    <button
-                      key={task.id}
-                      type="button"
-                      className="gd-task-card"
-                      onClick={() =>
-                        navigate("/activityDetails", { state: { activityId: task.id } })
-                      }
-                    >
-                      <span className="gd-task-icon">
-                        <TaskIcon />
-                      </span>
-                      <span className="gd-task-info">
-                        <span className="gd-task-prompt">
-                          {task.prompt || "Atividade sem título"}
-                        </span>
-                        <span className="gd-task-meta">
-                          {task.type === "multipleChoiceWithMedia"
-                            ? "Múltipla escolha com mídia"
-                            : "Múltipla escolha"}
-                          {" · "}
-                          {categoryMap[task.category] || task.category}
-                        </span>
-                      </span>
-                      <span className="gd-task-arrow" aria-hidden="true">›</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </section>
-          </>
-        )}
+        <section className="ds-card gd-section">
+          <h2 className="gd-section-title">Atividades do grupo</h2>
+          <ResolvedTaskList
+            ids={taskIds}
+            byId={resolved.byId}
+            loading={resolved.loading}
+            error={resolved.error}
+            onRetry={resolved.reload}
+            emptyText="Sem atividades"
+            onOpen={(task) => navigate("/activityDetails", { state: { activityId: task.id } })}
+          />
+        </section>
       </main>
+
+      <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Editar Grupo" size="lg">
+        <GroupForm
+          group={group}
+          variant="modal"
+          idPrefix="gd-edit"
+          onCancel={() => setEditOpen(false)}
+          onSaved={(updated) => {
+            setGroup(updated);
+            setEditOpen(false);
+          }}
+        />
+      </Modal>
     </div>
   );
 }

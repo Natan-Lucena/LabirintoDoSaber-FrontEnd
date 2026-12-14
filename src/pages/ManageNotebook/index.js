@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from "react";
-import axios from "axios";
+import React, { useCallback, useEffect, useState } from "react";
 import "./style.css";
 import { BackArrowIcon } from "../../components/ui/BackIcons";
 import iconCard from "../../assets/images/caderneta.png";
@@ -7,288 +6,111 @@ import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/ui/NavBar/index.js";
 import SearchBar from "../../components/ui/SearchBar/Search";
 import PageTurner from "../../components/ui/PageTurner";
+import StatusBadge from "../../components/ui/StatusBadge";
+import { EmptyState, ErrorState, LoadingState } from "../../components/ui/StateBlocks";
+import { useToast } from "../../components/ui/Toast";
+import { useConfirm } from "../../components/ui/ConfirmDialog";
+import { useSession } from "../../auth/SessionProvider";
+import { messageFor } from "../../api/client";
+import { deleteNotebook, listNotebooks } from "../../api/content";
+import {
+  CATEGORY_LABELS,
+  CONTENT_ERROR_FALLBACKS,
+  isNotebookOwner,
+} from "../../features/activities/taskUtils";
 
-// --- 1. MODAL DE CONFIRMAÇÃO DE EXCLUSÃO ---
-const DeleteModal = ({ isOpen, onClose, onConfirm }) => {
-  if (!isOpen) return null;
-
-  return (
-    <div className="ds-modal-overlay">
-      <div
-        className="ds-modal ds-modal--sm"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="mnb-delete-title"
-      >
-        <div className="ds-modal__header">
-          <h2 id="mnb-delete-title" className="ds-modal__title">
-            Excluir Caderno
-          </h2>
-          <button
-            type="button"
-            className="ds-modal__close"
-            aria-label="Fechar"
-            onClick={onClose}
-          >
-            ×
-          </button>
-        </div>
-        <div className="ds-modal__body">
-          <p className="mnb-modal-text">
-            Tem certeza que deseja excluir este caderno? Esta ação não pode ser
-            desfeita e excluirá as tarefas associadas.
-          </p>
-        </div>
-        <div className="ds-modal__footer">
-          <button
-            type="button"
-            className="ds-btn ds-btn--secondary"
-            onClick={onClose}
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            className="ds-btn ds-btn--danger"
-            onClick={onConfirm}
-          >
-            Excluir
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// --- 2. NOVO MODAL DE AVISO (Sucesso/Erro) ---
-const WarningModal = ({ isOpen, onClose, title, message }) => {
-  if (!isOpen) return null;
-
-  return (
-    <div className="ds-modal-overlay">
-      <div
-        className="ds-modal ds-modal--sm"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="mnb-warning-title"
-      >
-        <div className="ds-modal__header">
-          <h2 id="mnb-warning-title" className="ds-modal__title">
-            {title}
-          </h2>
-          <button
-            type="button"
-            className="ds-modal__close"
-            aria-label="Fechar"
-            onClick={onClose}
-          >
-            ×
-          </button>
-        </div>
-        <div className="ds-modal__body">
-          <p className="mnb-modal-text">{message}</p>
-        </div>
-        <div className="ds-modal__footer">
-          <button
-            type="button"
-            className="ds-btn ds-btn--primary"
-            onClick={onClose}
-          >
-            OK
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// --- ÍCONE LIXEIRA ---
 const TrashIcon = () => (
-  <svg
-    width="24"
-    height="24"
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    aria-hidden="true"
-  >
-    <path
-      d="M5 6H19L18.1245 19.133C18.0544 20.1836 17.1818 21 16.1289 21H7.87111C6.81818 21 5.94558 20.1836 5.87554 19.133L5 6Z"
-      stroke="currentColor"
-      strokeWidth="2"
-    />
-    <path
-      d="M9 6V3H15V6"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinejoin="round"
-    />
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M5 6H19L18.1245 19.133C18.0544 20.1836 17.1818 21 16.1289 21H7.87111C6.81818 21 5.94558 20.1836 5.87554 19.133L5 6Z" stroke="currentColor" strokeWidth="2" />
+    <path d="M9 6V3H15V6" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
     <path d="M3 6H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     <path d="M10 10V17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     <path d="M14 10V17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
   </svg>
 );
 
+const itemsPerPage = 3;
+
 function ManageNotebookPage() {
   const navigate = useNavigate();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const { userId } = useSession();
 
-  // --- ESTADOS ---
   const [notebooks, setNotebooks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-
-  // Estados dos Modais
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [notebookToDelete, setNotebookToDelete] = useState(null);
-
-  // Estado do Modal de Aviso (Substitui o Alert)
-  const [warningModal, setWarningModal] = useState({
-    isOpen: false,
-    title: "",
-    message: "",
-  });
-
-  // Paginação
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 3;
 
-  const categoryMap = {
-    reading: "Leitura",
-    writing: "Escrita",
-    vocabulary: "Vocabulário",
-    comprehension: "Compreensão",
-  };
+  const fetchNotebooks = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
+    try {
+      setNotebooks(await listNotebooks());
+    } catch (error) {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  // --- BUSCAR DADOS ---
   useEffect(() => {
     fetchNotebooks();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fetchNotebooks]);
 
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm]);
 
-  const fetchNotebooks = async () => {
-    try {
-      const token = localStorage.getItem("authToken");
-      if (!token) {
-        navigate("/");
-        return;
-      }
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-      const response = await axios.get(
-        `${process.env.REACT_APP_API_BASE_URL}/task-notebook/`,
-        config
-      );
-
-      if (Array.isArray(response.data)) {
-        setNotebooks(response.data);
-      }
-      setLoading(false);
-    } catch (error) {
-      console.error("Erro ao buscar cadernos:", error);
-      setLoading(false);
-    }
-  };
-
-  const handleNotebookClick = (id) => {
-    navigate("/NotebookDetails", { state: { notebookId: id } });
-  };
-
-  // --- LÓGICA DE EXCLUSÃO ---
-  const handleDeleteClick = (e, id) => {
+  const handleDeleteClick = async (e, notebook) => {
     e.stopPropagation();
-    setNotebookToDelete(id);
-    setIsDeleteModalOpen(true);
-  };
-
-  const confirmDelete = async () => {
-    if (!notebookToDelete) return;
-
+    const ok = await confirm({
+      title: `Excluir ${notebook.description || "caderno"}?`,
+      message: "Esta ação não pode ser desfeita.",
+      confirmLabel: "Excluir",
+      cancelLabel: "Cancelar",
+      tone: "danger",
+    });
+    if (!ok) return;
     try {
-      const token = localStorage.getItem("authToken");
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-
-      await axios.delete(
-        `${process.env.REACT_APP_API_BASE_URL}/task-notebook/delete/${notebookToDelete}`,
-        config
-      );
-
-      setNotebooks(
-        notebooks.filter((item) => item.notebook.id !== notebookToDelete)
-      );
-
-      // Fecha modal de delete
-      setIsDeleteModalOpen(false);
-      setNotebookToDelete(null);
-
-      // Abre modal de Sucesso (Substituindo Alert)
-      setWarningModal({
-        isOpen: true,
-        title: "Sucesso",
-        message: "Caderno excluído com sucesso!",
-      });
+      await deleteNotebook(notebook.id);
+      setNotebooks((prev) => prev.filter((item) => item.notebook.id !== notebook.id));
+      toast.success("Caderno excluído.");
     } catch (error) {
-      console.error("Erro ao excluir:", error);
-
-      // Fecha modal de delete e Abre modal de Erro (Substituindo Alert)
-      setIsDeleteModalOpen(false);
-      setWarningModal({
-        isOpen: true,
-        title: "Erro",
-        message: "Não foi possível excluir o caderno. Tente novamente.",
-      });
+      toast.error(
+        messageFor(error, { ...CONTENT_ERROR_FALLBACKS, default: "Não foi possível excluir o caderno." })
+      );
+      fetchNotebooks();
     }
-  };
-
-  const closeWarningModal = () => {
-    setWarningModal({ ...warningModal, isOpen: false });
   };
 
   // --- FILTRO E PAGINAÇÃO ---
-  const filteredNotebooks = notebooks.filter((item) => {
-    const description = item.notebook.description || "";
-    return description.toLowerCase().includes(searchTerm.toLowerCase());
-  });
+  const term = searchTerm.toLowerCase();
+  const filteredNotebooks = notebooks.filter((item) =>
+    (item.notebook.description || "").toLowerCase().includes(term)
+  );
 
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentNotebooks = filteredNotebooks.slice(
-    indexOfFirstItem,
-    indexOfLastItem
-  );
+  const currentNotebooks = filteredNotebooks.slice(indexOfFirstItem, indexOfLastItem);
   const totalPages = Math.ceil(filteredNotebooks.length / itemsPerPage);
 
   return (
     <div className="ds-page mnb-page">
-      {/* Modal de Confirmação (Sim/Não) */}
-      <DeleteModal
-        isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-        onConfirm={confirmDelete}
-      />
-
-      {/* Modal de Aviso (Sucesso/Erro) */}
-      <WarningModal
-        isOpen={warningModal.isOpen}
-        onClose={closeWarningModal}
-        title={warningModal.title}
-        message={warningModal.message}
-      />
-
       <Navbar activePage="activities" />
 
       <main className="ds-container ds-container--narrow mnb-container">
         <header className="ds-page-header mnb-header">
           <div className="ds-page-header__text mnb-topbar">
-            <a
-              href="/activitiesMain"
+            <button
+              type="button"
               className="ds-back-btn"
               aria-label="Voltar"
+              onClick={() => navigate("/activitiesMain")}
             >
               <BackArrowIcon />
-            </a>
+            </button>
             <div className="mnb-titles">
               <h1 className="ds-page-header__title">Gerenciar cadernos</h1>
               <p className="ds-page-header__subtitle">Gerencie os cadernos</p>
@@ -296,18 +118,9 @@ function ManageNotebookPage() {
           </div>
 
           <div className="ds-page-header__actions mnb-actions">
-            <SearchBar
-              searchTerm={searchTerm}
-              setSearchTerm={setSearchTerm}
-              placeholder="Pesquisar..."
-              onFilterClick={() => console.log("Filtro clicado")}
-            />
+            <SearchBar searchTerm={searchTerm} setSearchTerm={setSearchTerm} placeholder="Pesquisar..." />
 
-            <button
-              type="button"
-              className="ds-btn ds-btn--primary"
-              onClick={() => navigate("/addNotebook")}
-            >
+            <button type="button" className="ds-btn ds-btn--primary" onClick={() => navigate("/addNotebook")}>
               Novo Caderno
             </button>
           </div>
@@ -315,44 +128,50 @@ function ManageNotebookPage() {
 
         <section className="ds-card mnb-list-card">
           {loading ? (
-            <p className="mnb-status">Carregando cadernos...</p>
+            <LoadingState message="Carregando cadernos..." />
+          ) : loadError ? (
+            <ErrorState message="Não foi possível carregar os cadernos." onRetry={fetchNotebooks} />
           ) : filteredNotebooks.length === 0 ? (
-            <p className="mnb-status">Nenhum caderno encontrado.</p>
+            <EmptyState title="Nenhum caderno encontrado." />
           ) : (
             <div className="mnb-list">
               {currentNotebooks.map((item) => {
                 const notebook = item.notebook;
+                const owner = isNotebookOwner(item, userId);
                 return (
                   <div className="mnb-row" key={notebook.id}>
                     <button
                       type="button"
                       className="mnb-row-main"
-                      onClick={() => handleNotebookClick(notebook.id)}
+                      onClick={() => navigate("/NotebookDetails", { state: { notebookId: notebook.id } })}
                     >
                       <span className="mnb-row-icon">
                         <img src={iconCard} alt="" />
                       </span>
                       <span className="mnb-row-text">
-                        <span className="mnb-row-title">
-                          {notebook.description || "Caderno sem descrição"}
-                        </span>
-                        <span className="ds-badge mnb-row-badge">
-                          {categoryMap[notebook.category] || notebook.category}
+                        <span className="mnb-row-title">{notebook.description || "Caderno sem descrição"}</span>
+                        <span className="mnb-row-badges">
+                          <span className="ds-badge mnb-row-badge">
+                            {CATEGORY_LABELS[notebook.category] || notebook.category}
+                          </span>
+                          {!owner && <StatusBadge tone="neutral">De outro profissional</StatusBadge>}
                         </span>
                       </span>
                       <span className="mnb-row-chevron" aria-hidden="true">
                         ›
                       </span>
                     </button>
-                    <button
-                      type="button"
-                      className="ds-btn ds-btn--ghost ds-btn--icon mnb-row-delete"
-                      onClick={(e) => handleDeleteClick(e, notebook.id)}
-                      title="Remover CADERNO"
-                      aria-label="Remover CADERNO"
-                    >
-                      <TrashIcon />
-                    </button>
+                    {owner && (
+                      <button
+                        type="button"
+                        className="ds-btn ds-btn--ghost ds-btn--icon mnb-row-delete"
+                        onClick={(e) => handleDeleteClick(e, notebook)}
+                        title="Excluir caderno"
+                        aria-label={`Excluir ${notebook.description || "caderno"}`}
+                      >
+                        <TrashIcon />
+                      </button>
+                    )}
                   </div>
                 );
               })}
@@ -361,11 +180,7 @@ function ManageNotebookPage() {
         </section>
 
         <div className="mnb-pager">
-          <PageTurner
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={setCurrentPage}
-          />
+          <PageTurner currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
         </div>
       </main>
     </div>

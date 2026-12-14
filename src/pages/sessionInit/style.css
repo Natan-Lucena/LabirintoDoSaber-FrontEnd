@@ -597,3 +597,59 @@
     line-height: var(--leading-tight);
   }
 }
+
+/* ---- F5: game steps, step status, states, end of session ---- */
+.sinit-feedback__note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-warning-text);
+  font-weight: var(--font-semibold);
+  text-align: center;
+}
+
+.sinit-feedback:has(.sinit-feedback__ok + .sinit-feedback__note),
+.sinit-feedback:has(.sinit-feedback__bad + .sinit-feedback__note) {
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.sinit-spin {
+  animation: sinit-spin 0.9s linear infinite;
+}
+
+@keyframes sinit-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sinit-spin { animation: none; }
+}
+
+.sinit-state {
+  margin: auto 0;
+}
+
+.sinit-obs__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-weight: var(--font-semibold);
+}
+
+.sinit-obs__subtitle .sinit-spin {
+  vertical-align: middle;
+  margin-right: var(--space-1);
+}
+
+.sinit-obs__games {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-body);
+}
+
+.sinit-obs__hint {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  line-height: var(--leading-normal);
+}

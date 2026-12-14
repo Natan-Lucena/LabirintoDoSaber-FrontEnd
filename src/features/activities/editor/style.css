@@ -1,0 +1,516 @@
+/* ==========================================================================
+   Activity editor (create / edit) — prefix aed-
+   Data colours (colour swatches, tone swatches) are the only raw values and
+   come from COLOR_PALETTE / toneStyle() as inline styles.
+   ========================================================================== */
+
+.aed-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.aed-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.aed-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.aed-field {
+  min-width: 0;
+}
+
+.aed-section-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-extrabold);
+  color: var(--color-text);
+}
+
+.aed-banner {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  overflow-wrap: anywhere;
+}
+
+.aed-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.aed-fieldset > legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+/* ---------- Rows (pairs / cards / items) ---------- */
+.aed-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.aed-row__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.aed-row__title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+  color: var(--color-text-muted);
+}
+
+.aed-add {
+  align-self: flex-start;
+}
+
+/* ---------- Colour swatches ---------- */
+.aed-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.aed-swatches[data-aed-invalid="true"] {
+  outline: 2px solid var(--color-danger);
+  outline-offset: 4px;
+  border-radius: var(--radius-md);
+}
+
+.aed-swatch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  padding: 0;
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-circle);
+  color: var(--color-surface);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.aed-swatch.is-light {
+  color: var(--color-text-strong);
+}
+
+.aed-swatch:hover:not(:disabled) {
+  transform: scale(1.08);
+}
+
+.aed-swatch.is-selected {
+  border-color: var(--color-text-strong);
+  box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 5px var(--color-text-strong);
+}
+
+.aed-swatch.is-used {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* "used" is not only a dimmer colour: a diagonal strike marks it */
+.aed-swatch.is-used::after {
+  content: "";
+  position: absolute;
+  inset: 50% 6px auto 6px;
+  height: 2px;
+  background: var(--color-text-strong);
+  transform: rotate(-45deg);
+}
+
+.aed-swatch__check {
+  display: block;
+}
+
+/* ---------- Media ---------- */
+.aed-media {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.aed-media__current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.aed-media__img {
+  display: block;
+  width: 120px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-muted);
+}
+
+.aed-media__audio {
+  max-width: 100%;
+  width: 280px;
+}
+
+.aed-media__name,
+.aed-media__removed {
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.aed-media__pick {
+  display: flex;
+  align-items: center;
+}
+
+.aed-media__pick:has(.aed-media__input:focus-visible) .aed-media__btn {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+.aed-media__btn {
+  cursor: pointer;
+}
+
+.aed-media__btn.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Visually hidden but focusable / clickable through its label */
+.aed-media__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Skills ---------- */
+.aed-skills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-2);
+}
+
+.aed-skills-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.aed-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-body);
+  cursor: pointer;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.aed-check input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primary-strong);
+}
+
+.aed-check.is-checked {
+  background: var(--color-brand-50);
+  border-color: var(--color-primary);
+}
+
+.aed-check.is-blocked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.aed-check:focus-within {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+/* ---------- Tone picker ---------- */
+.aed-tones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.aed-tone {
+  position: relative;
+  cursor: pointer;
+}
+
+.aed-tone input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.aed-tone__box {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-4) 0 var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-body);
+}
+
+.aed-tone__swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-circle);
+  border: 2px solid var(--color-border-strong);
+  background: var(--color-surface-muted);
+}
+
+.aed-tone input:checked + .aed-tone__box {
+  background: var(--color-brand-50);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-brand-100);
+  font-weight: var(--font-bold);
+  color: var(--color-accent-text);
+}
+
+.aed-tone input:focus-visible + .aed-tone__box {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+/* ---------- Multiple-choice alternatives (edit) ---------- */
+.aed-alts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.aed-alts[data-aed-invalid="true"] {
+  outline: 2px solid var(--color-danger);
+  outline-offset: 4px;
+  border-radius: var(--radius-md);
+}
+
+.aed-alt {
+  display: grid;
+  grid-template-columns: var(--touch-target) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.aed-alt__radio {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  cursor: pointer;
+}
+
+.aed-alt__radio input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primary-strong);
+}
+
+/* ---------- Action bar ---------- */
+.aed-action-status {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-muted);
+}
+
+.aed-action-status:empty {
+  display: none;
+}
+
+/* ---------- Chooser (create, step 1) ---------- */
+.aed-chooser {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.aed-chooser__title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-section);
+  font-weight: var(--font-extrabold);
+  color: var(--color-text);
+}
+
+.aed-chooser__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.aed-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 72px;
+  padding: var(--space-4) var(--space-5);
+  text-align: left;
+  font-family: var(--font-sans);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.aed-option:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+.aed-option__name {
+  font-size: var(--text-lg);
+  font-weight: var(--font-extrabold);
+  color: var(--color-text);
+}
+
+.aed-option__desc {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.aed-type-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+/* ---------- Edit page states ---------- */
+.aed-state {
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 768px) {
+  .aed-chooser__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aed-skills {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aed-row {
+    padding: var(--space-3);
+  }
+
+  .aed-alt {
+    grid-template-columns: var(--touch-target) minmax(0, 1fr);
+  }
+
+  .aed-alt > .ds-btn,
+  .aed-alt > span:last-child:empty {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .aed-media__btn {
+    min-height: var(--touch-target);
+  }
+}
+
+@media (max-width: 480px) {
+  .aed-media__img {
+    width: 96px;
+    height: 72px;
+  }
+
+  .aed-tone__box {
+    padding-right: var(--space-3);
+  }
+}
+
+@media (pointer: coarse) {
+  .aed-media__btn {
+    min-height: var(--touch-target);
+  }
+}
+
+/* ---------- Edit page header ---------- */
+.aed-page-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.aed-page-head__copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}

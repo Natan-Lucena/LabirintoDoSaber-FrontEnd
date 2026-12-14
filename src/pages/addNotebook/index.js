@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
-import axios from "axios";
 import "./styles.css";
 import { BackArrowIcon } from "../../components/ui/BackIcons";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/ui/NavBar/index.js";
-
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
+import { useToast } from "../../components/ui/Toast";
+import { messageFor } from "../../api/client";
+import { createNotebook, listMyGroups } from "../../api/content";
+import { CONTENT_ERROR_FALLBACKS } from "../../features/activities/taskUtils";
 
 const CATEGORIES = [
   { label: "Leitura", value: "reading" },
@@ -46,6 +47,7 @@ const FolderIcon = () => (
 
 function AddNotebookPage() {
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [description, setDescription] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("reading");
@@ -64,30 +66,25 @@ function AddNotebookPage() {
   }, [errorMsg]);
 
   useEffect(() => {
-    const fetchGroups = async () => {
-      const token = localStorage.getItem("authToken");
-      if (!token) {
-        navigate("/");
-        return;
-      }
-
-      try {
-        const response = await axios.get(
-          `${API_BASE_URL}/task-group/list-by-educator`,
-          { headers: { Authorization: `Bearer ${token}` } },
-        );
-        if (Array.isArray(response.data)) {
-          setAvailableGroups(response.data);
+    let cancelled = false;
+    listMyGroups()
+      .then((groups) => {
+        if (!cancelled) setAvailableGroups(groups);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setErrorMsg(
+            messageFor(error, { default: "Erro ao carregar os grupos de atividades." }),
+          );
         }
-      } catch (error) {
-        console.error("Erro ao carregar grupos de atividades:", error);
-        setErrorMsg("Erro ao carregar os grupos de atividades.");
-      } finally {
-        setLoadingGroups(false);
-      }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingGroups(false);
+      });
+    return () => {
+      cancelled = true;
     };
-    fetchGroups();
-  }, [navigate]);
+  }, []);
 
   const toggleGroup = (groupId) => {
     setSelectedGroupIds((prev) =>
@@ -125,18 +122,16 @@ function AddNotebookPage() {
 
     setSaving(true);
     try {
-      const token = localStorage.getItem("authToken");
-      await axios.post(`${API_BASE_URL}/task-notebook/create`, payload, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await createNotebook(payload);
+      toast.success("Caderno criado.");
       navigate("/activitiesMain");
     } catch (error) {
-      console.error("Erro ao criar caderno:", error);
-      if (error.response?.status === 401) {
-        setErrorMsg("Sessão expirada. Faça login novamente.");
-      } else {
-        setErrorMsg("Erro ao criar o caderno. Verifique os dados e tente novamente.");
-      }
+      setErrorMsg(
+        messageFor(error, {
+          ...CONTENT_ERROR_FALLBACKS,
+          default: "Erro ao criar o caderno. Verifique os dados e tente novamente.",
+        }),
+      );
     } finally {
       setSaving(false);
     }

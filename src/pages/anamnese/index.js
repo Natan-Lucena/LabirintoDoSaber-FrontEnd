@@ -1,14 +1,16 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
 import "./style.css";
 import Navbar from "../../components/ui/NavBar/index.js";
 import PageTurner from "../../components/ui/PageTurner/index.js";
 import iconDocumento from "../../assets/images/icon-documento.png";
 import iconEdit from "../../assets/images/edit.png";
 import iconTrash from "../../assets/images/trash.png";
-
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL;
+import { useToast } from "../../components/ui/Toast";
+import { useConfirm } from "../../components/ui/ConfirmDialog";
+import { LoadingState, EmptyState, ErrorState } from "../../components/ui/StateBlocks";
+import { listAnamneseTemplates, deleteAnamneseTemplate } from "../../api/anamnese";
+import { messageFor } from "../../api/client";
 
 const ITEMS_PER_PAGE = 4;
 
@@ -21,75 +23,33 @@ function formatDate(isoString) {
   });
 }
 
-const DeleteModal = ({ target, onClose, onConfirm }) => {
-  if (!target) return null;
-  return (
-    <div className="ds-modal-overlay" onClick={onClose}>
-      <div
-        className="ds-modal ds-modal--sm"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="anamnese-delete-title"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="ds-modal__header">
-          <h2 id="anamnese-delete-title" className="ds-modal__title">
-            Confirmar Exclusão
-          </h2>
-          <button
-            type="button"
-            className="ds-modal__close"
-            aria-label="Fechar"
-            onClick={onClose}
-          >
-            ×
-          </button>
-        </div>
-        <div className="ds-modal__body">
-          <p className="anamnese-modal-desc">
-            Tem certeza que deseja excluir o modelo "{target.title}"? Esta ação não
-            pode ser desfeita.
-          </p>
-        </div>
-        <div className="ds-modal__footer">
-          <button className="ds-btn ds-btn--secondary" onClick={onClose}>
-            Cancelar
-          </button>
-          <button className="ds-btn ds-btn--danger" onClick={onConfirm}>
-            Excluir
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 function AnamnesePage() {
   const navigate = useNavigate();
 
+  const toast = useToast();
+  const confirm = useConfirm();
+
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [deleteError, setDeleteError] = useState("");
 
-  useEffect(() => {
-    fetchTemplates();
-  }, []);
-
-  const fetchTemplates = async () => {
+  const fetchTemplates = useCallback(async () => {
+    setLoading(true);
+    setLoadFailed(false);
     try {
-      const token = localStorage.getItem("authToken");
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-      const response = await axios.get(`${API_BASE_URL}/anamnese/templates`, config);
-      setTemplates(response.data || []);
-    } catch (error) {
-      console.error("Erro ao carregar templates de anamnese:", error);
+      setTemplates(await listAnamneseTemplates());
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchTemplates();
+  }, [fetchTemplates]);
 
   const filtered = templates.filter((t) =>
     t.title.toLowerCase().includes(searchTerm.toLowerCase())
@@ -106,35 +66,28 @@ function AnamnesePage() {
     setCurrentPage(1);
   };
 
-  const openDeleteModal = (template) => {
-    setDeleteError("");
-    setDeleteTarget({ id: template.id, title: template.title });
-  };
-
-  const closeDeleteModal = () => {
-    setDeleteTarget(null);
-    setDeleteError("");
-  };
-
-  const confirmDelete = async () => {
+  const handleDelete = async (template) => {
+    const ok = await confirm({
+      title: "Excluir modelo?",
+      message: `Tem certeza que deseja excluir o modelo "${template.title}"? Esta ação não pode ser desfeita.`,
+      confirmLabel: "Excluir",
+      cancelLabel: "Cancelar",
+      tone: "danger",
+    });
+    if (!ok) return;
     try {
-      const token = localStorage.getItem("authToken");
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-      await axios.delete(
-        `${API_BASE_URL}/anamnese/templates/${deleteTarget.id}`,
-        config
-      );
-      setTemplates((prev) => prev.filter((t) => t.id !== deleteTarget.id));
-      closeDeleteModal();
+      await deleteAnamneseTemplate(template.id);
+      setTemplates((prev) => prev.filter((t) => t.id !== template.id));
+      toast.success("Modelo excluído");
     } catch (error) {
-      const errCode = error.response?.data?.error;
-      if (errCode === "TEMPLATE_HAS_RESPONSES") {
-        setDeleteError(
-          "Este modelo já possui respostas vinculadas e não pode ser excluído."
-        );
-      } else {
-        setDeleteError("Erro ao excluir o modelo. Tente novamente.");
-      }
+      toast.error(
+        messageFor(error, {
+          TEMPLATE_HAS_RESPONSES:
+            "Este modelo já possui respostas vinculadas e não pode ser excluído.",
+          403: "Você não tem acesso a este modelo.",
+          default: "Erro ao excluir o modelo. Tente novamente.",
+        })
+      );
     }
   };
 
@@ -172,9 +125,25 @@ function AnamnesePage() {
         </div>
 
         {loading ? (
-          <div className="ds-empty">
-            <p className="ds-empty__text">Carregando...</p>
-          </div>
+          <LoadingState message="Carregando..." />
+        ) : loadFailed ? (
+          <ErrorState
+            title="Não foi possível carregar os modelos."
+            onRetry={fetchTemplates}
+          />
+        ) : templates.length === 0 ? (
+          <EmptyState
+            title="Nenhum modelo de anamnese"
+            actions={
+              <button
+                type="button"
+                className="ds-btn ds-btn--primary"
+                onClick={() => navigate("/anamnese/criar")}
+              >
+                Criar modelo
+              </button>
+            }
+          />
         ) : filtered.length === 0 ? (
           <div className="ds-empty">
             <p className="ds-empty__text">Nenhum modelo encontrado.</p>
@@ -227,7 +196,7 @@ function AnamnesePage() {
                         className="ds-btn ds-btn--danger-soft ds-btn--icon"
                         title="Excluir"
                         aria-label="Excluir"
-                        onClick={() => openDeleteModal(template)}
+                        onClick={() => handleDelete(template)}
                       >
                         <img
                           src={iconTrash}
@@ -252,16 +221,6 @@ function AnamnesePage() {
         )}
       </main>
 
-      <DeleteModal
-        target={deleteTarget}
-        onClose={closeDeleteModal}
-        onConfirm={confirmDelete}
-      />
-      {deleteError && (
-        <div className="anamnese-delete-error" role="alert">
-          {deleteError}
-        </div>
-      )}
     </div>
   );
 }

@@ -26,14 +26,6 @@
 }
 
 /* ---------- Cards ---------- */
-.ad-card {
-  min-width: 0;
-  background: var(--color-surface);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
-  padding: var(--card-pad);
-}
-
 .ad-profile__top {
   display: flex;
   align-items: center;
@@ -80,9 +72,117 @@
 
 .ad-profile__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
+  justify-content: flex-end;
+}
+
+.ad-profile__badge {
+  margin-top: var(--space-2);
+  max-width: 100%;
+  white-space: normal;
+}
+
+.ad-profile__guardian {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-body);
+  overflow-wrap: anywhere;
+}
+
+.ad-profile__hint {
+  flex: 1 1 100%;
+  margin: calc(var(--space-1) * -1) 0 0;
+  text-align: right;
+  font-size: var(--text-sm);
+  color: var(--color-text-tertiary);
+}
+
+.ad-avatar {
   flex-shrink: 0;
+}
+
+/* ---------- More actions menu ---------- */
+.ad-menu {
+  position: relative;
+}
+
+.ad-menu__popover {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: var(--z-popover);
+  min-width: 240px;
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.ad-menu__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ad-menu__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-strong);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ad-menu__item:hover {
+  background: var(--color-brand-50);
+}
+
+.ad-menu__item:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: -2px;
+}
+
+/* ---------- Side blocks, stacks, archive ---------- */
+.ad-side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--section-gap);
+  align-items: start;
+}
+
+.ad-side:empty {
+  display: none;
+}
+
+.ad-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--section-gap);
+  min-width: 0;
+}
+
+.ad-archive {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--space-4);
+}
+
+.ad-archive__btn {
+  color: var(--color-danger);
 }
 
 .ad-btn-icon {
@@ -94,10 +194,6 @@
 
 .ad-btn-icon--dark {
   filter: brightness(0);
-}
-
-.ad-btn-icon--teal {
-  filter: brightness(0) saturate(100%) invert(26%) sepia(60%) saturate(900%) hue-rotate(140deg);
 }
 
 .ad-details {
@@ -136,9 +232,13 @@
 }
 
 /* ---------- Tabs ---------- */
+.ad-tabs-wrap {
+  min-width: 0;
+}
+
 .ad-tabs {
   width: auto;
-  align-self: flex-start;
+  max-width: 100%;
   display: inline-flex;
 }
 
@@ -570,7 +670,7 @@
   transition: transform var(--duration-fast) var(--ease-standard);
 }
 
-[aria-expanded="true"] > .ad-an-dropdown-arrow {
+.ad-an-dropdown-trigger[aria-expanded="true"] > .ad-an-dropdown-arrow {
   transform: rotate(180deg);
 }
 
@@ -760,6 +860,7 @@
 @media (max-width: 768px) {
   .ad-profile__actions {
     width: 100%;
+    justify-content: stretch;
   }
 
   .ad-profile__actions .ds-btn {
@@ -767,6 +868,27 @@
     min-width: 0;
     height: var(--touch-target);
     padding: 0 var(--space-3);
+  }
+
+  .ad-profile__actions .ad-profile__primary {
+    flex: 1 1 100%;
+  }
+
+  .ad-menu {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .ad-menu__btn {
+    width: 100%;
+  }
+
+  .ad-profile__hint {
+    text-align: left;
+  }
+
+  .ad-tabs {
+    max-width: 100%;
   }
 
   .ad-profile__identity {
@@ -781,7 +903,6 @@
   .ad-tabs {
     display: flex;
     width: 100%;
-    align-self: stretch;
   }
 
   .ad-tabs .ds-segmented__item {
@@ -864,14 +985,18 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .ad-profile__actions {
-    flex-wrap: wrap;
-  }
-
   .ad-profile__actions .ds-btn {
     flex: 1 1 140px;
     font-size: var(--text-sm);
     gap: var(--space-2);
+  }
+
+  .ad-menu {
+    flex: 1 1 140px;
+  }
+
+  .ad-profile__actions .ad-profile__contact {
+    flex: 1 1 100%;
   }
 
   .ad-doc-header__actions {

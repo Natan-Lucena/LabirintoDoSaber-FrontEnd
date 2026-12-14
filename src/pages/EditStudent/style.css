@@ -4,11 +4,29 @@
   flex-direction: column;
 }
 
-.es-loading {
-  margin: var(--space-12) 0;
-  text-align: center;
-  font-size: var(--text-base);
-  color: var(--color-text-tertiary);
+.es-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  color: var(--color-text-body);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+.es-banner {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+.es-guardian-remove {
+  display: flex;
 }
 
 .es-header {

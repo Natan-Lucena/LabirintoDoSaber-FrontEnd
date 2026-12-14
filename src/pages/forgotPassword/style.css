@@ -1,19 +1,19 @@
 /* forgotPassword page-specific rules; shared auth-* family lives in Login/style.css. */
-.forgot-info {
+.forgot-code {
   text-align: center;
-  color: var(--color-text-muted);
-  font-size: var(--text-base);
-  line-height: var(--leading-normal);
-  max-width: 36ch;
-  margin: var(--space-2) auto 0;
-}
-
-.forgot-page--code .ds-input-field .custom-input {
-  text-align: center;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.4em;
+  font-size: var(--text-title);
   font-weight: var(--font-bold);
 }
 
-.forgot-page .ds-input-field .input-label:empty {
-  display: none;
+.forgot-wait {
+  margin-top: var(--space-3);
+}
+
+.forgot-gap {
+  margin-top: var(--space-4);
+}
+
+.forgot-page .auth-error {
+  margin-top: var(--space-4);
 }

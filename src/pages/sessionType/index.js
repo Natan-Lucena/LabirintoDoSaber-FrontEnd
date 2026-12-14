@@ -1,11 +1,13 @@
-import React, { useEffect } from "react";
+import React from "react";
 import "./style.css";
 import iconCaderno from "../../assets/images/iconDoublecard.png";
 import iconCard from "../../assets/images/caderneta.png";
 import iconActivity from "../../assets/images/iconActivitie.png";
-import { useNavigate, useLocation } from "react-router-dom"; // Importe useLocation
+import { useNavigate } from "react-router-dom";
 import Navbar from "../../components/ui/NavBar/index.js";
 import SessionFlowHeader from "../session/SessionFlowHeader";
+import { flowStateOut } from "../session/flowState";
+import { useFlowGuard } from "../session/useStartSession";
 // Linha de opção navegável (botão único, sem botões aninhados)
 const OptionRow = ({ label, iconSrc, onClick }) => (
   <li>
@@ -34,51 +36,14 @@ const OptionRow = ({ label, iconSrc, onClick }) => (
 
 function SessionTypePage() {
   const navigate = useNavigate();
-  const location = useLocation();
+  const { flow, ok } = useFlowGuard();
+  if (!ok) return null;
 
-  // RECUPERANDO OS DADOS DO FLUXO (Vindos de SessionTitlePage)
-  const { studentId, sessionName } = location.state || {};
-
-  useEffect(() => {
-    console.log("State recebido na SessionTypePage:", location.state);
-    console.log("SessionType - Dados recebidos:", { studentId, sessionName });
-
-    // Segurança: Se perdeu os dados, avisa (ou redireciona)
-    if (!studentId || !sessionName) {
-      console.warn("Atenção: studentId ou sessionName estão faltando!");
-    }
-  }, [location.state, studentId, sessionName]);
-
-  // Funções de navegação AGORA REPASSAM OS DADOS
-  const handleSelectNotebooks = () => {
-    console.log("Indo para Cadernos com:", { studentId, sessionName });
-    navigate("/sessionNotebook", {
-      state: { studentId, sessionName },
-    });
-  };
-
-  const handleSelectGroups = () => {
-    console.log("Indo para Grupos com:", { studentId, sessionName });
-    navigate("/sessionGroup", {
-      state: { studentId, sessionName },
-    });
-  };
-
-  const handleSelectActivities = () => {
-    console.log("Indo para Atividades Individuais com:", {
-      studentId,
-      sessionName,
-    });
-    navigate("/sessionActivities", {
-      state: { studentId, sessionName },
-    });
-  };
-
-  const handleBack = () => {
-    // Ao voltar, devolvemos os dados para não perder o preenchimento se possível,
-    // ou apenas voltamos normal.
-    navigate("/sessionTitle", { state: { patientId: studentId } });
-  };
+  const go = (path) => navigate(path, { state: flowStateOut(flow) });
+  const handleSelectNotebooks = () => go("/SessionNotebook");
+  const handleSelectGroups = () => go("/SessionGroup");
+  const handleSelectActivities = () => go("/SessionActivities");
+  const handleBack = () => go("/SessionTitle");
 
   return (
     <div className="ds-page sflow-page stype-page">
